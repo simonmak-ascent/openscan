@@ -197,11 +197,21 @@ describe("rejects the known-bad fixtures", () => {
     ).toBe(true)
   })
 
-  it("(o) rejects the allowed scripts when the Liquid conditional is removed", () => {
+  it("(o) rejects the allowed scripts when the Liquid conditional is removed or weakened", () => {
     const ungated = layoutHtml
-      .replace(/\{% if content contains "language-mermaid" %\}\n/, "")
+      .replace(/\{% if content contains '<pre><code class="language-mermaid">' %\}\n/, "")
       .replace(/\{% endif %\}\n/, "")
     expect(has(validateDocsPages({ ...input, layoutHtml: ungated }), "D4-no-external")).toBe(true)
+    const broad = layoutHtml.replace(
+      "{% if content contains '<pre><code class=\"language-mermaid\">' %}",
+      '{% if content contains "language-mermaid" %}',
+    )
+    expect(has(validateDocsPages({ ...input, layoutHtml: broad }), "D4-no-external")).toBe(true)
+    const otherMarker = layoutHtml.replace(
+      "{% if content contains '<pre><code class=\"language-mermaid\">' %}",
+      "{% if content contains '<div class=\"mermaid\">' %}",
+    )
+    expect(has(validateDocsPages({ ...input, layoutHtml: otherMarker }), "D4-no-external")).toBe(true)
   })
 
   it("(p) rejects a missing, tampered or unrecorded Mermaid bundle", () => {

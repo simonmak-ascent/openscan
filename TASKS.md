@@ -144,3 +144,14 @@ Plan: `specs/diagrams-render/plan.md` (reviewed to `ship` round 3, packet `7a162
 | 11.3 | Smoke script extended: `.js` content type, layout script refs fetched (200 `text/javascript`), explicit fetch of both script assets, existing checks kept | `node scripts/check-docs-site.mjs` → `docs-site smoke: ok` | **done** |
 | 11.4 | Full verification gate over the final bytes | `pnpm test --testTimeout=15000` → 56 files, 280 passed, 8 skipped (plain `pnpm test` baseline green this run); `pnpm typecheck` clean; `pnpm --filter owasp-lab test` → 21 passed; `plugins validate` ok; lab scan ok; `pnpm test:e2e` → ok; `pnpm run check:pack` → ok; `node scripts/check-docs-site.mjs` → ok; `pre-review.py --base origin/main` → PASS | **done** |
 | 11.5 | Review gate | `reviewer` code review over the final packets → `REVIEW-VERDICT: ship`; `plan-gate.py` → PASS; `plan-state --require-complete` rc=0 after this row; post-merge live curl + browser render checks are the production test run after merge | **done** |
+
+## Work package 2026-12-15 · Fix diagram script gating and JS MIME
+
+Plan: `specs/diagrams-render/plan-fix.md` (reviewed to `ship` round 2, packet `1b84b913…`).
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 12.1 | Tighten the diagram gate to the exact rendered fence marker: layout Liquid predicate `content contains '<pre><code class="language-mermaid">'`; `src/docs-pages.ts` D4 conditional regex requires that predicate; `src/docs-pages.test.ts` fixture (o) removes the new conditional and rejects the old broad phrase and another marker; historical plan `specs/diagrams-render/plan.md` synced | T1 verify → `T1_VERIFY ok`; `pnpm exec vitest run src/docs-pages.test.ts` → 24 passed; `-t "rejects the known-bad fixtures"` → 18 passed, 6 skipped; `pnpm exec vitest run src/docs-site.test.ts` → 17 passed | **done** |
+| 12.2 | Smoke JS content-type expectation switched to the live GitHub Pages header `application/javascript; charset=utf-8` (`CONTENT_TYPES` and both `.js` assertions); historical plan MIME text synced | T3 verify → `T3_VERIFY ok`; `node scripts/check-docs-site.mjs` → `docs-site smoke: ok` | **done** |
+| 12.3 | Full verification gate over the final bytes | `pnpm test --testTimeout=15000` → 56 files, 280 passed, 8 skipped (plain `pnpm test` baseline green this run); `pnpm typecheck` clean; `pnpm --filter owasp-lab test` → 21 passed; `plugins validate` ok; lab scan ok; `pnpm test:e2e` → ok; `pnpm run check:pack` → ok; `docs-site smoke: ok`; `pre-review.py --base origin/main` → PASS; `plan-gate.py specs/diagrams-render/plan-fix.md` → PASS | **done** |
+| 12.4 | Review gate and post-merge production checks | `reviewer` code review over the final packets → `REVIEW-VERDICT: ship`; `plan-state --require-complete` rc=0 after this row; post-merge live curl loop (13 pages: 4 diagram pages with 2 scripts, 9 others with 0, `application/javascript` assets) and the browser render check are run after merge | **done** |
