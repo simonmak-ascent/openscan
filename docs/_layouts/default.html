@@ -8,6 +8,10 @@
 <title>{{ page.title | escape }} — {{ site.title | escape }}</title>
 <link rel="stylesheet" href="assets/site.css">
 <link rel="stylesheet" href="assets/docs.css">
+{% if content contains "language-mermaid" %}
+<script src="assets/mermaid.min.js" defer></script>
+<script src="assets/diagrams.js" defer></script>
+{% endif %}
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>

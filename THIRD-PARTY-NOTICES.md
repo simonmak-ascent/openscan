@@ -1,7 +1,8 @@
 # Third-party notices
 
 The **npm package** invokes locally installed open-source tools and redistributes nothing from them:
-no binaries, no rule packs, no databases. The **container image** (see `docs/container.md`) includes
+no binaries, no rule packs, no databases — except the pinned Mermaid browser bundle used by the
+documentation site (`docs/assets/mermaid.min.js`, MIT, notice under Notes). The **container image** (see `docs/container.md`) includes
 the listed tools under their own licences below; their versions are documented in
 `container/versions.json`. This file credits the tools the built-in adapters wrap and records their
 licence identifiers (SPDX). The authoritative metadata for each tool is its own plugin manifest
@@ -44,4 +45,8 @@ OpenScan itself is MIT-licensed under [`LICENSE`](LICENSE).
   `zap_common.py` launches ZAP on `127.0.0.1` instead of `0.0.0.0`, and `zap-baseline.py` sets
   `use_af = False` so the non-AF path honours the absolute `-J <report path>` the OpenScan plugin
   passes (the AF report job rewrites it under `/zap/wrk/`).
+- **Mermaid** (docs site only): the GitHub Pages documentation renders diagrams with the pinned
+  Mermaid 11.17.2 browser bundle vendored unmodified at `docs/assets/mermaid.min.js`
+  (size 3572661 bytes, sha256 `581ed7d74bd9048d0e3a91363927d72ef22942d7722546b27f7cc29e35390eb8`,
+  licence MIT; <https://mermaid.js.org/>, <https://github.com/mermaid-js/mermaid>).
 - Names and links are factual attribution only; no endorsement or trademark right is claimed.

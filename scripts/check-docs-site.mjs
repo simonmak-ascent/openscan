@@ -15,6 +15,7 @@ const indexHtml = join(docsDir, "index.html")
 const CONTENT_TYPES = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
   ".md": "text/markdown; charset=utf-8",
 }
 
@@ -138,7 +139,17 @@ try {
     const type = response.headers.get("content-type") ?? ""
     if (ref.endsWith(".css") && !type.startsWith("text/css")) fail(`${ref} content-type is ${type}`)
     if (ref.endsWith(".html") && !type.startsWith("text/html")) fail(`${ref} content-type is ${type}`)
+    if (ref.endsWith(".js") && !type.startsWith("text/javascript")) fail(`${ref} content-type is ${type}`)
     await response.text()
+  }
+
+  for (const script of ["assets/mermaid.min.js", "assets/diagrams.js"]) {
+    const scriptResponse = await fetch(`${base}/openscan/${script}`)
+    const scriptType = scriptResponse.headers.get("content-type") ?? ""
+    const scriptBody = await scriptResponse.text()
+    if (scriptResponse.status !== 200) fail(`/openscan/${script} returned ${scriptResponse.status}`)
+    if (!scriptType.startsWith("text/javascript")) fail(`${script} content-type is ${scriptType}`)
+    if (scriptBody.trim() === "") fail(`${script} is empty`)
   }
 
   const docsCssResponse = await fetch(`${base}/openscan/assets/docs.css`)

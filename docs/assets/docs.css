@@ -138,6 +138,22 @@
   overflow-wrap: normal;
 }
 
+.docs-body .mermaid {
+  margin: 0 0 1.25rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--ap-color-border-subtle);
+  border-left: 3px solid var(--ap-color-text-accent);
+  border-radius: var(--ap-radius-card);
+  background: var(--ap-color-surface-raised);
+  overflow-x: auto;
+}
+
+.docs-body .mermaid svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
 .docs-body blockquote {
   margin: 0 0 1.25rem;
   padding: 0.6rem 1.1rem;
