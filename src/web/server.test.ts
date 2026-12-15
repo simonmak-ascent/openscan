@@ -150,4 +150,34 @@ describe("the local web server", () => {
     })
     expect(write.status).toBe(405)
   })
+
+  it("serves the AI review under the guard and keeps it out of the evidence listing", async () => {
+    const runId = "20261215T000000Z-abcdef"
+    const runDir = path.join(root, ".openscan", "runs", runId)
+    const aiDir = path.join(runDir, "ai")
+    fs.mkdirSync(aiDir, { recursive: true })
+    fs.writeFileSync(path.join(aiDir, "annotations.json"), JSON.stringify({ advisory: true }))
+    try {
+      expect((await get(`/api/runs/${runId}/ai`)).status).toBe(403)
+      const response = await get(`/api/runs/${runId}/ai`, { "x-openscan-request": "1" })
+      expect(response.status).toBe(200)
+      expect(((await response.json()) as { advisory: boolean }).advisory).toBe(true)
+      const evidence = await get(`/api/runs/${runId}/evidence`, { "x-openscan-request": "1" })
+      const groups = ((await evidence.json()) as { evidence: { plugin: string }[] }).evidence
+      expect(groups.map((group) => group.plugin)).not.toContain("ai")
+    } finally {
+      fs.rmSync(aiDir, { recursive: true, force: true })
+    }
+    expect((await get(`/api/runs/${runId}/ai`, { "x-openscan-request": "1" })).status).toBe(404)
+  })
+
+  it("the AI panel renders with textContent only", () => {
+    const app = fs.readFileSync(path.join(import.meta.dirname, "public", "app.js"), "utf8")
+    expect(app).toContain("loadAi")
+    expect(app).toMatch(/await loadAi\(runId\)/)
+    expect(app).toContain("/ai`")
+    expect(app).not.toContain("innerHTML")
+    const html = fs.readFileSync(path.join(import.meta.dirname, "public", "index.html"), "utf8")
+    expect(html).toContain('id="ai"')
+  })
 })

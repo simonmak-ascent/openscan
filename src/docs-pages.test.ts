@@ -145,6 +145,8 @@ describe("the docs pages", () => {
       counts[stem] = (source.match(/^```mermaid$/gm) ?? []).length
     }
     expect(counts).toEqual({
+      "ai-assistance": 0,
+      "ai-assistance-research": 0,
       architecture: 7,
       container: 0,
       "ci-integration": 0,

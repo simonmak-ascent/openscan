@@ -4,6 +4,8 @@ import { createHash } from "node:crypto"
 import { contrastRatio } from "./docs-site.ts"
 
 export const EXPECTED_DOC_PAGES = [
+  "ai-assistance",
+  "ai-assistance-research",
   "architecture",
   "plugins",
   "tools",

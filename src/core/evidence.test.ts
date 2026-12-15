@@ -4,8 +4,10 @@ import path from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 
 import {
+  aiDirectory,
   createRunPaths,
   pruneRuns,
+  runDirectory,
   writePrivate,
   writeRunMeta,
   type RunMeta,
@@ -46,6 +48,21 @@ describe("writePrivate", () => {
     writePrivate(file, "first")
     expect(() => writePrivate(file, "second")).toThrow(/EEXIST/)
     expect(fs.readFileSync(file, "utf8")).toBe("first")
+  })
+
+  it("removes a partial file when the write fails", () => {
+    const file = path.join(tempDir(), "partial.txt")
+    expect(() => writePrivate(file, null as unknown as string)).toThrow()
+    expect(fs.existsSync(file)).toBe(false)
+  })
+
+  it("refuses a symlinked parent directory", () => {
+    const dir = tempDir()
+    const real = path.join(dir, "real")
+    fs.mkdirSync(real)
+    const link = path.join(dir, "link")
+    fs.symlinkSync(real, link)
+    expect(() => writePrivate(path.join(link, "f.txt"), "x")).toThrow(/not a real directory/)
   })
 
   it("refuses a symlink at the path (O_NOFOLLOW)", () => {
@@ -98,5 +115,34 @@ describe("pruneRuns", () => {
     const removed = pruneRuns(root, 1, ids[2]!)
     expect([...removed].sort()).toEqual([ids[0], ids[1]])
     expect(fs.readdirSync(path.join(root, ".openscan", "runs"))).toEqual([ids[2]])
+  })
+})
+
+describe("runDirectory", () => {
+  it("returns the run directory for a valid id", () => {
+    const root = tempDir()
+    const paths = createRunPaths(root, "20261215T000000Z-abcdef")
+    writePrivate(paths.findingsJson, "[]")
+    expect(runDirectory(root, paths.id)).toBe(paths.dir)
+  })
+
+  it("rejects a symlinked run directory", () => {
+    const root = tempDir()
+    const paths = createRunPaths(root, "20261215T000000Z-abcdef")
+    writePrivate(paths.findingsJson, "[]")
+    fs.symlinkSync(paths.dir, path.join(root, ".openscan", "runs", "linked"))
+    expect(() => runDirectory(root, "linked")).toThrow(/not a directory/)
+  })
+
+  it("rejects a traversal id and a missing run", () => {
+    const root = tempDir()
+    expect(() => runDirectory(root, "../escape")).toThrow(/invalid run id/)
+    expect(() => runDirectory(root, "20261215T000000Z-abcdef")).toThrow(/no such run/)
+  })
+})
+
+describe("aiDirectory", () => {
+  it("is the ai subdirectory of a run", () => {
+    expect(aiDirectory("/runs/x")).toBe(path.join("/runs/x", "ai"))
   })
 })
