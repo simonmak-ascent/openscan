@@ -155,3 +155,9 @@ Plan: `specs/diagrams-render/plan-fix.md` (reviewed to `ship` round 2, packet `1
 | 12.2 | Smoke JS content-type expectation switched to the live GitHub Pages header `application/javascript; charset=utf-8` (`CONTENT_TYPES` and both `.js` assertions); historical plan MIME text synced | T3 verify → `T3_VERIFY ok`; `node scripts/check-docs-site.mjs` → `docs-site smoke: ok` | **done** |
 | 12.3 | Full verification gate over the final bytes | `pnpm test --testTimeout=15000` → 56 files, 280 passed, 8 skipped (plain `pnpm test` baseline green this run); `pnpm typecheck` clean; `pnpm --filter owasp-lab test` → 21 passed; `plugins validate` ok; lab scan ok; `pnpm test:e2e` → ok; `pnpm run check:pack` → ok; `docs-site smoke: ok`; `pre-review.py --base origin/main` → PASS; `plan-gate.py specs/diagrams-render/plan-fix.md` → PASS | **done** |
 | 12.4 | Review gate and post-merge production checks | `reviewer` code review over the final packets → `REVIEW-VERDICT: ship`; `plan-state --require-complete` rc=0 after this row; post-merge live curl loop (13 pages: 4 diagram pages with 2 scripts, 9 others with 0, `application/javascript` assets) and the browser render check are run after merge | **done** |
+
+## Work package 2026-12-15 · Run-to-run comparison
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 13.1 | `openscan compare <runA> <runB> [--json]` reports new, fixed and unchanged findings by stable fingerprint id, with CLI and unit tests and a README entry | `pnpm exec vitest run src/core/compare.test.ts src/cli.test.ts` → 22 passed; `pnpm test` → 57 files, 285 passed / 8 skipped; `pnpm typecheck` clean; `pre-review.py --base origin/main` → PASS | **done** |
