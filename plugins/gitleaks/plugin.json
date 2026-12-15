@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "gitleaks",
+  "name": "Gitleaks",
+  "version": "0.1.0",
+  "description": "Detects hard-coded secrets. The report is written to /dev/stdout (gitleaks logs go to stderr) so the shared parser reads it; values are redacted in findings and kept only in the raw evidence.",
+  "kind": "command",
+  "capabilities": ["secrets"],
+  "targets": ["path"],
+  "requires": {
+    "binaries": ["gitleaks"]
+  },
+  "install": {
+    "hint": "brew install gitleaks (or a release binary)",
+    "url": "https://gitleaks.io"
+  },
+  "links": {
+    "homepage": "https://gitleaks.io",
+    "repository": "https://github.com/gitleaks/gitleaks",
+    "license": "MIT"
+  },
+  "valueAdd": "Redacts secret values in findings (they stay in raw evidence), dedupes repeats by fingerprint, and maps each leak to the shared schema.",
+  "command": {
+    "argv": [
+      "gitleaks",
+      "detect",
+      "--no-git",
+      "--source={target}",
+      "--report-format",
+      "json",
+      "--report-path",
+      "/dev/stdout",
+      "--redact",
+      "--exit-code",
+      "0"
+    ],
+    "parser": "gitleaks-json",
+    "exitCodes": {
+      "findings": [0]
+    }
+  }
+}

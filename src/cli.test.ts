@@ -1,0 +1,249 @@
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import { afterEach, describe, expect, it, vi } from "vitest"
+
+import { main, parseArgs } from "./cli.ts"
+
+const scratch: string[] = []
+
+function tempDir(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "openscan-cli-"))
+  scratch.push(dir)
+  return dir
+}
+
+afterEach(() => {
+  for (const dir of scratch.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
+})
+
+describe("parseArgs", () => {
+  it("splits positionals from flags and accumulates repeats", () => {
+    const args = parseArgs(["scan", "--target", "x", "--plugin", "a", "--plugin=b"])
+    expect(args.command).toEqual(["scan"])
+    expect(args.flags.get("target")).toEqual(["x"])
+    expect(args.flags.get("plugin")).toEqual(["a", "b"])
+  })
+
+  it("reads a bare flag as true", () => {
+    expect(parseArgs(["--json"]).flags.get("json")).toEqual(["true"])
+  })
+})
+
+describe("main", () => {
+  it("prints help and succeeds with no arguments", async () => {
+    await expect(main([], tempDir())).resolves.toBe(0)
+  })
+
+  it("lists plugins as a JSON array", async () => {
+    await expect(main(["plugins", "list", "--json"], tempDir())).resolves.toBe(0)
+  })
+
+  it("validates the default config", async () => {
+    await expect(main(["config", "validate"], tempDir())).resolves.toBe(0)
+  })
+
+  it("fails a scan whose target does not exist", async () => {
+    await expect(main(["scan", "--target", "/nonexistent", "--plugin", "lab"], tempDir())).resolves.toBe(1)
+  })
+
+  it("fails an unknown command", async () => {
+    await expect(main(["frobnicate"], tempDir())).resolves.toBe(1)
+  })
+})
+
+const SARIF_ONE_HIGH = JSON.stringify({
+  version: "2.1.0",
+  runs: [
+    {
+      tool: { driver: { name: "demo", rules: [{ id: "r1", shortDescription: { text: "R1" } }] } },
+      results: [
+        {
+          ruleId: "r1",
+          level: "error",
+          message: { text: "demo finding" },
+          locations: [{ physicalLocation: { artifactLocation: { uri: "a.ts" }, region: { startLine: 1 } } }],
+        },
+      ],
+    },
+  ],
+})
+
+function workspace(): { root: string; targetDir: string } {
+  const root = tempDir()
+  const targetDir = path.join(root, "targets", "demo")
+  fs.mkdirSync(targetDir, { recursive: true })
+  fs.writeFileSync(path.join(targetDir, "target.json"), JSON.stringify({ id: "demo", kind: "path", path: "." }))
+  const pluginDir = path.join(root, "plugins", "demo")
+  fs.mkdirSync(pluginDir, { recursive: true })
+  fs.writeFileSync(
+    path.join(pluginDir, "plugin.json"),
+    JSON.stringify({
+      schemaVersion: 1,
+      id: "demo",
+      name: "Demo",
+      version: "0.1.0",
+      description: "CLI fixture",
+      kind: "command",
+      capabilities: ["sast"],
+      targets: ["path"],
+      command: {
+        argv: ["node", "-e", `process.stdout.write(${JSON.stringify(SARIF_ONE_HIGH)})`, "{target}"],
+        parser: "sarif",
+      },
+    }),
+  )
+  return { root, targetDir }
+}
+
+async function captureStdout(run: () => Promise<number>): Promise<{ code: number; out: string }> {
+  const chunks: string[] = []
+  const spy = vi.spyOn(process.stdout, "write").mockImplementation(((chunk: unknown) => {
+    chunks.push(String(chunk))
+    return true
+  }) as typeof process.stdout.write)
+  try {
+    const code = await run()
+    return { code, out: chunks.join("") }
+  } finally {
+    spy.mockRestore()
+  }
+}
+
+describe("scan CLI contracts", () => {
+  it("writes JSON and exits 2 on --fail-on high, 0 on critical, 1 on a bogus threshold", async () => {
+    const { root, targetDir } = workspace()
+    const out = path.join(root, "out.json")
+    const scan = (failOn: string): Promise<number> =>
+      main(
+        ["scan", "--target", targetDir, "--plugin", "demo", "--format", "json", "--output", out, "--fail-on", failOn],
+        root,
+      )
+    await expect(scan("high")).resolves.toBe(2)
+    await expect(scan("critical")).resolves.toBe(0)
+    await expect(scan("toString")).resolves.toBe(1)
+    expect(JSON.parse(fs.readFileSync(out, "utf8"))).toMatchObject({
+      findings: [{ severity: "high" }],
+    })
+  })
+
+  it("writes a PDF for --format pdf", async () => {
+    const { root, targetDir } = workspace()
+    const pdf = path.join(root, "out.pdf")
+    await expect(
+      main(["scan", "--target", targetDir, "--plugin", "demo", "--format", "pdf", "--output", pdf], root),
+    ).resolves.toBe(0)
+    expect(fs.readFileSync(pdf, "latin1").startsWith("%PDF-1.4")).toBe(true)
+  })
+
+  it("prints a plain-language explanation and keeps the report file", async () => {
+    const { root, targetDir } = workspace()
+    const out = path.join(root, "explain.json")
+    const { code, out: text } = await captureStdout(() =>
+      main(["scan", "--target", targetDir, "--plugin", "demo", "--format", "json", "--explain", "--output", out], root),
+    )
+    expect(code).toBe(0)
+    expect(text).toContain("What this means")
+    expect(text).toContain("Next step")
+    expect(fs.existsSync(out)).toBe(true)
+  })
+
+  it("rejects a plugin that does not support the target kind", async () => {
+    const { root } = workspace()
+    await expect(
+      main(["scan", "--target", "http://127.0.0.1:3000", "--plugin", "demo"], root),
+    ).resolves.toBe(1)
+  })
+
+  it("exits 1 when a plugin errors, times out or fails to parse", async () => {
+    const { root, targetDir } = workspace()
+    for (const [id, script, extra] of [
+      ["fatal", "process.exit(3)", { exitCodes: { fatal: [3] } }],
+      ["slow", "setInterval(() => {}, 1000)", { timeoutMs: 120 }],
+      ["badout", "process.stdout.write('not-json')", {}],
+    ] as [string, string, Record<string, unknown>][]) {
+      const pluginDir = path.join(root, "plugins", id)
+      fs.mkdirSync(pluginDir, { recursive: true })
+      fs.writeFileSync(
+        path.join(pluginDir, "plugin.json"),
+        JSON.stringify({
+          schemaVersion: 1,
+          id,
+          name: id,
+          version: "0.1.0",
+          description: "fixture",
+          kind: "command",
+          capabilities: ["sast"],
+          targets: ["path"],
+          command: { argv: ["node", "-e", script], parser: "sarif", ...extra },
+        }),
+      )
+      await expect(
+        main(["scan", "--target", targetDir, "--plugin", id, "--format", "json", "--output", path.join(root, `${id}.json`)], root),
+      ).resolves.toBe(1)
+    }
+  })
+
+  it("keeps stdout to the explanation when --explain has no --output", async () => {
+    const { root, targetDir } = workspace()
+    const { code, out } = await captureStdout(() =>
+      main(["scan", "--target", targetDir, "--plugin", "demo", "--format", "json", "--explain"], root),
+    )
+    expect(code).toBe(0)
+    expect(out).toContain("What this means")
+    expect(out).not.toContain('"findings"')
+  })
+
+  it("traces a skipped DAST plugin when --allow-active is absent", async () => {
+    const { root, targetDir } = workspace()
+    fs.writeFileSync(
+      path.join(root, "openscan.config.json"),
+      JSON.stringify({ plugins: { enable: ["demo", "dast-demo"] } }),
+    )
+    const dastDir = path.join(root, "plugins", "dast-demo")
+    fs.mkdirSync(dastDir, { recursive: true })
+    fs.writeFileSync(
+      path.join(dastDir, "plugin.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        id: "dast-demo",
+        name: "DAST demo",
+        version: "0.1.0",
+        description: "fixture",
+        kind: "command",
+        capabilities: ["dast"],
+        targets: ["path"],
+        command: { argv: ["node", "-e", "0"], parser: "sarif" },
+      }),
+    )
+    await expect(
+      main(["scan", "--target", targetDir, "--format", "json", "--output", path.join(root, "skip.json")], root),
+    ).resolves.toBe(0)
+    const runId = fs.readdirSync(path.join(root, ".openscan", "runs")).sort().pop()!
+    const trace = fs.readFileSync(path.join(root, ".openscan", "runs", runId, "trace.jsonl"), "utf8")
+    expect(trace).toContain('"state":"skipped"')
+    expect(trace).toContain("dast-demo")
+    const report = JSON.parse(fs.readFileSync(path.join(root, "skip.json"), "utf8")) as {
+      tools: { id: string }[]
+    }
+    expect(report.tools.map((tool) => tool.id)).not.toContain("dast-demo")
+  })
+
+  it("prints trace columns for a run and exits 1 for an unknown run", async () => {
+    const { root, targetDir } = workspace()
+    await main(["scan", "--target", targetDir, "--plugin", "demo", "--format", "json", "--output", path.join(root, "x.json")], root)
+    const runId = fs.readdirSync(path.join(root, ".openscan", "runs")).sort().pop()!
+    const logs: string[] = []
+    const spy = vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => {
+      logs.push(args.map(String).join(" "))
+    })
+    try {
+      await expect(main(["trace", runId], root)).resolves.toBe(0)
+    } finally {
+      spy.mockRestore()
+    }
+    expect(logs.join("\n")).toContain("seq | at | event | plugin | summary")
+    expect(logs.join("\n")).toContain("run-start")
+    await expect(main(["trace", "no-such-run"], root)).resolves.toBe(1)
+  })
+})

@@ -1,0 +1,454 @@
+#!/usr/bin/env node
+/**
+ * OpenScan CLI: `scan`, `plugins list|validate|init`, `targets list`, `config validate`, `serve`.
+ *
+ * Exit codes: 0 success, 1 usage or run error (2 is reserved for a `--fail-on` threshold hit).
+ * No dependency: the argument grammar is small enough to parse by hand.
+ */
+import fs from "node:fs"
+import path from "node:path"
+import { z } from "zod"
+
+import { ConfigError, loadConfig, pluginDirs } from "./core/config.ts"
+import { RegistryError, buildRegistry } from "./core/registry.ts"
+import { SEVERITY_RANK, atOrAbove, formatExplain } from "./core/glossary.ts"
+import { sortFindings, type SortMode } from "./core/relevance.ts"
+import { buildReport, renderJson } from "./core/report/json.ts"
+import { buildOverview } from "./core/report/overview.ts"
+import { renderPdf } from "./core/report/pdf.ts"
+import { renderSarif } from "./core/report/sarif.ts"
+import { runScan } from "./core/runner.ts"
+import { buildToolInventory } from "./core/tools.ts"
+import { readTrace } from "./core/trace.ts"
+import { PluginManifestSchema } from "./core/schema.ts"
+import { TargetError, assertTargetAllowed, loadTarget, loadTargets } from "./core/target.ts"
+import type { Severity, Target } from "./core/plugin.ts"
+import { DEFAULT_PORT, startServer } from "./web/server.ts"
+
+export interface ParsedArgs {
+  command: string[]
+  flags: Map<string, string[]>
+}
+
+function push(map: Map<string, string[]>, key: string, value: string): void {
+  const values = map.get(key) ?? []
+  values.push(value)
+  map.set(key, values)
+}
+
+/** `--flag value`, `--flag=value`, repeated flags accumulate; everything else is positional. */
+export function parseArgs(argv: string[]): ParsedArgs {
+  const command: string[] = []
+  const flags = new Map<string, string[]>()
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index]!
+    if (!arg.startsWith("--")) {
+      command.push(arg)
+      continue
+    }
+    const eq = arg.indexOf("=")
+    if (eq !== -1) {
+      push(flags, arg.slice(2, eq), arg.slice(eq + 1))
+      continue
+    }
+    const next = argv[index + 1]
+    if (next !== undefined && !next.startsWith("--")) {
+      push(flags, arg.slice(2), next)
+      index += 1
+    } else {
+      push(flags, arg.slice(2), "true")
+    }
+  }
+  return { command, flags }
+}
+
+function last(args: ParsedArgs, name: string): string | undefined {
+  return args.flags.get(name)?.at(-1)
+}
+
+function all(args: ParsedArgs, name: string): string[] {
+  return args.flags.get(name) ?? []
+}
+
+function has(args: ParsedArgs, name: string): boolean {
+  return args.flags.has(name)
+}
+
+function numberFlag(args: ParsedArgs, name: string): number | undefined {
+  const raw = last(args, name)
+  if (raw === undefined) return undefined
+  const value = Number(raw)
+  if (!Number.isInteger(value) || value <= 0) throw new Error(`--${name} needs a positive integer`)
+  return value
+}
+
+async function scan(args: ParsedArgs, root: string): Promise<number> {
+  const targetArg = last(args, "target")
+  if (targetArg === undefined) {
+    console.error("scan: --target is required (a target directory or an http(s) URL)")
+    return 1
+  }
+  const loaded = loadConfig(root)
+  const safety = {
+    allowRemote: loaded.config.safety.allowRemote || has(args, "allow-remote"),
+  }
+  let target: Target
+  if (/^https?:\/\//.test(targetArg)) {
+    const descriptor = { id: "adhoc", kind: "url" as const, url: targetArg }
+    assertTargetAllowed(descriptor, safety)
+    target = { id: descriptor.id, kind: descriptor.kind, url: descriptor.url }
+  } else {
+    target = loadTarget(targetArg, safety)
+  }
+
+  const requested = all(args, "plugin")
+  const registry = buildRegistry({
+    dirs: pluginDirs(loaded),
+    enable: requested.length > 0 ? requested : loaded.config.plugins.enable,
+    disable: requested.length > 0 ? [] : loaded.config.plugins.disable,
+    override: loaded.config.plugins.override,
+  })
+  for (const id of requested) {
+    if (registry.byId(id) === undefined) {
+      console.error(`scan: unknown plugin ${id} (see \`plugins list\`)`)
+      return 1
+    }
+  }
+  const enabled = registry.plugins.filter((plugin) => plugin.state !== "disabled")
+  if (enabled.length === 0) {
+    console.error("scan: no plugins selected (enable some in openscan.config.json or pass --plugin)")
+    return 1
+  }
+  // A plugin only runs on the target kinds its manifest declares.
+  const incompatible = requested
+    .map((id) => registry.byId(id))
+    .filter((plugin): plugin is NonNullable<typeof plugin> => plugin !== undefined)
+    .filter((plugin) => !plugin.manifest.targets.includes(target.kind))
+  if (incompatible.length > 0) {
+    console.error(
+      `scan: plugin ${incompatible.map((plugin) => plugin.manifest.id).join(", ")} does not support ${target.kind} targets`,
+    )
+    return 1
+  }
+  const selected = enabled.filter((plugin) => plugin.manifest.targets.includes(target.kind))
+  if (selected.length === 0) {
+    console.error(`scan: no enabled plugin supports ${target.kind} targets`)
+    return 1
+  }
+  const allowActive = loaded.config.safety.allowActive || has(args, "allow-active")
+  const isDast = (plugin: (typeof selected)[number]): boolean =>
+    plugin.manifest.capabilities.includes("dast")
+  if (!allowActive && selected.some((plugin) => isDast(plugin) && requested.includes(plugin.manifest.id))) {
+    console.error("scan: a DAST plugin was requested; pass --allow-active to run active scans")
+    return 1
+  }
+  const skippedDast = allowActive ? [] : selected.filter(isDast)
+  const runnableSelection = allowActive ? selected : selected.filter((plugin) => !isDast(plugin))
+  for (const plugin of skippedDast) {
+    console.error(`scan: skipped ${plugin.manifest.id} (DAST requires --allow-active)`)
+  }
+
+  const format = last(args, "format") ?? "json"
+  if (format !== "json" && format !== "sarif" && format !== "pdf") {
+    console.error(`scan: unknown format ${format} (json, sarif or pdf)`)
+    return 1
+  }
+  console.error(
+    "OpenScan plugins are trusted local code. Only enable plugins you have reviewed. A plugin runs with your full user privileges; OpenScan is not a sandbox.",
+  )
+  const controller = new AbortController()
+  const onSignal = (): void => controller.abort()
+  process.once("SIGINT", onSignal)
+  process.once("SIGTERM", onSignal)
+  const result = await runScan({
+    root,
+    signal: controller.signal,
+    target,
+    plugins: runnableSelection,
+    reportFormats: [format],
+    skipped: skippedDast.map((plugin) => ({
+      plugin: plugin.manifest.id,
+      reason: "DAST requires --allow-active",
+    })),
+    settings: {
+      ...loaded.settings,
+      ...(numberFlag(args, "concurrency") !== undefined
+        ? { concurrency: numberFlag(args, "concurrency")! }
+        : {}),
+      ...(numberFlag(args, "keep-runs") !== undefined
+        ? { keepRuns: numberFlag(args, "keep-runs")! }
+        : {}),
+    },
+    log: (message) => console.error(message),
+  }).finally(() => {
+    process.off("SIGINT", onSignal)
+    process.off("SIGTERM", onSignal)
+  })
+  const sortMode = (last(args, "sort") ?? "relevance") as SortMode
+  if (sortMode !== "relevance" && sortMode !== "severity") {
+    console.error(`scan: unknown sort ${String(sortMode)} (relevance or severity)`)
+    return 1
+  }
+  const failOn = last(args, "fail-on")
+  if (failOn !== undefined && !Object.hasOwn(SEVERITY_RANK, failOn)) {
+    console.error(`scan: unknown --fail-on severity ${failOn}`)
+    return 1
+  }
+  const inventory = buildToolInventory(runnableSelection)
+  const scanReport = buildReport(result, inventory)
+  const sorted = { ...scanReport, findings: sortFindings(scanReport.findings, sortMode) }
+  const body: string | Uint8Array =
+    format === "pdf"
+      ? renderPdf({
+          report: sorted,
+          overview: buildOverview({ runId: sorted.runId, findings: sorted.findings }, inventory),
+          tools: inventory,
+          trace: readTrace(result.paths.tracePath),
+        })
+      : format === "sarif"
+        ? renderSarif(sorted)
+        : renderJson(sorted)
+  const output = last(args, "output") ?? (format === "pdf" ? `openscan-${result.runId}.pdf` : undefined)
+  const explain = has(args, "explain")
+  if (output !== undefined) {
+    fs.mkdirSync(path.dirname(path.resolve(root, output)), { recursive: true })
+    fs.writeFileSync(path.resolve(root, output), body, { mode: 0o600 })
+    console.error(`scan ${result.runId}: ${result.findings.length} finding(s) → ${output}`)
+  } else if (explain) {
+    // Keep stdout to the explanation only; the machine report goes to stderr.
+    process.stderr.write(body)
+  } else {
+    process.stdout.write(body)
+  }
+  if (explain) {
+    const credits = new Map(
+      inventory.map((tool) => [
+        tool.id,
+        { name: tool.name, ...(tool.homepage !== undefined ? { homepage: tool.homepage } : {}) },
+      ]),
+    )
+    process.stdout.write(`\n${formatExplain(sorted.findings, credits)}\n`)
+  }
+  if (
+    result.plugins.some(
+      (plugin) =>
+        plugin.outcome === "error" ||
+        plugin.outcome === "timeout" ||
+        plugin.outcome === "parse-error",
+    )
+  ) {
+    return 1
+  }
+  if (failOn !== undefined && sorted.findings.some((finding) => atOrAbove(finding.severity, failOn as Severity))) {
+    return 2
+  }
+  return 0
+}
+
+function pluginsList(args: ParsedArgs, root: string): number {
+  const loaded = loadConfig(root)
+  const registry = buildRegistry({
+    dirs: pluginDirs(loaded),
+    enable: loaded.config.plugins.enable,
+    disable: loaded.config.plugins.disable,
+    override: loaded.config.plugins.override,
+  })
+  const rows = registry.plugins.map((plugin) => ({
+    id: plugin.manifest.id,
+    name: plugin.manifest.name,
+    version: plugin.manifest.version,
+    kind: plugin.manifest.kind,
+    capabilities: plugin.manifest.capabilities,
+    targets: plugin.manifest.targets,
+    state: plugin.state,
+    dir: plugin.dir,
+  }))
+  if (has(args, "json")) {
+    process.stdout.write(`${JSON.stringify(rows, null, 2)}\n`)
+    return 0
+  }
+  if (rows.length === 0) {
+    console.log("no plugins found (pluginDirs from openscan.config.json)")
+    return 0
+  }
+  for (const row of rows) {
+    console.log(`${row.id.padEnd(16)} ${row.state.padEnd(12)} ${row.kind.padEnd(8)} ${row.name}`)
+  }
+  return 0
+}
+
+function pluginsValidate(args: ParsedArgs): number {
+  const dir = args.command[2]
+  if (dir === undefined) {
+    console.error("plugins validate: a plugin directory is required")
+    return 1
+  }
+  const file = path.join(dir, "plugin.json")
+  let raw: unknown
+  try {
+    raw = JSON.parse(fs.readFileSync(file, "utf8"))
+  } catch (error) {
+    console.error(`${file}: cannot read manifest (${String(error)})`)
+    return 1
+  }
+  const parsed = PluginManifestSchema.safeParse(raw)
+  if (!parsed.success) {
+    console.error(`${file}:\n${z.prettifyError(parsed.error)}`)
+    return 1
+  }
+  console.log(`${file}: ok (${parsed.data.id} ${parsed.data.version}, ${parsed.data.kind})`)
+  return 0
+}
+
+function pluginsInit(args: ParsedArgs, root: string): number {
+  const id = args.command[2]
+  if (id === undefined || !/^[a-z][a-z0-9-]*$/.test(id)) {
+    console.error("plugins init: an id matching /^[a-z][a-z0-9-]*$/ is required")
+    return 1
+  }
+  const template = path.join(root, "templates", "plugin")
+  if (!fs.existsSync(template)) {
+    console.error(`plugins init: template missing at ${template}`)
+    return 1
+  }
+  const destination = path.join(root, "plugins", id)
+  if (fs.existsSync(destination)) {
+    console.error(`plugins init: ${destination} already exists`)
+    return 1
+  }
+  fs.cpSync(template, destination, { recursive: true })
+  console.log(`created ${destination} (edit plugin.json, then \`plugins validate ${destination}\`)`)
+  return 0
+}
+
+function targetsList(args: ParsedArgs, root: string): number {
+  const loaded = loadConfig(root)
+  const targets = loadTargets(path.join(root, "targets"), {
+    allowRemote: loaded.config.safety.allowRemote,
+  })
+  if (has(args, "json")) {
+    process.stdout.write(`${JSON.stringify(targets, null, 2)}\n`)
+    return 0
+  }
+  if (targets.length === 0) console.log("no targets under targets/")
+  for (const target of targets) {
+    console.log(`${target.id.padEnd(16)} ${target.kind.padEnd(5)} ${target.path ?? target.url ?? ""}`)
+  }
+  return 0
+}
+
+function configValidate(root: string): number {
+  const loaded = loadConfig(root)
+  console.log(
+    `openscan.config.json: ok (${loaded.config.pluginDirs.length} plugin dir(s), concurrency ${loaded.settings.concurrency})`,
+  )
+  return 0
+}
+
+function traceCommand(args: ParsedArgs, root: string): number {
+  const id = args.command[1]
+  if (id === undefined) {
+    console.error("trace: a run id is required (see .openscan/runs/)")
+    return 1
+  }
+  const file = path.join(root, ".openscan", "runs", id, "trace.jsonl")
+  if (!fs.existsSync(file)) {
+    console.error(`trace: no such run ${id}`)
+    return 1
+  }
+  const events = readTrace(file)
+  if (has(args, "json")) {
+    process.stdout.write(`${JSON.stringify(events, null, 2)}\n`)
+    return 0
+  }
+  console.log("seq | at | event | plugin | summary")
+  for (const event of events) {
+    console.log(
+      `${event.seq} | ${event.at} | ${event.event} | ${event.plugin ?? "-"} | ${JSON.stringify(event.data).slice(0, 160)}`,
+    )
+  }
+  return 0
+}
+
+async function serve(args: ParsedArgs, root: string): Promise<number> {
+  const port = numberFlag(args, "port") ?? DEFAULT_PORT
+  const { url } = await startServer({ root, port })
+  console.log(`OpenScan UI: ${url}`)
+  return 0
+}
+
+export function help(): string {
+  return [
+    "OpenScan — a local, plugin-driven security scanner",
+    "",
+    "Start here:",
+    "  1. scan    node src/cli.ts scan --target targets/owasp-lab --plugin lab --format json",
+    "  2. report  node src/cli.ts trace <runId>     (or read .openscan/runs/<runId>/findings.json)",
+    "  3. UI      node src/cli.ts serve             → http://127.0.0.1:3001",
+    "",
+    "All commands:",
+    "  scan --target <dir|url> [--plugin <id>]... [--format json|sarif|pdf] [--output <file>]",
+    "       [--sort relevance|severity] [--explain] [--allow-active] [--allow-remote]",
+    "  plugins list [--json] | plugins validate <dir> | plugins init <id>",
+    "  targets list [--json]",
+    "  trace <runId> [--json]    the checkpoints a run recorded",
+    "  config validate",
+    "  serve [--port 3001]",
+    "",
+    "OpenScan plugins are trusted local code. Only enable plugins you have reviewed.",
+    "A plugin runs with your full user privileges; OpenScan is not a sandbox.",
+    "",
+    "Exit codes: 0 ok, 1 usage or run error (2 with --fail-on when the threshold is hit).",
+  ].join("\n")
+}
+
+export async function main(argv: string[], root: string = process.cwd()): Promise<number> {
+  const args = parseArgs(argv)
+  const [command, sub] = args.command
+  try {
+    switch (command) {
+      case "scan":
+        return await scan(args, root)
+      case "plugins":
+        if (sub === "list") return pluginsList(args, root)
+        if (sub === "validate") return pluginsValidate(args)
+        if (sub === "init") return pluginsInit(args, root)
+        break
+      case "targets":
+        if (sub === "list") return targetsList(args, root)
+        break
+      case "config":
+        if (sub === "validate") return configValidate(root)
+        break
+      case "trace":
+        return traceCommand(args, root)
+      case "serve":
+        return await serve(args, root)
+      case undefined:
+      case "help":
+        console.log(help())
+        return 0
+    }
+    console.error(`unknown command: ${args.command.join(" ")}\n\n${help()}`)
+    return 1
+  } catch (error) {
+    if (
+      error instanceof ConfigError ||
+      error instanceof RegistryError ||
+      error instanceof TargetError ||
+      error instanceof Error
+    ) {
+      console.error(`error: ${error.message}`)
+      return 1
+    }
+    throw error
+  }
+}
+
+const isMain =
+  process.argv[1] !== undefined && path.resolve(process.argv[1]) === import.meta.filename
+if (isMain) {
+  void main(process.argv.slice(2)).then((code) => {
+    process.exitCode = code
+  })
+}

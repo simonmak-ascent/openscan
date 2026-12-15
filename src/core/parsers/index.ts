@@ -1,0 +1,89 @@
+/**
+ * Parser dispatch: a manifest names a parser id, the runner hands it the capped stdout.
+ *
+ * A parser never sees stderr and never decides an exit code; it turns text into raw findings or
+ * throws, and the runner records a parse failure as a plugin-error finding.
+ */
+import type { ParserId, RawFinding } from "../plugin.ts"
+import { parseGitleaks } from "./gitleaks.ts"
+import { parseNucleiJsonl } from "./nuclei.ts"
+import { parseOsv } from "./osv.ts"
+import { parsePnpmAudit } from "./pnpm-audit.ts"
+import { parseSarif } from "./sarif.ts"
+import { parseSemgrep } from "./semgrep.ts"
+import { parseTrivy } from "./trivy.ts"
+
+export interface ParseContext {
+  plugin: string
+  /** Run-relative evidence paths attached to every finding. */
+  evidence: string[]
+}
+
+export type Parser = (text: string, context: ParseContext) => RawFinding[]
+
+export class ParseError extends Error {}
+
+export class ParseDepthError extends ParseError {}
+
+export class ParseTimeoutError extends ParseError {}
+
+export const MAX_JSON_DEPTH = 64
+
+/**
+ * Reject a JSON document nested deeper than `maxDepth` before parsing it.
+ * A hostile tool output must not be able to exhaust the stack in a parser.
+ */
+export function assertJsonDepth(text: string, maxDepth = MAX_JSON_DEPTH): void {
+  let depth = 0
+  let inString = false
+  let escaped = false
+  for (const char of text) {
+    if (inString) {
+      if (escaped) escaped = false
+      else if (char === "\\") escaped = true
+      else if (char === '"') inString = false
+      continue
+    }
+    if (char === '"') inString = true
+    else if (char === "{" || char === "[") {
+      depth += 1
+      if (depth > maxDepth) throw new ParseDepthError(`json depth cap ${maxDepth} exceeded`)
+    } else if (char === "}" || char === "]") depth -= 1
+  }
+}
+
+const PARSERS: Partial<Record<ParserId, Parser>> = {
+  sarif: (text) => parseSarif(text),
+  "semgrep-json": (text) => parseSemgrep(text),
+  "gitleaks-json": (text) => parseGitleaks(text),
+  "trivy-json": (text) => parseTrivy(text),
+  "osv-json": (text) => parseOsv(text),
+  "pnpm-audit-json": (text) => parsePnpmAudit(text),
+  "nuclei-jsonl": (text) => parseNucleiJsonl(text),
+  // Vitest JSON carries test assertions, not findings; only a code plugin (the lab) maps them.
+  // A command manifest declaring this id gets a clear parse error instead of "not registered".
+  "vitest-json": () => {
+    throw new ParseError("vitest-json is only usable through a code plugin's mapping")
+  },
+}
+
+export function registerParser(id: ParserId, parser: Parser): void {
+  PARSERS[id] = parser
+}
+
+export function parserAvailable(id: ParserId): boolean {
+  return PARSERS[id] !== undefined
+}
+
+export function parseOutput(id: ParserId, text: string, context: ParseContext): RawFinding[] {
+  const parser = PARSERS[id]
+  if (parser === undefined) throw new ParseError(`parser ${id} is not registered`)
+  assertJsonDepth(text)
+  const findings = parser(text, context)
+  return findings.map((finding) => ({
+    ...finding,
+    ...(finding.evidence === undefined && context.evidence.length > 0
+      ? { evidence: context.evidence[0] }
+      : {}),
+  }))
+}

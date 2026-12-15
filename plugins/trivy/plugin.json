@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "trivy",
+  "name": "Trivy",
+  "version": "0.1.0",
+  "description": "Finds vulnerable dependencies, container issues, IaC misconfigurations and secrets; all three result kinds normalise into the shared finding schema with fixed-version hints.",
+  "kind": "command",
+  "capabilities": ["dependencies", "container", "iac"],
+  "targets": ["path"],
+  "requires": {
+    "binaries": ["trivy"]
+  },
+  "install": {
+    "hint": "brew install trivy (or the apt package)",
+    "url": "https://trivy.dev"
+  },
+  "links": {
+    "homepage": "https://trivy.dev",
+    "repository": "https://github.com/aquasecurity/trivy",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Merges vulnerability, misconfiguration and secret results into one schema with fixed-version hints and OWASP Top 10:2025 mapping.",
+  "command": {
+    "argv": [
+      "trivy",
+      "fs",
+      "--format",
+      "json",
+      "--scanners",
+      "vuln,misconfig,secret",
+      "--",
+      "{target}"
+    ],
+    "parser": "trivy-json",
+    "exitCodes": {
+      "findings": [0]
+    }
+  }
+}

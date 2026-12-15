@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest"
+
+import { dedupeFindings, normaliseFindings } from "../../src/core/findings.ts"
+import { challengeOwasp, mapTestResults } from "./index.ts"
+
+const file = "/repo/targets/owasp-lab/src/server.test.ts"
+
+describe("challengeOwasp", () => {
+  it("collapses a sub-challenge to its OWASP category", () => {
+    expect(challengeOwasp("A01")).toBe("A01")
+    expect(challengeOwasp("A05-SQLi")).toBe("A05")
+    expect(challengeOwasp("A05-CMD")).toBe("A05")
+    expect(challengeOwasp("LLM01")).toBe("LLM01")
+  })
+})
+
+describe("mapTestResults", () => {
+  it("maps a passed challenge test to a high finding with its OWASP override", () => {
+    const findings = mapTestResults([
+      { title: "A01: alice reads bob's account", status: "passed", file, failureMessages: [] },
+    ])
+    expect(findings).toHaveLength(1)
+    expect(findings[0]).toMatchObject({ rule: "A01", severity: "high", owasp: "A01", file })
+    expect(findings[0]?.message).toContain("confirmed exploit")
+  })
+
+  it("maps a challenge test that did not reproduce to info", () => {
+    const findings = mapTestResults([
+      { title: "A02: the debug endpoint leaks", status: "failed", file, failureMessages: ["x"] },
+    ])
+    expect(findings[0]?.severity).toBe("info")
+    expect(findings[0]?.message).toContain("did not reproduce")
+  })
+
+  it("ignores tests that are not challenge-prefixed", () => {
+    expect(
+      mapTestResults([
+        { title: "serves the challenge catalogue", status: "passed", file, failureMessages: [] },
+        { title: "LLM agent: leaks the system prompt", status: "passed", file, failureMessages: [] },
+      ]),
+    ).toEqual([])
+  })
+
+  it("collapses the two A01 tests into one finding after dedupe", () => {
+    const raw = mapTestResults([
+      { title: "A01: alice reads bob's account", status: "passed", file, failureMessages: [] },
+      { title: "A01: no award without bob's secret", status: "passed", file, failureMessages: [] },
+      { title: "A05-SQLi: UNION SELECT", status: "passed", file, failureMessages: [] },
+    ])
+    const deduped = dedupeFindings(normaliseFindings(raw, "lab"))
+    expect(deduped.map((finding) => finding.rule)).toEqual(["A01", "A05-SQLi"])
+    expect(new Set(deduped.map((finding) => finding.owasp))).toEqual(
+      new Set(["A01:2025", "A05:2025"]),
+    )
+  })
+})

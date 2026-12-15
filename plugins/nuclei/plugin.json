@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "nuclei",
+  "name": "Nuclei",
+  "version": "0.1.0",
+  "description": "Template-driven DAST against a URL target. Streams JSONL so a command adapter can parse it, uses the safe flag-valued target form -u={target}, and runs alone. Active scanning needs --allow-active.",
+  "kind": "command",
+  "capabilities": ["dast"],
+  "targets": ["url"],
+  "requires": {
+    "binaries": ["nuclei"]
+  },
+  "install": {
+    "hint": "go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest",
+    "url": "https://docs.projectdiscovery.io/opensource/nuclei/overview"
+  },
+  "links": {
+    "homepage": "https://docs.projectdiscovery.io/opensource/nuclei/overview",
+    "repository": "https://github.com/projectdiscovery/nuclei",
+    "license": "MIT"
+  },
+  "valueAdd": "Normalises DAST template matches into the shared schema behind an explicit allow-active guard, so an active scan is never implicit.",
+  "command": {
+    "argv": ["nuclei", "-u={target}", "-jsonl", "-silent"],
+    "parser": "nuclei-jsonl",
+    "exitCodes": {
+      "findings": [0]
+    }
+  },
+  "exclusive": true
+}

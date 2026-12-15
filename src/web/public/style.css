@@ -1,0 +1,82 @@
+:root {
+  color-scheme: light dark;
+  --fg: #1d232a;
+  --bg: #f6f7f9;
+  --muted: #5b6570;
+  --line: #d9dee4;
+  --critical: #7f1d1d;
+  --high: #b45309;
+  --medium: #a16207;
+  --low: #1d4ed8;
+  --info: #475569;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #e6e9ee;
+    --bg: #12161b;
+    --muted: #9aa4af;
+    --line: #2a323b;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0 auto;
+  max-width: 960px;
+  padding: 2rem 1rem 4rem;
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+}
+.site-head { margin-bottom: 2rem; }
+h1 { margin: 0; font-size: 2rem; }
+.subtitle { color: var(--muted); margin: 0.25rem 0; }
+.warning { border-left: 4px solid var(--high); padding-left: 0.75rem; color: var(--high); }
+.panel { border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+.panel h2 { margin-top: 0; font-size: 1.1rem; }
+.muted { color: var(--muted); }
+button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 0.25rem 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button:hover, button:focus-visible { border-color: var(--fg); }
+.finding { border-top: 1px solid var(--line); padding: 0.75rem 0; }
+.finding p { margin: 0.25rem 0 0; }
+.badge {
+  display: inline-block;
+  min-width: 5rem;
+  margin-right: 0.5rem;
+  padding: 0 0.4rem;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 0.85rem;
+  text-align: center;
+}
+.download {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+.download:hover, .download:focus-visible { border-color: var(--fg); }
+.overview-headline { font-size: 1.1rem; font-weight: 600; margin: 0 0 0.25rem; }
+.overview ol { margin: 0.25rem 0 0 1.25rem; }
+.timeline { display: grid; gap: 0.25rem; font-size: 0.9rem; }
+.timeline-row { display: grid; grid-template-columns: 12rem 8rem 1fr; gap: 0.5rem; border-top: 1px solid var(--line); padding-top: 0.25rem; }
+.timeline-event { font-weight: 600; }
+.badge.critical { background: var(--critical); }
+.badge.high { background: var(--high); }
+.badge.medium { background: var(--medium); }
+.badge.low { background: var(--low); }
+.badge.info { background: var(--info); }

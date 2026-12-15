@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenScan</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="site-head">
+      <h1>OpenScan</h1>
+      <p class="subtitle">Local security scans, one report.</p>
+      <p class="warning">Local use only. This UI binds 127.0.0.1 and reads scans from this machine.</p>
+    </header>
+
+    <main>
+      <section class="panel">
+        <h2>Runs</h2>
+        <p class="muted">Newest first. Each run is one scan; open it to see findings and evidence.</p>
+        <div id="runs" aria-live="polite"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Overview</h2>
+        <div id="overview" class="overview" aria-live="polite"></div>
+        <p>
+          <a id="download-pdf" class="download" data-path="report.pdf" href="#" hidden>
+            Download the PDF report
+          </a>
+        </p>
+      </section>
+
+      <section class="panel">
+        <h2>Findings</h2>
+        <label class="muted" for="sort">
+          Sort
+          <select id="sort">
+            <option value="relevance">relevance</option>
+            <option value="severity">severity</option>
+          </select>
+        </label>
+        <div id="findings" aria-live="polite"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Run timeline</h2>
+        <p class="muted">Every checkpoint the scanner recorded for the selected run.</p>
+        <div id="timeline" class="timeline" aria-live="polite"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Evidence</h2>
+        <div id="evidence"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Plugins</h2>
+        <div id="plugins"></div>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

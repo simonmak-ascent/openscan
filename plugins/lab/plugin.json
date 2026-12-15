@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "lab",
+  "name": "OWASP Lab exploit suite",
+  "version": "0.1.0",
+  "description": "Runs the OWASP lab's own exploit tests against the target and reports each confirmed exploit as a finding, with the raw vitest JSON kept as evidence.",
+  "kind": "code",
+  "capabilities": ["lab"],
+  "targets": ["path"],
+  "requires": {
+    "binaries": ["node", "pnpm"],
+    "packages": ["owasp-lab"]
+  },
+  "install": {
+    "hint": "pnpm install in the target (the lab's own dependencies)",
+    "url": "https://github.com/simonmak-ascent/openscan"
+  },
+  "links": {
+    "homepage": "https://github.com/simonmak-ascent/openscan",
+    "repository": "https://github.com/simonmak-ascent/openscan"
+  },
+  "valueAdd": "Turns the lab's own exploit tests into OWASP-mapped findings with evidence, as a worked example of a code plugin.",
+  "entry": "./index.ts",
+  "exclusive": true
+}

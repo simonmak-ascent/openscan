@@ -1,0 +1,126 @@
+# Writing an OpenScan plugin
+
+A plugin is a directory under `plugins/` (or any directory in `openscan.config.json` `pluginDirs`)
+with a `plugin.json` manifest. OpenScan discovers it, validates it, and runs it only when enabled.
+Nothing is installed automatically.
+
+> OpenScan plugins are trusted local code. Only enable plugins you have reviewed. Code plugins run
+> in-process with your full user privileges; OpenScan is **not a sandbox**, and Node's permission
+> model is not one either.
+
+## Two shapes, one contract
+
+**Command adapter** (`"kind": "command"`) wraps a CLI tool: argv, a named parser, declared exit
+codes. `{target}`, `{workDir}` and `{evidenceDir}` are substituted before spawn. Put a standalone
+`{target}` after `--` (or use `--flag={target}`) so a hostile path cannot be read as an option.
+
+**Code plugin** (`"kind": "code"`) is TypeScript whose entry module default-exports `{ run(ctx) }`.
+The manifest lives only in `plugin.json`.
+
+`ctx` carries `runId`, `target`, `workDir`, `evidenceDir`, `log`, `trace`, `signal` and
+`exec(command, args, options)` (argv array, no shell, allowlisted environment, timeout and caps).
+
+## Raw findings
+
+| field | required | meaning |
+|---|---|---|
+| `rule` | yes | the tool's rule id, kept as-is |
+| `severity` | yes | `critical` · `high` · `medium` · `low` · `info` |
+| `message` | yes | one sentence a person can read; never a secret value |
+| `title` | no | short label; defaults to `rule` |
+| `file`, `line`, `column` | no | location in the target |
+| `url` | no | location for a URL target |
+| `cwe` | no | `CWE-<n>` ids; they drive the OWASP Top 10:2025 mapping |
+| `owasp` | no | explicit override, e.g. `LLM01` |
+| `fingerprint` | no | stable id; defaults to a hash of plugin, rule, file, line, url |
+| `evidence` | no | run-relative path of the raw output |
+| `remediation` | no | how to fix it, in plain words |
+| `confidence` | no | 0..1 when the tool reports one |
+| `fixable` | no | whether a fixed version is known |
+
+Core normalises every finding, maps CWE → OWASP Top 10:2025, dedupes equal fingerprints within a
+plugin run (highest severity wins; `cwe` and `evidence` are unioned; `corroboration` sums), and
+sorts by relevance.
+
+## Authoring checklist
+
+1. `node src/cli.ts plugins init my-plugin` copies `templates/plugin/` to `plugins/my-plugin/`.
+2. In `plugin.json`: unique kebab-case `id`, `version`, `description`, `capabilities`, `targets`,
+   `requires.binaries`, `install.hint` (shown, never run), **`links`** (`homepage`, `repository`,
+   `license`) and **`valueAdd`** (one sentence on what OpenScan adds on top of the tool).
+3. Implement `run(ctx)` — call `ctx.trace("my-checkpoint", { ... })` at meaningful points and set
+   `remediation` on findings where you know the fix.
+4. Keep a fixture test beside the plugin; `pnpm exec vitest run plugins/my-plugin`.
+5. `node src/cli.ts plugins validate plugins/my-plugin`.
+6. Add the id to `plugins.enable`, then `node src/cli.ts scan --target <dir> --plugin my-plugin`.
+
+## Worked example
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "my-sast",
+  "name": "My SAST",
+  "version": "0.1.0",
+  "description": "Wraps my-sast; findings are normalised and mapped to OWASP Top 10:2025.",
+  "kind": "command",
+  "capabilities": ["sast"],
+  "targets": ["path"],
+  "requires": { "binaries": ["my-sast"] },
+  "install": { "hint": "brew install my-sast", "url": "https://example.test/my-sast" },
+  "links": {
+    "homepage": "https://example.test/my-sast",
+    "repository": "https://github.com/example/my-sast",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "CWE metadata normalised into one schema and mapped to OWASP Top 10:2025.",
+  "command": {
+    "argv": ["my-sast", "--json", "--", "{target}"],
+    "parser": "sarif",
+    "exitCodes": { "findings": [0] }
+  }
+}
+```
+
+```ts
+import type { PluginModule } from "../../src/core/plugin.ts"
+
+const plugin: PluginModule = {
+  async run(ctx) {
+    ctx.trace("start", { target: ctx.target.id })
+    const result = await ctx.exec("my-sast", ["--check", ctx.target.path ?? ""], { timeoutMs: 60_000 })
+    ctx.trace("done", { code: result.code })
+    return [{ rule: "my-rule", severity: "medium", message: "Found something.", remediation: "Upgrade the dependency." }]
+  },
+}
+export default plugin
+```
+
+## Version probe and back-links
+
+The version probe runs `<first requires.binaries> --version` (3 s, PATH only) and falls back to
+the manifest `version` when the binary is absent or fails — the version probe never spawns an absent binary.
+`links` become the finding's tool back-link in JSON, SARIF (`helpUri`, `result.properties.tool`),
+the PDF tool inventory and the UI.
+
+## Licence notes for built-in adapters
+
+- **Semgrep** — the engine is LGPL-2.1-only, but the registry rules are under the
+  **Semgrep Rules License**, which restricts commercial redistribution. Point it at your own rules
+  if that matters. **Opengrep** is a compatible LGPL-2.1 fork that reads the same rules; a future
+  `opengrep` adapter would reuse the `semgrep-json` parser.
+- **Gitleaks** — MIT; always pass `--redact` and keep the raw report in evidence only.
+- **Trivy / OSV-Scanner** — Apache-2.0; may download vulnerability databases on first run.
+- **Nuclei** — MIT; active scanning needs `--allow-active`.
+- **pnpm** — MIT.
+
+## Safety model
+
+- No auto-install, ever: a missing binary becomes one `plugin-unavailable` finding quoting
+  `install.hint`, and no process is spawned.
+- Children get an allowlisted environment (`PATH`, `HOME`, `LANG`, `TMPDIR`, manifest `env` names
+  and `OPENSCAN_*` paths), a fresh work directory, capped output and a process-group kill on timeout.
+- Evidence directories are 0700 and files 0600, written `O_EXCL`/`O_NOFOLLOW`; raw output may contain
+  secrets and `.openscan/` is gitignored.
+- Command adapters are language-agnostic. Code plugins are TypeScript in-process for v1: trusted
+  code, not a sandbox.

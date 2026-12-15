@@ -1,0 +1,10 @@
+password
+hunter2
+password123
+letmein
+qwerty
+dragon
+monkey
+admin
+welcome
+sunshine

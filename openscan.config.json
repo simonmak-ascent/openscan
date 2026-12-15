@@ -1,0 +1,13 @@
+{
+  "pluginDirs": ["./plugins"],
+  "plugins": {
+    "enable": ["semgrep", "gitleaks", "trivy", "osv-scanner", "pnpm-audit", "nuclei"],
+    "disable": [],
+    "override": {}
+  },
+  "scan": {},
+  "safety": {
+    "allowActive": false,
+    "allowRemote": false
+  }
+}
