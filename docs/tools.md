@@ -23,6 +23,217 @@ the hint, and no process is started.
 | zap-baseline | dast | `zap-baseline.py` | Install ZAP's `zap-baseline.py`; needs Docker and `pip install zaproxy`, pulls the ZAP image on first run | `zap-json` | no (needs `--allow-active`) |
 | lab | lab (demo code plugin) | `node`, `pnpm` | `pnpm install` in `targets/owasp-lab` | vitest JSON via the code plugin | via `--plugin lab` |
 
+```mermaid
+pie showData
+  title Command adapters: default-enabled vs opt-in
+  "default-enabled" : 8
+  "opt-in" : 6
+```
+
+## How OpenScan wraps any tool
+
+```mermaid
+flowchart LR
+  MAN["plugin.json<br/>argv · parser · exitCodes · cwd"] --> SUB["substitute {target} {workDir} {evidenceDir}"]
+  SUB --> GUARD{"enabled · target kind matches<br/>safety flags allow it?"}
+  GUARD -- "binary missing" --> UNAV["plugin-unavailable finding<br/>quotes install.hint · no process spawned"]
+  GUARD -- "implicit DAST without --allow-active" --> SKIP["skipped and traced<br/>explicit --plugin request: CLI error exit 1"]
+  GUARD -- "allowed" --> RUN["runner.ts<br/>argv array (no shell) · env allowlist<br/>output caps · process-group timeout"]
+  RUN --> EXIT{"exit code in<br/>exitCodes.findings?"}
+  EXIT -- "yes" --> PARSE["named parser<br/>cap stdout · JSON depth 64<br/>→ RawFinding[]"]
+  EXIT -- "no" --> ERR["plugin-error finding<br/>(fatal or undeclared exit)"]
+  PARSE -- "throws" --> PERR["plugin-parse-error finding"]
+  PARSE -- "ok" --> NORM["core normaliser<br/>severity · CWE→OWASP Top 10:2025 · fingerprint"]
+  NORM --> OUT["dedupe · relevance · JSON/SARIF/PDF<br/>trace.jsonl + private evidence"]
+```
+
+## Per-tool wrapper diagrams
+
+Each diagram shows the exact invocation from `plugins/<id>/plugin.json`, the parser, the exit-code
+policy and the value OpenScan adds. Tools marked **opt-in** are not in the default
+`plugins.enable` list; see `openscan.config.json`.
+
+### semgrep — SAST
+
+```mermaid
+flowchart LR
+  T["path target"] --> CMD["semgrep --json --config auto -- target<br/>findings exits: 0, 1"]
+  CMD --> OUT["JSON findings on stdout"]
+  OUT --> P["semgrep-json parser<br/>ERROR→high · WARNING→medium · INFO→low"]
+  P --> F["RawFinding<br/>rule · severity · message · file/line · CWE"]
+  F --> N["core: CWE → OWASP Top 10:2025<br/>fingerprint · dedupe"]
+  CMD -.-> NET["registry rules fetched on first run"]
+```
+
+### gitleaks — secrets
+
+```mermaid
+flowchart LR
+  T["path target"] --> CMD["gitleaks detect --no-git --source=target<br/>--report-format json --report-path /dev/stdout<br/>--redact --exit-code 0 · findings exit: 0"]
+  CMD --> OUT["JSON report on stdout<br/>logs on stderr"]
+  OUT --> P["gitleaks-json parser<br/>verified→critical · otherwise high"]
+  P --> F["RawFinding<br/>secret value redacted in finding"]
+  F --> N["duplicate leaks deduped by fingerprint"]
+  CMD --> E["raw report kept in evidence only"]
+```
+
+### trivy — dependencies, container, IaC
+
+```mermaid
+flowchart LR
+  T["path target"] --> CMD["trivy fs --format json<br/>--scanners vuln,misconfig,secret -- target<br/>findings exit: 0"]
+  CMD --> OUT["JSON report<br/>vulns + misconfigs + secrets"]
+  OUT --> P["trivy-json parser<br/>CRITICAL/HIGH/MEDIUM/LOW → shared scale"]
+  P --> F["RawFinding<br/>fixed-version hints"]
+  F --> N["merged into one schema<br/>CWE → OWASP Top 10:2025"]
+  CMD -.-> DB["may download/refresh vulnerability DB"]
+```
+
+### osv-scanner — dependencies
+
+```mermaid
+flowchart LR
+  T["path target"] --> CMD["osv-scanner --format json -r -- target<br/>findings exits: 0, 1"]
+  CMD --> OUT["JSON advisories"]
+  OUT --> P["osv-json parser<br/>CVSS score → shared scale<br/>advisory ids become rules"]
+  P --> F["RawFinding<br/>advisory id as rule"]
+  F --> N["no CWE extracted → unmapped finding"]
+  CMD -.-> DB["may query/download OSV database"]
+```
+
+### pnpm-audit — dependencies
+
+```mermaid
+flowchart LR
+  T["path target (workspace root)"] --> CMD["pnpm audit --json<br/>cwd: target · findings exits: 0, 1"]
+  CMD --> OUT["JSON advisories"]
+  OUT --> P["pnpm-audit-json parser<br/>critical→critical · high→high · moderate→medium · low→low"]
+  P --> F["RawFinding<br/>no extra binary needed"]
+  F --> N["shared severity scale<br/>CWE → OWASP Top 10:2025"]
+  CMD -.-> NET["queries the npm registry"]
+```
+
+### nuclei — DAST
+
+```mermaid
+flowchart LR
+  U["URL target"] --> G{"--allow-active?"}
+  G -- "no" --> S["implicit: skipped and traced<br/>explicit --plugin request: CLI error exit 1"]
+  G -- "yes" --> CMD["nuclei -u=target -jsonl -silent<br/>exclusive: runs alone · findings exit: 0"]
+  CMD --> OUT["JSONL matches"]
+  OUT --> P["nuclei-jsonl parser<br/>severity level mapped directly"]
+  P --> F["RawFinding<br/>matched rule and URL"]
+  F --> N["no CWE extracted → unmapped finding"]
+```
+
+### bandit — SAST
+
+```mermaid
+flowchart LR
+  T["path target"] --> CMD["bandit -r -f json -q -- target<br/>findings exits: 0, 1"]
+  CMD --> OUT["JSON issues"]
+  OUT --> P["bandit-json parser<br/>severity · CWE ids · file/line"]
+  P --> F["RawFinding<br/>source excerpts never copied"]
+  F --> N["shared schema + OWASP mapping"]
+```
+
+### gosec — SAST (opt-in)
+
+```mermaid
+flowchart LR
+  T["Go path target"] --> CMD["gosec -fmt=sarif ./...<br/>cwd: target · findings exits: 0, 1"]
+  CMD --> OUT["SARIF report"]
+  OUT --> P["shared sarif parser<br/>same scale as every adapter"]
+  P --> F["RawFinding<br/>rules · locations · CWE"]
+  F --> N["OWASP Top 10:2025 mapping"]
+  CMD -.-> NOTE["non-Go target exits non-zero → opt-in"]
+```
+
+### njsscan — SAST
+
+```mermaid
+flowchart LR
+  T["path target"] --> CMD["njsscan --json -- target<br/>findings exits: 0, 1"]
+  CMD --> OUT["rule-keyed JSON maps<br/>nodejs + templates"]
+  OUT --> P["njsscan-json parser<br/>flattens maps · CWE metadata"]
+  P --> F["RawFinding"]
+  F --> N["shared schema + OWASP mapping"]
+```
+
+### trufflehog — secrets (opt-in)
+
+```mermaid
+flowchart LR
+  T["path target"] --> CMD["trufflehog filesystem --json<br/>--no-verification --fail target"]
+  CMD --> OUT["JSONL detections<br/>findings exits: 0, 183"]
+  OUT --> P["trufflehog-jsonl parser<br/>raw value never in findings"]
+  P --> F["RawFinding<br/>redacted secret finding"]
+  F --> N["shared schema · dedupe by fingerprint<br/>AGPL-3.0 · heavier scan"]
+```
+
+### grype — dependencies, container (opt-in)
+
+```mermaid
+flowchart LR
+  T["path target"] --> CMD["grype dir:target -o json<br/>findings exit: 0"]
+  CMD --> OUT["JSON vulnerability matches"]
+  OUT --> P["grype-json parser<br/>severity scale · fix-version data"]
+  P --> F["RawFinding<br/>fixable + fixed-version remediation"]
+  F --> N["no CWE extracted → unmapped finding"]
+  CMD -.-> DB["downloads vulnerability DB on first use"]
+```
+
+### checkov — IaC (opt-in)
+
+```mermaid
+flowchart LR
+  T["path target"] --> CMD["checkov --directory=target -o json<br/>findings exits: 0, 1"]
+  CMD --> OUT["framework results<br/>object or array shapes"]
+  OUT --> P["checkov-json parser<br/>failed checks flattened"]
+  P --> F["RawFinding<br/>check id · file · line start<br/>guideline remediation link"]
+  F --> N["shared schema<br/>no CWE extracted → unmapped"]
+  CMD -.-> NOTE["large policy packs · slower first run"]
+```
+
+### hadolint — IaC (opt-in)
+
+```mermaid
+flowchart LR
+  T["Dockerfile at target root"] --> CMD["hadolint --format json Dockerfile<br/>cwd: target · findings exits: 0, 1"]
+  CMD --> OUT["JSON lint results"]
+  OUT --> P["hadolint-json parser<br/>rule codes · level mapping"]
+  P --> F["RawFinding"]
+  F --> N["shared schema<br/>no CWE extracted → unmapped"]
+  CMD -.-> NOTE["missing Dockerfile → plugin-parse-error, exit 1<br/>GPL-3.0"]
+```
+
+### zap-baseline — DAST (opt-in)
+
+```mermaid
+flowchart LR
+  U["URL target"] --> G{"--allow-active?"}
+  G -- "no" --> S["implicit: skipped and traced<br/>explicit --plugin request: CLI error exit 1"]
+  G -- "yes" --> CMD["zap-baseline.py -J /dev/stdout -t{target}<br/>exclusive: runs alone · findings exits: 0, 1, 2"]
+  CMD --> OUT["JSON alerts on stdout<br/>progress lines tolerated"]
+  OUT --> P["zap-json parser<br/>string riskcode/cweid coerced"]
+  P --> F["RawFinding<br/>passive baseline alert"]
+  F --> N["shared schema + OWASP mapping"]
+  CMD -.-> DOCKER["needs Docker daemon + zaproxy + network"]
+```
+
+### lab — demo code plugin
+
+```mermaid
+flowchart LR
+  T["targets/owasp-lab"] --> RUN["lab code plugin run(ctx)<br/>in-process TypeScript"]
+  RUN --> CMD["pnpm exec vitest run --reporter=json<br/>--outputFile=ctx.evidenceDir/vitest.json<br/>cwd: target · 240 s timeout"]
+  CMD --> OUT["vitest JSON report"]
+  OUT --> MAP["mapTestResults()<br/>A01/A05-SQLi/LLM01 → OWASP id<br/>passed exploit→high · not reproduced→info"]
+  MAP --> F["RawFinding"]
+  F --> E["evidence: lab/vitest.json"]
+  F --> N["shared schema + dedupe"]
+```
+
 ## Why some tools are not default-enabled
 
 - **gosec** runs `gosec -fmt=sarif ./...` in the target directory and exits non-zero on a non-Go

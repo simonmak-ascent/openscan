@@ -23,6 +23,107 @@ flowchart LR
   STORE --> TRACE["cli.ts trace &lt;runId&gt;"]
 ```
 
+## Scan lifecycle
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User
+  participant CLI as cli.ts
+  participant CFG as config.ts
+  participant REG as registry.ts
+  participant TGT as target.ts
+  participant RUN as runner.ts
+  participant PLG as plugin
+  participant PRS as parsers
+  participant FND as findings.ts
+  participant RPT as report + store
+
+  User->>CLI: scan target --plugin --format --fail-on
+  CLI->>CFG: load openscan.config.json with Zod
+  CFG-->>CLI: pluginDirs · enable/disable · safety flags
+  CLI->>TGT: load target descriptor and preflight
+  alt target invalid or symlink escape
+    TGT-->>CLI: error and exit 1
+  else target valid
+    CLI->>REG: discover and validate manifests
+    CLI->>CLI: DAST guard: explicit request without --allow-active fails exit 1, implicit is skipped and traced
+    CLI->>RUN: run selected plugins
+    loop each plugin
+      alt binary or entry unavailable
+        RUN->>FND: plugin-unavailable (info, install.hint)
+      else code plugin
+        RUN->>PLG: run(ctx) in-process
+        PLG-->>FND: RawFinding[]
+      else command adapter
+        RUN->>PLG: spawn argv (no shell)
+        PLG-->>RUN: exit code plus capped stdout/stderr
+        RUN->>PRS: parseOutput(parserId, stdout)
+        PRS-->>FND: RawFinding[]
+      end
+      FND->>FND: normalise (baseline → newSinceBaseline) · fingerprint · dedupe
+      RUN->>RPT: trace checkpoint in trace.jsonl
+    end
+    RUN-->>RPT: run.json + findings.json + evidence
+    RPT->>RPT: relevance sort
+    RPT-->>CLI: JSON / SARIF / PDF
+    CLI-->>User: report and exit 0, 2 (--fail-on) or 1
+  end
+```
+
+## Plugin preflight state machine
+
+```mermaid
+stateDiagram-v2
+  [*] --> Discovered
+  Discovered --> Validated: manifest passes Zod schema
+  Discovered --> [*]: invalid manifest aborts discovery (RegistryError, exit 1)
+  Validated --> Disabled: not enabled
+  Validated --> Enabled: enabled in config or --plugin id
+  Enabled --> Guarded: target kind and safety flags
+  Guarded --> Skipped: implicit DAST without --allow-active
+  Guarded --> [*]: explicit DAST request without --allow-active (CLI error, exit 1)
+  Guarded --> Unavailable: binary or code entry absent
+  Guarded --> Runnable: guard passes
+  Unavailable --> [*]: plugin-unavailable finding with install.hint
+  Skipped --> [*]: traced skip, process never starts
+  Runnable --> Parsed: command adapter exit code is a findings exit
+  Runnable --> Normalised: code plugin returns RawFinding[] directly
+  Runnable --> Failed: unexpected exit, timeout, abort or throw
+  Parsed --> [*]: RawFinding[] to normalise
+  Normalised --> [*]: RawFinding[] to normalise
+  Parsed --> Failed: parser throws (plugin-parse-error)
+  Failed --> [*]: plugin-error, plugin-timeout, plugin-aborted or plugin-parse-error finding
+```
+
+## Trust boundaries
+
+```mermaid
+flowchart TB
+  subgraph LOCAL["Trusted local core — runs as your user"]
+    CLI["CLI + config"]
+    CORE["registry · runner · parsers · findings"]
+    PLUG["Reviewed plugins<br/>command adapters + code plugins"]
+  end
+  subgraph BOUNDED["Bounded inputs and processes"]
+    TOOL["Tool child process<br/>argv array · no shell<br/>allowlisted env · caps · timeout"]
+    RAW["Captured stdout/stderr<br/>10 MiB / 1 MiB · JSON depth 64"]
+    TARGET["Target tree or URL<br/>symlink-escape + hostile-name preflight"]
+    UI["Loopback UI/API<br/>127.0.0.1:3001 · read-only<br/>x-openscan-request: 1"]
+  end
+  subgraph DURABLE["Private run artefacts"]
+    STORE[".openscan/runs/runId<br/>0700 dirs · 0600 evidence<br/>O_EXCL / O_NOFOLLOW"]
+  end
+  CLI --> CORE
+  CORE --> PLUG
+  PLUG --> TOOL
+  TOOL --> RAW
+  RAW --> CORE
+  TARGET --> CORE
+  UI --> CORE
+  CORE --> STORE
+```
+
 ## Trace checkpoints
 
 Every run writes `trace.jsonl` (mode 0600, one JSON object per line, strings capped at 500
@@ -80,7 +181,7 @@ events as a run timeline. The PDF's **What was not checked** section is derived 
 | semgrep | CWE metadata normalised into one schema and mapped to OWASP Top 10:2025; registry-rule licence caveat shown |
 | gitleaks | secret values redacted in findings (kept in raw evidence), repeats deduped by fingerprint |
 | trivy | vulnerabilities, misconfigurations and secrets merged into one schema with fixed-version hints |
-| osv-scanner | advisory severity on the shared scale, advisory ids as rules, OWASP mapping |
+| osv-scanner | advisory severity on the shared scale, advisory ids as rules; parser does not extract CWE → unmapped |
 | pnpm audit | runs inside the target workspace with no new binary, mapped to the shared severity scale |
 | nuclei | DAST matches normalised behind an explicit `--allow-active` guard |
 | bandit | Python SAST via `bandit-json`: severity, CWE ids, locations; source excerpts never copied |
@@ -101,6 +202,30 @@ events as a run timeline. The PDF's **What was not checked** section is derived 
 | JSON (`--format json`) | scripts, the UI | canonical: `runId`, `target`, `plugins`, `summary` (counts + headline/topActions), `tools[]`, `findings[]` sorted by relevance |
 | SARIF 2.1.0 (`--format sarif`) | code scanning and SARIF consumers | `tool.driver.informationUri`, rule `helpUri` from the tool homepage, result `properties.tool`, `runs[0].properties.tools`, `partialFingerprints.openscanFingerprint` |
 | PDF (`--format pdf`) | people | deterministic, zero dependency: cover, executive summary, OWASP table, one page per finding, tool inventory, clickable homepage links |
+
+```mermaid
+flowchart LR
+  RUN[".openscan/runs/runId<br/>run.json + findings.json"] --> J["JSON report<br/>summary · tools[] · findings[]"]
+  RUN --> S["SARIF 2.1.0<br/>rules · helpUri · partialFingerprints"]
+  RUN --> P["PDF report<br/>deterministic · zero dependency"]
+  RUN --> T["trace.jsonl<br/>CLI trace + UI timeline"]
+  J --> CI["--fail-on threshold<br/>exit 2 when matched"]
+```
+
+## How findings are normalised and merged
+
+```mermaid
+flowchart LR
+  R["RawFinding<br/>rule · severity · message<br/>file/line/url · cwe[] · owasp?"] --> N["normaliseFinding<br/>title defaults to rule<br/>fingerprint · baseline → newSinceBaseline"]
+  N --> O{"OWASP mapping"}
+  O -- "explicit owasp override" --> OID["e.g. A05:2025 or LLM01:2025"]
+  O -- "else first matching CWE" --> OID
+  O -- "no override and no CWE match" --> UNMAP["unmapped, never guessed"]
+  OID --> D["dedupeFindings<br/>same fingerprint: max severity<br/>union cwe/evidence · sum corroboration"]
+  UNMAP --> D
+  D --> S["report/CLI relevance sort<br/>severity → confidence → corroboration → fixable → newSinceBaseline"]
+  S --> OUT["JSON · SARIF · PDF · UI"]
+```
 
 ## Severity and relevance
 

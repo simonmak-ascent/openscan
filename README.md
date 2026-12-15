@@ -28,6 +28,147 @@ flowchart TD
   H --> I["Read the plain-English overview, or open the local UI"]
 ```
 
+## Architecture at a glance
+
+```mermaid
+flowchart TB
+  subgraph ENTRY["Entry points"]
+    CLI["CLI: openscan scan · doctor · trace · serve"]
+    WEBUI["Local web UI and API<br/>127.0.0.1:3001 · read-only"]
+  end
+
+  subgraph CORE["Core framework (src/core)"]
+    CFG["config.ts<br/>openscan.config.json"]
+    REG["registry.ts<br/>discover · validate · enable"]
+    TGT["target.ts<br/>path or URL preflight"]
+    RUNNER["runner.ts<br/>argv · env allowlist · caps · timeout"]
+    PARSER["parsers/*.ts<br/>raw output → RawFinding"]
+    NORM["findings.ts + owasp.ts<br/>severity · CWE → OWASP Top 10:2025<br/>fingerprint · dedupe"]
+    REL["relevance.ts + report/*<br/>relevance sort · JSON/SARIF/PDF"]
+  end
+
+  subgraph PLUGINS["Plugin layer (plugins/)"]
+    ADAPTER["Command adapter<br/>plugin.json: argv + parser + exitCodes"]
+    CODEPLG["Code plugin<br/>index.ts: run(ctx)"]
+  end
+
+  subgraph EXTERNAL["External inputs"]
+    TOOLS["Open-source tools<br/>14 CLIs on PATH"]
+    FILES["Target files or URL"]
+  end
+
+  CLI --> CFG
+  CFG --> REG
+  CLI --> TGT
+  REG --> RUNNER
+  TGT --> RUNNER
+  RUNNER --> ADAPTER
+  RUNNER --> CODEPLG
+  ADAPTER --> TOOLS
+  TOOLS --> PARSER
+  PARSER --> NORM
+  CODEPLG --> NORM
+  NORM --> REL
+  REL --> STORE[".openscan/runs/runId<br/>run.json · findings.json<br/>trace.jsonl · evidence"]
+  STORE --> WEBUI
+  STORE --> CLI
+  FILES -.-> RUNNER
+```
+
+## One scan, step by step
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User as You
+  participant CLI as CLI
+  participant Core as Core: config · registry · target
+  participant Runner as Runner
+  participant Plugin as Plugin
+  participant Tool as Tool process
+  participant Norm as Parser + normaliser
+  participant Out as Reports + trace
+
+  User->>CLI: openscan scan --target ... --format sarif
+  CLI->>Core: load config · preflight target · discover plugins
+  Core-->>CLI: selected plugins + validated target
+  CLI->>CLI: DAST guard: explicit request without --allow-active exits 1, implicit is skipped and traced
+  CLI->>Runner: run selected plugins
+  loop each enabled plugin
+    Runner->>Runner: check binary or code entry availability (never installs)
+    alt binary or entry missing
+      Runner-->>Norm: plugin-unavailable finding quoting install.hint
+    else code plugin
+      Runner->>Plugin: run(ctx) in-process
+      Plugin-->>Norm: RawFinding[]
+    else command adapter
+      Runner->>Plugin: spawn argv (no shell)
+      Plugin->>Tool: execute command
+      Tool-->>Plugin: stdout, stderr, exit code
+      Plugin-->>Runner: raw output
+      Runner-->>Norm: parse with named parser
+    end
+    Norm->>Norm: severity, CWE → OWASP, fingerprint · baseline · dedupe
+    Norm-->>Out: findings + trace checkpoint
+  end
+  Out->>Out: relevance sort
+  Out-->>User: JSON, SARIF or PDF report · exit 0, 2 (--fail-on) or 1
+```
+
+## Tools, parsers and capabilities
+
+```mermaid
+flowchart LR
+  subgraph SAST["SAST · static analysis"]
+    semgrep["semgrep → semgrep-json"]
+    bandit["bandit → bandit-json"]
+    njsscan["njsscan → njsscan-json"]
+    gosec["gosec → sarif (shared)"]
+  end
+  subgraph SECRETS["Secrets"]
+    gitleaks["gitleaks → gitleaks-json"]
+    trufflehog["trufflehog → trufflehog-jsonl"]
+  end
+  subgraph DEPS["Dependencies, containers and IaC"]
+    trivy["trivy → trivy-json"]
+    osv["osv-scanner → osv-json"]
+    pnpm["pnpm audit → pnpm-audit-json"]
+    grype["grype → grype-json"]
+    checkov["checkov → checkov-json"]
+    hadolint["hadolint → hadolint-json"]
+  end
+  subgraph DAST["DAST · requires --allow-active"]
+    nuclei["nuclei → nuclei-jsonl"]
+    zap["zap-baseline → zap-json"]
+  end
+  subgraph LAB["Demo code plugin"]
+    lab["lab → vitest JSON mapped in index.ts"]
+  end
+  SAST --> PARSERS["Named parser per adapter"]
+  SECRETS --> PARSERS
+  DEPS --> PARSERS
+  DAST --> PARSERS
+  LAB --> RAW
+  PARSERS --> RAW["RawFinding<br/>rule · severity · message · location · CWE · remediation"]
+  RAW --> CORE["Core normaliser<br/>OWASP Top 10:2025 · fingerprints · dedupe"]
+  CORE --> REPORT["relevance sort · JSON / SARIF / PDF<br/>+ trace + evidence"]
+```
+
+```mermaid
+pie showData
+  title Tool-capability pairs in the catalogue
+  "sast" : 4
+  "secrets" : 2
+  "dependencies" : 4
+  "container" : 2
+  "iac" : 3
+  "dast" : 2
+  "lab" : 1
+```
+
+Per-tool invocation, parser and exit-code diagrams are in [`docs/tools.md`](docs/tools.md#per-tool-wrapper-diagrams);
+the component and trust-boundary diagrams are in [`docs/architecture.md`](docs/architecture.md).
+
 ## Quick start
 
 ```bash
@@ -103,7 +244,7 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 | semgrep | CWE metadata normalised into one schema and mapped to OWASP Top 10:2025 |
 | gitleaks | secrets redacted in findings, kept only in raw evidence, deduped by fingerprint |
 | trivy | vulnerability, misconfiguration and secret results merged, with fixed-version hints |
-| osv-scanner | advisory severity on the shared scale, advisory ids as rules, OWASP mapping |
+| osv-scanner | advisory severity on the shared scale, advisory ids as rules; parser does not extract CWE → unmapped |
 | pnpm audit | runs in the target workspace with no new binary, mapped to the shared scale |
 | nuclei | DAST matches normalised behind an explicit `--allow-active` guard |
 | bandit | Python SAST normalised with CWE ids; report source excerpts are never copied into findings |

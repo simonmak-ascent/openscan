@@ -19,7 +19,7 @@
     "repository": "https://github.com/google/osv-scanner",
     "license": "Apache-2.0"
   },
-  "valueAdd": "Converts advisory severity to the shared scale, carries advisory ids as rules, and maps CVEs to OWASP Top 10:2025.",
+  "valueAdd": "Converts advisory severity to the shared scale and carries advisory ids as rules; findings stay unmapped: the parser does not read CWE ids.",
   "command": {
     "argv": ["osv-scanner", "--format", "json", "-r", "--", "{target}"],
     "parser": "osv-json",
