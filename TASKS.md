@@ -132,3 +132,14 @@ Plan: `docs/openscan-container-plan.md` (T32–T47; reviewed to `ship`).
 | 10.4 | ASVS docs (`docs/owasp-asvs.md`, README, tools, CHANGELOG, AGENTS) and packaging (dist data copy, pack-check, release-scripts test) | `vitest run src/release/release-scripts.test.ts` and `pnpm run check:pack` → ok | **done** |
 | 10.5 | Container standards: OCI labels + numeric user + chown + cache envs, ZAP loopback patch, docs run contract and reproducibility honesty, `docs/threat-model.md` SSDF mapping, extended smoke | `bash scripts/container-smoke.sh` → ok; smoke asserts labels, uid, `/zap/wrk` and baseline scan | **done** |
 | 10.6 | Final gate and statuses recorded | `pnpm test`, `pnpm typecheck`, lab 21, `pnpm test:e2e`, `pnpm run check:pack`, ASVS tests, `pnpm run check:versions`, `pnpm run test:container`, `plan-state --require-complete` → ok | **done** |
+
+## Work package 2026-12-15 · OpenScan 1.0.1 release parity (npm = GHCR)
+
+Operator instruction: publish an updated npm version whose version number equals the GHCR image version, make the GHCR package public, and update the local clone. npm already holds 1.0.0 (immutable), so the next version is 1.0.1 on both registries.
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 11.1 | Version bump to 1.0.1 in `package.json`, `OPENSCAN_VERSION`, `container/versions.json`, report/e2e assertions, README, `docs/container.md`, `docs/release.md`, `CHANGELOG.md` | `pnpm test` → 273 passed, 8 skipped (56 files); `pnpm typecheck` clean; `pnpm test:e2e` → ok (SARIF 1.0.1); `pnpm run check:pack` → ok; `pnpm run check-versions` → ok | **done** |
+| 11.2 | Build and push `ghcr.io/simonmak-ascent/openscan:1.0.1` + `:latest`, then make the GHCR package public | `docker push` → digest; package visibility `public` | **awaiting you** |
+| 11.3 | Publish `@simonmak-ascent/openscan@1.0.1` to npm | `npm view @simonmak-ascent/openscan version` → 1.0.1 | **blocked by 11.2** |
+| 11.4 | Update the local clone at `~/git/openscan` to the merged `main` | `git -C ~/git/openscan log --oneline -1` matches `origin/main` | **blocked by 11.3** |

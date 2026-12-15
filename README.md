@@ -192,9 +192,9 @@ The self-contained image bundles all 14 tool adapters (13 command adapters plus 
 pinned versions in `container/versions.json`:
 
 ```bash
-docker pull ghcr.io/simonmak-ascent/openscan:1.0.0
-docker run --rm ghcr.io/simonmak-ascent/openscan:1.0.0 doctor --json
-docker run --rm -v "$PWD/project:/work/project" ghcr.io/simonmak-ascent/openscan:1.0.0 \
+docker pull ghcr.io/simonmak-ascent/openscan:1.0.1
+docker run --rm ghcr.io/simonmak-ascent/openscan:1.0.1 doctor --json
+docker run --rm -v "$PWD/project:/work/project" ghcr.io/simonmak-ascent/openscan:1.0.1 \
   scan --target /work/project --plugin gitleaks --format json
 ```
 

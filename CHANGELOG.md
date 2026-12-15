@@ -4,6 +4,14 @@ All notable changes to OpenScan are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-15
+
+Patch release: the npm package version now matches the published GHCR container image version.
+
+### Changed
+
+- `@simonmak-ascent/openscan` 1.0.1 and `ghcr.io/simonmak-ascent/openscan:1.0.1` are the same release; the container image adds the full tool catalogue and OWASP ASVS 5.0 L1/L2 support documented under 1.0.0 below.
+
 ## [1.0.0] - 2026-12-15
 
 First official release: the all-inclusive OpenScan package.

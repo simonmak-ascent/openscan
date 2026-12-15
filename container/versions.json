@@ -43,10 +43,10 @@
     {
       "id": "openscan",
       "kind": "app",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "source": "package.json",
       "versionCommand": [],
-      "versionPattern": "^1\\.0\\.0$"
+      "versionPattern": "^1\\.0\\.1$"
     },
     {
       "id": "node",

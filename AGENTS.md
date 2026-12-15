@@ -1,6 +1,6 @@
 # AGENTS.md — OpenScan
 
-OpenScan 1.0.0 is a local, plugin-driven security scanner over open-source tools
+OpenScan 1.0.1 is a local, plugin-driven security scanner over open-source tools
 (`package.json` name `@simonmak-ascent/openscan`, MIT licence in `LICENSE`). Node >= 24, pnpm only
 (`pnpm@10.30.3`), `zod` is the only runtime dependency. Never use npm/yarn.
 
@@ -98,7 +98,7 @@ pnpm exec vitest run src/core/runner.test.ts -t "never spawns"   # single file /
 - Release: npm package is scoped `@simonmak-ascent/openscan` (the unscoped `openscan` belongs to
   another publisher) while the installed binary stays `openscan`. Publishing credentials are
   operator-owned — never put a token in the repo or transcript (use the `NODE_AUTH_TOKEN` env
-  indirection). GitHub tag/release `v1.0.0` are protected/immutable; `main` requires PRs
+  indirection). GitHub tags/releases `v1.0.0` and `v1.0.1` are protected/immutable; `main` requires PRs
   (`compliance.json`, deploy kind `none` — local-only tool).
 - Container: `container/versions.json` is the single source of dependency versions; the Dockerfile
   enforces it via `scripts/check-versions.mjs` and installs all 14 tool adapters plus the lab
