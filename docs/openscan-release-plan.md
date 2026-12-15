@@ -2,6 +2,7 @@
 layout: default
 title: OpenScan 1.0.0 all-inclusive release plan
 description: "OpenScan 1.0.0 all-inclusive release plan: packaging, tool catalogue, doctor and end-to-end checks."
+sitemap: false
 ---
 # OpenScan 1.0.0 all-inclusive release plan
 

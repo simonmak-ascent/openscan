@@ -2,6 +2,7 @@
 layout: default
 title: OpenScan container deliverable plan
 description: Plan and record for the self-contained OpenScan container
+sitemap: false
 ---
 # OpenScan container deliverable — plan
 

@@ -2,6 +2,7 @@
 layout: default
 title: GitHub Pages landing page plan
 description: "Plan for the OpenScan GitHub Pages landing page: dark Ascent-token design, validator and smoke checks."
+sitemap: false
 ---
 # Plan — GitHub Pages landing page for OpenScan
 

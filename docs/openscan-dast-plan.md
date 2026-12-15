@@ -2,6 +2,7 @@
 layout: default
 title: OpenScan DAST plan
 description: Plan and record for DAST depth, authentication and nuclei controls
+sitemap: false
 ---
 # OpenScan DAST depth, authentication and nuclei usability — plan
 

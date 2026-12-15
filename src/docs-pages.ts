@@ -18,7 +18,31 @@ export const EXPECTED_DOC_PAGES = [
   "threat-model",
   "plan-github-pages",
   "plan-docs-pages",
+  "owasp-top10-2025",
+  "sarif-report",
+  "ci-integration",
+  "marketing",
 ] as const
+
+const INTERNAL_SITEMAP_FALSE_PAGES = new Set([
+  "openscan-design",
+  "openscan-v2-addendum",
+  "openscan-release-plan",
+  "openscan-container-plan",
+  "openscan-dast-plan",
+  "plan-github-pages",
+  "plan-docs-pages",
+  "marketing",
+])
+
+const OWASP_LANDING_PAGE = "owasp-top10-2025"
+
+function stripMarkdownCode(source: string): string {
+  return source
+    .replace(/```[\s\S]*?```/g, "")
+    .replace(/~~~[\s\S]*?~~~/g, "")
+    .replace(/`[^`\n]*`/g, "")
+}
 
 export interface DocsPagesInput {
   /** `docs/_layouts/default.html` source. */
@@ -647,6 +671,60 @@ export function validateDocsPages(input: DocsPagesInput): string[] {
       }
     }
     if (!guideCss.includes("#44505f")) issues.push("D11-static-assets: guide.css print header colour #44505f is missing")
+  }
+
+  // D12-sitemap
+  for (const stem of EXPECTED_DOC_PAGES) {
+    const source = input.pages.get(stem)
+    if (source === undefined) continue
+    const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(source)
+    const block = match?.[1] ?? ""
+    const internal = INTERNAL_SITEMAP_FALSE_PAGES.has(stem)
+    const hasFalse = /^sitemap:\s*false\s*$/m.test(block)
+    if (internal && !hasFalse) {
+      issues.push(`D12-sitemap: docs/${stem}.md is an internal page and must set sitemap: false`)
+    }
+    if (!internal && hasFalse) {
+      issues.push(`D12-sitemap: docs/${stem}.md is a public page and must not set sitemap: false`)
+    }
+  }
+
+  // D13-jsonld — page-body scripts: only one FAQPage JSON-LD on the OWASP landing page.
+  for (const stem of EXPECTED_DOC_PAGES) {
+    const source = input.pages.get(stem)
+    if (source === undefined) continue
+    const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(source)
+    const body = stripMarkdownCode(match?.[2] ?? "")
+    const scriptTags = [...body.matchAll(/<\s*script\b([^>]*)>([\s\S]*?)<\s*\/\s*script\s*>/gi)]
+    const openCount = (body.match(/<\s*script\b/gi) ?? []).length
+    if (openCount !== scriptTags.length) {
+      issues.push(`D13-jsonld: docs/${stem}.md has a malformed page-body <script> tag`)
+    }
+    let count = 0
+    for (const tag of scriptTags) {
+      const attrs = tag[1] ?? ""
+      const json = tag[2] ?? ""
+      if (stem !== OWASP_LANDING_PAGE) {
+        issues.push(`D13-jsonld: docs/${stem}.md must not contain a page-body <script> element`)
+        continue
+      }
+      if (/\bsrc\s*=/i.test(attrs) || !/\btype\s*=\s*["']application\/ld\+json["']/i.test(attrs)) {
+        issues.push(`D13-jsonld: docs/${stem}.md page-body script must be an inline application/ld+json block`)
+        continue
+      }
+      count += 1
+      try {
+        const parsed = JSON.parse(json) as { "@type"?: unknown }
+        if (parsed["@type"] !== "FAQPage") {
+          issues.push(`D13-jsonld: docs/${stem}.md JSON-LD must have "@type": "FAQPage"`)
+        }
+      } catch {
+        issues.push(`D13-jsonld: docs/${stem}.md page-body JSON-LD is not valid JSON`)
+      }
+    }
+    if (stem === OWASP_LANDING_PAGE && count !== 1) {
+      issues.push(`D13-jsonld: docs/${stem}.md must contain exactly one page-body FAQPage JSON-LD block`)
+    }
   }
 
   // D8-budget

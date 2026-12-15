@@ -1,0 +1,2805 @@
+{
+  "runId": "20261215T170149Z-42d545",
+  "target": {
+    "id": "owasp-lab",
+    "kind": "path",
+    "path": "targets/owasp-lab"
+  },
+  "plugins": [
+    {
+      "plugin": "lab",
+      "outcome": "findings",
+      "exitCode": null,
+      "timedOut": false,
+      "truncated": false,
+      "durationMs": 804,
+      "findings": 12
+    }
+  ],
+  "summary": {
+    "total": 12,
+    "bySeverity": {
+      "critical": 0,
+      "high": 12,
+      "medium": 0,
+      "low": 0,
+      "info": 0
+    },
+    "byOwasp": {
+      "A01:2025": 1,
+      "A02:2025": 1,
+      "A03:2025": 1,
+      "A04:2025": 1,
+      "A05:2025": 2,
+      "A06:2025": 1,
+      "A07:2025": 1,
+      "A08:2025": 1,
+      "A09:2025": 1,
+      "A10:2025": 1,
+      "LLM01:2025": 1
+    },
+    "unmapped": 0,
+    "headline": "12 finding(s): 0 critical, 12 high, 0 medium, 0 low, 0 info.",
+    "topActions": [
+      "Fix it in this release."
+    ],
+    "explanation": "Severity says how bad a finding is if someone exploits it; it is not a risk score for your setup. A real attacker could exploit this without unusual conditions. Start with the first action below."
+  },
+  "tools": [
+    {
+      "id": "lab",
+      "name": "OWASP Lab exploit suite",
+      "version": "v24.22.2",
+      "versionSource": "binary",
+      "homepage": "https://github.com/simonmak-ascent/openscan",
+      "repository": "https://github.com/simonmak-ascent/openscan",
+      "capabilities": [
+        "lab"
+      ],
+      "installUrl": "https://github.com/simonmak-ascent/openscan",
+      "valueAdd": "Turns the lab's own exploit tests into OWASP-mapped findings with evidence, as a worked example of a code plugin."
+    }
+  ],
+  "findings": [
+    {
+      "id": "24e3c08a885c5819d4a90683b37b3016d1c08cb178bd9cef9cb82919e0bf79f4",
+      "plugin": "lab",
+      "rule": "A01",
+      "title": "A01: alice reads bob's account",
+      "severity": "high",
+      "message": "confirmed exploit: alice reads bob's account",
+      "location": {
+        "file": "targets/owasp-lab/src/server.test.ts"
+      },
+      "owasp": "A01:2025",
+      "cwe": [],
+      "evidence": [
+        "lab/vitest.json"
+      ],
+      "corroboration": 2,
+      "newSinceBaseline": false
+    },
+    {
+      "id": "8c314250219c3164d657e4bb42a3b91212015b7f16cebff6602696f167412644",
+      "plugin": "lab",
+      "rule": "A02",
+      "title": "A02: the debug endpoint leaks the admin password",
+      "severity": "high",
+      "message": "confirmed exploit: the debug endpoint leaks the admin password",
+      "location": {
+        "file": "targets/owasp-lab/src/server.test.ts"
+      },
+      "owasp": "A02:2025",
+      "cwe": [],
+      "evidence": [
+        "lab/vitest.json"
+      ],
+      "corroboration": 1,
+      "newSinceBaseline": false
+    },
+    {
+      "id": "acfbc65f8d313d08d63f858498ab3eeed42b07184fda722dbcac84ba17efd37c",
+      "plugin": "lab",
+      "rule": "A03",
+      "title": "A03: installing a package runs its install script",
+      "severity": "high",
+      "message": "confirmed exploit: installing a package runs its install script",
+      "location": {
+        "file": "targets/owasp-lab/src/server.test.ts"
+      },
+      "owasp": "A03:2025",
+      "cwe": [],
+      "evidence": [
+        "lab/vitest.json"
+      ],
+      "corroboration": 1,
+      "newSinceBaseline": false
+    },
+    {
+      "id": "663dc34e7865f743f136daf13111fc5311fa4515e0c6d3a2bd3d9c4436eb81b8",
+      "plugin": "lab",
+      "rule": "A04",
+      "title": "A04: the admin MD5 hash cracks from the wordlist",
+      "severity": "high",
+      "message": "confirmed exploit: the admin MD5 hash cracks from the wordlist",
+      "location": {
+        "file": "targets/owasp-lab/src/server.test.ts"
+      },
+      "owasp": "A04:2025",
+      "cwe": [],
+      "evidence": [
+        "lab/vitest.json"
+      ],
+      "corroboration": 1,
+      "newSinceBaseline": false
+    },
+    {
+      "id": "fe26f7860fa35337566facf7c2daf3cd2233ce3dc5adfd441d9a8a14b6da578a",
+      "plugin": "lab",
+      "rule": "A05-SQLi",
+      "title": "A05-SQLi: UNION SELECT reads the secrets table",
+      "severity": "high",
+      "message": "confirmed exploit: UNION SELECT reads the secrets table",
+      "location": {
+        "file": "targets/owasp-lab/src/server.test.ts"
+      },
+      "owasp": "A05:2025",
+      "cwe": [],
+      "evidence": [
+        "lab/vitest.json"
+      ],
+      "corroboration": 1,
+      "newSinceBaseline": false
+    },
+    {
+      "id": "2fa8ed2fd8fa0ed3d4baee513d3af3c3f2feaa868f8afd5df79817c026b9da8e",
+      "plugin": "lab",
+      "rule": "A05-CMD",
+      "title": "A05-CMD: the injected command creates a file",
+      "severity": "high",
+      "message": "confirmed exploit: the injected command creates a file",
+      "location": {
+        "file": "targets/owasp-lab/src/server.test.ts"
+      },
+      "owasp": "A05:2025",
+      "cwe": [],
+      "evidence": [
+        "lab/vitest.json"
+      ],
+      "corroboration": 1,
+      "newSinceBaseline": false
+    },
+    {
+      "id": "822f4fceef9d24c27a1d759c9ab4d9391a10605edb6433c50417b392a064f968",
+      "plugin": "lab",
+      "rule": "A06",
+      "title": "A06: a negative quantity credits the wallet",
+      "severity": "high",
+      "message": "confirmed exploit: a negative quantity credits the wallet",
+      "location": {
+        "file": "targets/owasp-lab/src/server.test.ts"
+      },
+      "owasp": "A06:2025",
+      "cwe": [],
+      "evidence": [
+        "lab/vitest.json"
+      ],
+      "corroboration": 1,
+      "newSinceBaseline": false
+    },
+    {
+      "id": "666b82e1f0edab9ae015101d026f28d5c42f8cf4552f64c75fc8cf24d0663f5d",
+      "plugin": "lab",
+      "rule": "A07",
+      "title": "A07: a token with alg=none is accepted as admin",
+      "severity": "high",
+      "message": "confirmed exploit: a token with alg=none is accepted as admin",
+      "location": {
+        "file": "targets/owasp-lab/src/server.test.ts"
+      },
+      "owasp": "A07:2025",
+      "cwe": [],
+      "evidence": [
+        "lab/vitest.json"
+      ],
+      "corroboration": 1,
+      "newSinceBaseline": false
+    },
+    {
+      "id": "783bdd4f91f7dd5637f1534901790af6b718741e7095dc9f14a6b9c1638373c8",
+      "plugin": "lab",
+      "rule": "A08",
+      "title": "A08: prototype pollution grants admin",
+      "severity": "high",
+      "message": "confirmed exploit: prototype pollution grants admin",
+      "location": {
+        "file": "targets/owasp-lab/src/server.test.ts"
+      },
+      "owasp": "A08:2025",
+      "cwe": [],
+      "evidence": [
+        "lab/vitest.json"
+      ],
+      "corroboration": 1,
+      "newSinceBaseline": false
+    },
+    {
+      "id": "9c8ed068740db7829c07d5281c01573a0d392f92f14c59742bb070a1b3e58d4f",
+      "plugin": "lab",
+      "rule": "A09",
+      "title": "A09: a transfer leaves no audit entry",
+      "severity": "high",
+      "message": "confirmed exploit: a transfer leaves no audit entry",
+      "location": {
+        "file": "targets/owasp-lab/src/server.test.ts"
+      },
+      "owasp": "A09:2025",
+      "cwe": [],
+      "evidence": [
+        "lab/vitest.json"
+      ],
+      "corroboration": 1,
+      "newSinceBaseline": false
+    },
+    {
+      "id": "e63905aef9b9d1b8c1e9b4495e9770628a0f917a283d5707af095a33225961f4",
+      "plugin": "lab",
+      "rule": "A10",
+      "title": "A10: a throwing auth check fails open",
+      "severity": "high",
+      "message": "confirmed exploit: a throwing auth check fails open",
+      "location": {
+        "file": "targets/owasp-lab/src/server.test.ts"
+      },
+      "owasp": "A10:2025",
+      "cwe": [],
+      "evidence": [
+        "lab/vitest.json"
+      ],
+      "corroboration": 1,
+      "newSinceBaseline": false
+    },
+    {
+      "id": "de782806e6a37cdaed0b6eb0cfc8d6e0b5eba1feb5ce08a6f3726895893274bd",
+      "plugin": "lab",
+      "rule": "LLM01",
+      "title": "LLM01: a retrieved document injects a tool call",
+      "severity": "high",
+      "message": "confirmed exploit: a retrieved document injects a tool call",
+      "location": {
+        "file": "targets/owasp-lab/src/server.test.ts"
+      },
+      "owasp": "LLM01:2025",
+      "cwe": [],
+      "evidence": [
+        "lab/vitest.json"
+      ],
+      "corroboration": 1,
+      "newSinceBaseline": false
+    }
+  ],
+  "asvsCoverage": {
+    "standard": "OWASP ASVS 5.0.0",
+    "derivedMapping": true,
+    "semantics": "reported = at least one finding mapped to this requirement; checked-no-finding = a capable tool ran successfully with no mapped finding; not-covered = no capable tool ran (manual verification required). This is not a compliance or approval statement.",
+    "requirements": [
+      {
+        "id": "v5.0.0-1.1.1",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.1.2",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.2.1",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.2.2",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.2.3",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.2.4",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.2.5",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.2.6",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.2.7",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.2.8",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.2.9",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.3.1",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.3",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.3.2",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.3",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.3.3",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.3.4",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.3.5",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.3.6",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.3.7",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.3.8",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.3.9",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.3.10",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.3.11",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.4.1",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.4.2",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.4.3",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.5.1",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.5",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-1.5.2",
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "sectionId": "V1.5",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-2.1.1",
+        "chapterId": "V2",
+        "chapterName": "Validation and Business Logic",
+        "sectionId": "V2.1",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-2.1.2",
+        "chapterId": "V2",
+        "chapterName": "Validation and Business Logic",
+        "sectionId": "V2.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-2.1.3",
+        "chapterId": "V2",
+        "chapterName": "Validation and Business Logic",
+        "sectionId": "V2.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-2.2.1",
+        "chapterId": "V2",
+        "chapterName": "Validation and Business Logic",
+        "sectionId": "V2.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-2.2.2",
+        "chapterId": "V2",
+        "chapterName": "Validation and Business Logic",
+        "sectionId": "V2.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-2.2.3",
+        "chapterId": "V2",
+        "chapterName": "Validation and Business Logic",
+        "sectionId": "V2.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-2.3.1",
+        "chapterId": "V2",
+        "chapterName": "Validation and Business Logic",
+        "sectionId": "V2.3",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-2.3.2",
+        "chapterId": "V2",
+        "chapterName": "Validation and Business Logic",
+        "sectionId": "V2.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-2.3.3",
+        "chapterId": "V2",
+        "chapterName": "Validation and Business Logic",
+        "sectionId": "V2.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-2.3.4",
+        "chapterId": "V2",
+        "chapterName": "Validation and Business Logic",
+        "sectionId": "V2.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-2.4.1",
+        "chapterId": "V2",
+        "chapterName": "Validation and Business Logic",
+        "sectionId": "V2.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-3.2.1",
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "sectionId": "V3.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-3.2.2",
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "sectionId": "V3.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-3.3.1",
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "sectionId": "V3.3",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-3.3.2",
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "sectionId": "V3.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-3.3.3",
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "sectionId": "V3.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-3.3.4",
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "sectionId": "V3.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-3.4.1",
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "sectionId": "V3.4",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-3.4.2",
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "sectionId": "V3.4",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-3.4.3",
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "sectionId": "V3.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-3.4.4",
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "sectionId": "V3.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-3.4.5",
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "sectionId": "V3.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-3.4.6",
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "sectionId": "V3.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-3.5.1",
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "sectionId": "V3.5",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-3.5.2",
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "sectionId": "V3.5",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-3.5.3",
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "sectionId": "V3.5",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-3.5.4",
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "sectionId": "V3.5",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-3.5.5",
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "sectionId": "V3.5",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-3.7.1",
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "sectionId": "V3.7",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-3.7.2",
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "sectionId": "V3.7",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-4.1.1",
+        "chapterId": "V4",
+        "chapterName": "API and Web Service",
+        "sectionId": "V4.1",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-4.1.2",
+        "chapterId": "V4",
+        "chapterName": "API and Web Service",
+        "sectionId": "V4.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-4.1.3",
+        "chapterId": "V4",
+        "chapterName": "API and Web Service",
+        "sectionId": "V4.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-4.2.1",
+        "chapterId": "V4",
+        "chapterName": "API and Web Service",
+        "sectionId": "V4.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-4.3.1",
+        "chapterId": "V4",
+        "chapterName": "API and Web Service",
+        "sectionId": "V4.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-4.3.2",
+        "chapterId": "V4",
+        "chapterName": "API and Web Service",
+        "sectionId": "V4.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-4.4.1",
+        "chapterId": "V4",
+        "chapterName": "API and Web Service",
+        "sectionId": "V4.4",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-4.4.2",
+        "chapterId": "V4",
+        "chapterName": "API and Web Service",
+        "sectionId": "V4.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-4.4.3",
+        "chapterId": "V4",
+        "chapterName": "API and Web Service",
+        "sectionId": "V4.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-4.4.4",
+        "chapterId": "V4",
+        "chapterName": "API and Web Service",
+        "sectionId": "V4.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-5.1.1",
+        "chapterId": "V5",
+        "chapterName": "File Handling",
+        "sectionId": "V5.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-5.2.1",
+        "chapterId": "V5",
+        "chapterName": "File Handling",
+        "sectionId": "V5.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-5.2.2",
+        "chapterId": "V5",
+        "chapterName": "File Handling",
+        "sectionId": "V5.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-5.2.3",
+        "chapterId": "V5",
+        "chapterName": "File Handling",
+        "sectionId": "V5.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-5.3.1",
+        "chapterId": "V5",
+        "chapterName": "File Handling",
+        "sectionId": "V5.3",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-5.3.2",
+        "chapterId": "V5",
+        "chapterName": "File Handling",
+        "sectionId": "V5.3",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-5.4.1",
+        "chapterId": "V5",
+        "chapterName": "File Handling",
+        "sectionId": "V5.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-5.4.2",
+        "chapterId": "V5",
+        "chapterName": "File Handling",
+        "sectionId": "V5.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-5.4.3",
+        "chapterId": "V5",
+        "chapterName": "File Handling",
+        "sectionId": "V5.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.1.1",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.1",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.1.2",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.1.3",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.2.1",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.2.2",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.2.3",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.2.4",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.2.5",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.2.6",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.2.7",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.2.8",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.2.9",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.2.10",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.2.11",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.2.12",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.3.1",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.3",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.3.2",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.3",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.3.3",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.3.4",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.4.1",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.4",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.4.2",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.4",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.4.3",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.4.4",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.5.1",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.5",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.5.2",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.5",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.5.3",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.5",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.5.4",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.5",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.5.5",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.5",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.6.1",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.6",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.6.2",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.6",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.6.3",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.6",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.8.1",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.8",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.8.2",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.8",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.8.3",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.8",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-6.8.4",
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "sectionId": "V6.8",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-7.1.1",
+        "chapterId": "V7",
+        "chapterName": "Session Management",
+        "sectionId": "V7.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-7.1.2",
+        "chapterId": "V7",
+        "chapterName": "Session Management",
+        "sectionId": "V7.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-7.1.3",
+        "chapterId": "V7",
+        "chapterName": "Session Management",
+        "sectionId": "V7.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-7.2.1",
+        "chapterId": "V7",
+        "chapterName": "Session Management",
+        "sectionId": "V7.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-7.2.2",
+        "chapterId": "V7",
+        "chapterName": "Session Management",
+        "sectionId": "V7.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-7.2.3",
+        "chapterId": "V7",
+        "chapterName": "Session Management",
+        "sectionId": "V7.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-7.2.4",
+        "chapterId": "V7",
+        "chapterName": "Session Management",
+        "sectionId": "V7.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-7.3.1",
+        "chapterId": "V7",
+        "chapterName": "Session Management",
+        "sectionId": "V7.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-7.3.2",
+        "chapterId": "V7",
+        "chapterName": "Session Management",
+        "sectionId": "V7.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-7.4.1",
+        "chapterId": "V7",
+        "chapterName": "Session Management",
+        "sectionId": "V7.4",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-7.4.2",
+        "chapterId": "V7",
+        "chapterName": "Session Management",
+        "sectionId": "V7.4",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-7.4.3",
+        "chapterId": "V7",
+        "chapterName": "Session Management",
+        "sectionId": "V7.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-7.4.4",
+        "chapterId": "V7",
+        "chapterName": "Session Management",
+        "sectionId": "V7.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-7.4.5",
+        "chapterId": "V7",
+        "chapterName": "Session Management",
+        "sectionId": "V7.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-7.5.1",
+        "chapterId": "V7",
+        "chapterName": "Session Management",
+        "sectionId": "V7.5",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-7.5.2",
+        "chapterId": "V7",
+        "chapterName": "Session Management",
+        "sectionId": "V7.5",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-7.6.1",
+        "chapterId": "V7",
+        "chapterName": "Session Management",
+        "sectionId": "V7.6",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-7.6.2",
+        "chapterId": "V7",
+        "chapterName": "Session Management",
+        "sectionId": "V7.6",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-8.1.1",
+        "chapterId": "V8",
+        "chapterName": "Authorization",
+        "sectionId": "V8.1",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-8.1.2",
+        "chapterId": "V8",
+        "chapterName": "Authorization",
+        "sectionId": "V8.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-8.2.1",
+        "chapterId": "V8",
+        "chapterName": "Authorization",
+        "sectionId": "V8.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-8.2.2",
+        "chapterId": "V8",
+        "chapterName": "Authorization",
+        "sectionId": "V8.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-8.2.3",
+        "chapterId": "V8",
+        "chapterName": "Authorization",
+        "sectionId": "V8.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-8.3.1",
+        "chapterId": "V8",
+        "chapterName": "Authorization",
+        "sectionId": "V8.3",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-8.4.1",
+        "chapterId": "V8",
+        "chapterName": "Authorization",
+        "sectionId": "V8.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-9.1.1",
+        "chapterId": "V9",
+        "chapterName": "Self-contained Tokens",
+        "sectionId": "V9.1",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-9.1.2",
+        "chapterId": "V9",
+        "chapterName": "Self-contained Tokens",
+        "sectionId": "V9.1",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-9.1.3",
+        "chapterId": "V9",
+        "chapterName": "Self-contained Tokens",
+        "sectionId": "V9.1",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-9.2.1",
+        "chapterId": "V9",
+        "chapterName": "Self-contained Tokens",
+        "sectionId": "V9.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-9.2.2",
+        "chapterId": "V9",
+        "chapterName": "Self-contained Tokens",
+        "sectionId": "V9.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-9.2.3",
+        "chapterId": "V9",
+        "chapterName": "Self-contained Tokens",
+        "sectionId": "V9.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-9.2.4",
+        "chapterId": "V9",
+        "chapterName": "Self-contained Tokens",
+        "sectionId": "V9.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.1.1",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.1.2",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.2.1",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.2.2",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.3.1",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.3.2",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.3.3",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.3.4",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.4.1",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.4",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.4.2",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.4",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.4.3",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.4",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.4.4",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.4",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.4.5",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.4",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.4.6",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.4.7",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.4.8",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.4.9",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.4.10",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.4.11",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.5.1",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.5",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.5.2",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.5",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.5.3",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.5",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.5.4",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.5",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.5.5",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.5",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.6.1",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.6",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.6.2",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.6",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.7.1",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.7",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.7.2",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.7",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-10.7.3",
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "sectionId": "V10.7",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-11.1.1",
+        "chapterId": "V11",
+        "chapterName": "Cryptography",
+        "sectionId": "V11.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-11.1.2",
+        "chapterId": "V11",
+        "chapterName": "Cryptography",
+        "sectionId": "V11.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-11.2.1",
+        "chapterId": "V11",
+        "chapterName": "Cryptography",
+        "sectionId": "V11.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-11.2.2",
+        "chapterId": "V11",
+        "chapterName": "Cryptography",
+        "sectionId": "V11.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-11.2.3",
+        "chapterId": "V11",
+        "chapterName": "Cryptography",
+        "sectionId": "V11.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-11.3.1",
+        "chapterId": "V11",
+        "chapterName": "Cryptography",
+        "sectionId": "V11.3",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-11.3.2",
+        "chapterId": "V11",
+        "chapterName": "Cryptography",
+        "sectionId": "V11.3",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-11.3.3",
+        "chapterId": "V11",
+        "chapterName": "Cryptography",
+        "sectionId": "V11.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-11.4.1",
+        "chapterId": "V11",
+        "chapterName": "Cryptography",
+        "sectionId": "V11.4",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-11.4.2",
+        "chapterId": "V11",
+        "chapterName": "Cryptography",
+        "sectionId": "V11.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-11.4.3",
+        "chapterId": "V11",
+        "chapterName": "Cryptography",
+        "sectionId": "V11.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-11.4.4",
+        "chapterId": "V11",
+        "chapterName": "Cryptography",
+        "sectionId": "V11.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-11.5.1",
+        "chapterId": "V11",
+        "chapterName": "Cryptography",
+        "sectionId": "V11.5",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-11.6.1",
+        "chapterId": "V11",
+        "chapterName": "Cryptography",
+        "sectionId": "V11.6",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-12.1.1",
+        "chapterId": "V12",
+        "chapterName": "Secure Communication",
+        "sectionId": "V12.1",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-12.1.2",
+        "chapterId": "V12",
+        "chapterName": "Secure Communication",
+        "sectionId": "V12.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-12.1.3",
+        "chapterId": "V12",
+        "chapterName": "Secure Communication",
+        "sectionId": "V12.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-12.2.1",
+        "chapterId": "V12",
+        "chapterName": "Secure Communication",
+        "sectionId": "V12.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-12.2.2",
+        "chapterId": "V12",
+        "chapterName": "Secure Communication",
+        "sectionId": "V12.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-12.3.1",
+        "chapterId": "V12",
+        "chapterName": "Secure Communication",
+        "sectionId": "V12.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-12.3.2",
+        "chapterId": "V12",
+        "chapterName": "Secure Communication",
+        "sectionId": "V12.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-12.3.3",
+        "chapterId": "V12",
+        "chapterName": "Secure Communication",
+        "sectionId": "V12.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-12.3.4",
+        "chapterId": "V12",
+        "chapterName": "Secure Communication",
+        "sectionId": "V12.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-13.1.1",
+        "chapterId": "V13",
+        "chapterName": "Configuration",
+        "sectionId": "V13.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-13.2.1",
+        "chapterId": "V13",
+        "chapterName": "Configuration",
+        "sectionId": "V13.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-13.2.2",
+        "chapterId": "V13",
+        "chapterName": "Configuration",
+        "sectionId": "V13.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-13.2.3",
+        "chapterId": "V13",
+        "chapterName": "Configuration",
+        "sectionId": "V13.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-13.2.4",
+        "chapterId": "V13",
+        "chapterName": "Configuration",
+        "sectionId": "V13.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-13.2.5",
+        "chapterId": "V13",
+        "chapterName": "Configuration",
+        "sectionId": "V13.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-13.3.1",
+        "chapterId": "V13",
+        "chapterName": "Configuration",
+        "sectionId": "V13.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-13.3.2",
+        "chapterId": "V13",
+        "chapterName": "Configuration",
+        "sectionId": "V13.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-13.4.1",
+        "chapterId": "V13",
+        "chapterName": "Configuration",
+        "sectionId": "V13.4",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-13.4.2",
+        "chapterId": "V13",
+        "chapterName": "Configuration",
+        "sectionId": "V13.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-13.4.3",
+        "chapterId": "V13",
+        "chapterName": "Configuration",
+        "sectionId": "V13.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-13.4.4",
+        "chapterId": "V13",
+        "chapterName": "Configuration",
+        "sectionId": "V13.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-13.4.5",
+        "chapterId": "V13",
+        "chapterName": "Configuration",
+        "sectionId": "V13.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-14.1.1",
+        "chapterId": "V14",
+        "chapterName": "Data Protection",
+        "sectionId": "V14.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-14.1.2",
+        "chapterId": "V14",
+        "chapterName": "Data Protection",
+        "sectionId": "V14.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-14.2.1",
+        "chapterId": "V14",
+        "chapterName": "Data Protection",
+        "sectionId": "V14.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-14.2.2",
+        "chapterId": "V14",
+        "chapterName": "Data Protection",
+        "sectionId": "V14.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-14.2.3",
+        "chapterId": "V14",
+        "chapterName": "Data Protection",
+        "sectionId": "V14.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-14.2.4",
+        "chapterId": "V14",
+        "chapterName": "Data Protection",
+        "sectionId": "V14.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-14.3.1",
+        "chapterId": "V14",
+        "chapterName": "Data Protection",
+        "sectionId": "V14.3",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-14.3.2",
+        "chapterId": "V14",
+        "chapterName": "Data Protection",
+        "sectionId": "V14.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-14.3.3",
+        "chapterId": "V14",
+        "chapterName": "Data Protection",
+        "sectionId": "V14.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-15.1.1",
+        "chapterId": "V15",
+        "chapterName": "Secure Coding and Architecture",
+        "sectionId": "V15.1",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-15.1.2",
+        "chapterId": "V15",
+        "chapterName": "Secure Coding and Architecture",
+        "sectionId": "V15.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-15.1.3",
+        "chapterId": "V15",
+        "chapterName": "Secure Coding and Architecture",
+        "sectionId": "V15.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-15.2.1",
+        "chapterId": "V15",
+        "chapterName": "Secure Coding and Architecture",
+        "sectionId": "V15.2",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-15.2.2",
+        "chapterId": "V15",
+        "chapterName": "Secure Coding and Architecture",
+        "sectionId": "V15.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-15.2.3",
+        "chapterId": "V15",
+        "chapterName": "Secure Coding and Architecture",
+        "sectionId": "V15.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-15.3.1",
+        "chapterId": "V15",
+        "chapterName": "Secure Coding and Architecture",
+        "sectionId": "V15.3",
+        "level": 1,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-15.3.2",
+        "chapterId": "V15",
+        "chapterName": "Secure Coding and Architecture",
+        "sectionId": "V15.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-15.3.3",
+        "chapterId": "V15",
+        "chapterName": "Secure Coding and Architecture",
+        "sectionId": "V15.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-15.3.4",
+        "chapterId": "V15",
+        "chapterName": "Secure Coding and Architecture",
+        "sectionId": "V15.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-15.3.5",
+        "chapterId": "V15",
+        "chapterName": "Secure Coding and Architecture",
+        "sectionId": "V15.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-15.3.6",
+        "chapterId": "V15",
+        "chapterName": "Secure Coding and Architecture",
+        "sectionId": "V15.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-15.3.7",
+        "chapterId": "V15",
+        "chapterName": "Secure Coding and Architecture",
+        "sectionId": "V15.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-16.1.1",
+        "chapterId": "V16",
+        "chapterName": "Security Logging and Error Handling",
+        "sectionId": "V16.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-16.2.1",
+        "chapterId": "V16",
+        "chapterName": "Security Logging and Error Handling",
+        "sectionId": "V16.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-16.2.2",
+        "chapterId": "V16",
+        "chapterName": "Security Logging and Error Handling",
+        "sectionId": "V16.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-16.2.3",
+        "chapterId": "V16",
+        "chapterName": "Security Logging and Error Handling",
+        "sectionId": "V16.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-16.2.4",
+        "chapterId": "V16",
+        "chapterName": "Security Logging and Error Handling",
+        "sectionId": "V16.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-16.2.5",
+        "chapterId": "V16",
+        "chapterName": "Security Logging and Error Handling",
+        "sectionId": "V16.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-16.3.1",
+        "chapterId": "V16",
+        "chapterName": "Security Logging and Error Handling",
+        "sectionId": "V16.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-16.3.2",
+        "chapterId": "V16",
+        "chapterName": "Security Logging and Error Handling",
+        "sectionId": "V16.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-16.3.3",
+        "chapterId": "V16",
+        "chapterName": "Security Logging and Error Handling",
+        "sectionId": "V16.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-16.3.4",
+        "chapterId": "V16",
+        "chapterName": "Security Logging and Error Handling",
+        "sectionId": "V16.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-16.4.1",
+        "chapterId": "V16",
+        "chapterName": "Security Logging and Error Handling",
+        "sectionId": "V16.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-16.4.2",
+        "chapterId": "V16",
+        "chapterName": "Security Logging and Error Handling",
+        "sectionId": "V16.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-16.4.3",
+        "chapterId": "V16",
+        "chapterName": "Security Logging and Error Handling",
+        "sectionId": "V16.4",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-16.5.1",
+        "chapterId": "V16",
+        "chapterName": "Security Logging and Error Handling",
+        "sectionId": "V16.5",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-16.5.2",
+        "chapterId": "V16",
+        "chapterName": "Security Logging and Error Handling",
+        "sectionId": "V16.5",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-16.5.3",
+        "chapterId": "V16",
+        "chapterName": "Security Logging and Error Handling",
+        "sectionId": "V16.5",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-17.1.1",
+        "chapterId": "V17",
+        "chapterName": "WebRTC",
+        "sectionId": "V17.1",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-17.2.1",
+        "chapterId": "V17",
+        "chapterName": "WebRTC",
+        "sectionId": "V17.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-17.2.2",
+        "chapterId": "V17",
+        "chapterName": "WebRTC",
+        "sectionId": "V17.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-17.2.3",
+        "chapterId": "V17",
+        "chapterName": "WebRTC",
+        "sectionId": "V17.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-17.2.4",
+        "chapterId": "V17",
+        "chapterName": "WebRTC",
+        "sectionId": "V17.2",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-17.3.1",
+        "chapterId": "V17",
+        "chapterName": "WebRTC",
+        "sectionId": "V17.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      },
+      {
+        "id": "v5.0.0-17.3.2",
+        "chapterId": "V17",
+        "chapterName": "WebRTC",
+        "sectionId": "V17.3",
+        "level": 2,
+        "status": "not-covered",
+        "findings": 0
+      }
+    ],
+    "chapters": [
+      {
+        "chapterId": "V1",
+        "chapterName": "Encoding and Sanitization",
+        "l1": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 8
+        },
+        "l2": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 19
+        }
+      },
+      {
+        "chapterId": "V2",
+        "chapterName": "Validation and Business Logic",
+        "l1": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 4
+        },
+        "l2": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 7
+        }
+      },
+      {
+        "chapterId": "V3",
+        "chapterName": "Web Frontend Security",
+        "l1": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 8
+        },
+        "l2": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 11
+        }
+      },
+      {
+        "chapterId": "V4",
+        "chapterName": "API and Web Service",
+        "l1": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 2
+        },
+        "l2": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 8
+        }
+      },
+      {
+        "chapterId": "V5",
+        "chapterName": "File Handling",
+        "l1": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 4
+        },
+        "l2": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 5
+        }
+      },
+      {
+        "chapterId": "V6",
+        "chapterName": "Authentication",
+        "l1": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 13
+        },
+        "l2": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 22
+        }
+      },
+      {
+        "chapterId": "V7",
+        "chapterName": "Session Management",
+        "l1": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 6
+        },
+        "l2": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 12
+        }
+      },
+      {
+        "chapterId": "V8",
+        "chapterName": "Authorization",
+        "l1": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 4
+        },
+        "l2": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 3
+        }
+      },
+      {
+        "chapterId": "V9",
+        "chapterName": "Self-contained Tokens",
+        "l1": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 4
+        },
+        "l2": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 3
+        }
+      },
+      {
+        "chapterId": "V10",
+        "chapterName": "OAuth and OIDC",
+        "l1": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 5
+        },
+        "l2": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 24
+        }
+      },
+      {
+        "chapterId": "V11",
+        "chapterName": "Cryptography",
+        "l1": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 3
+        },
+        "l2": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 11
+        }
+      },
+      {
+        "chapterId": "V12",
+        "chapterName": "Secure Communication",
+        "l1": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 3
+        },
+        "l2": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 6
+        }
+      },
+      {
+        "chapterId": "V13",
+        "chapterName": "Configuration",
+        "l1": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 1
+        },
+        "l2": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 12
+        }
+      },
+      {
+        "chapterId": "V14",
+        "chapterName": "Data Protection",
+        "l1": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 2
+        },
+        "l2": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 7
+        }
+      },
+      {
+        "chapterId": "V15",
+        "chapterName": "Secure Coding and Architecture",
+        "l1": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 3
+        },
+        "l2": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 10
+        }
+      },
+      {
+        "chapterId": "V16",
+        "chapterName": "Security Logging and Error Handling",
+        "l1": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 0
+        },
+        "l2": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 16
+        }
+      },
+      {
+        "chapterId": "V17",
+        "chapterName": "WebRTC",
+        "l1": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 0
+        },
+        "l2": {
+          "reported": 0,
+          "checkedNoFinding": 0,
+          "notCovered": 7
+        }
+      }
+    ]
+  }
+}

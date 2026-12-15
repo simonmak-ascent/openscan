@@ -161,6 +161,9 @@ describe("rejects the known-bad fixtures", () => {
     expect(
       has(withHtml((s) => s.replace('href="guides/Ascent_Partners_AI_Security_Guide.html"', 'href="missing.html"')), "V4-links"),
     ).toBe(true)
+    expect(has(withHtml((s) => s.replace('href="owasp-top10-2025.html"', 'href="tools.html"')), "V4-links")).toBe(true)
+    expect(has(withHtml((s) => s.replace('href="sarif-report.html"', 'href="tools.html"')), "V4-links")).toBe(true)
+    expect(has(withHtml((s) => s.replace('href="ci-integration.html"', 'href="tools.html"')), "V4-links")).toBe(true)
     expect(has(withHtml((s) => s.replace('<link rel="canonical" href="https://simonmak-ascent.github.io/openscan/">', "")), "V4-links")).toBe(true)
     expect(has(withHtml((s) => `${s}${" ".repeat(21_000)}`), "V8-budget")).toBe(true)
   })

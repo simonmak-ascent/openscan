@@ -2,6 +2,7 @@
 layout: default
 title: OpenScan design plan
 description: "OpenScan design plan: plugin-driven scanner architecture, finding schema, OWASP Top 10:2025 mapping and the local web UI."
+sitemap: false
 ---
 # OpenScan design plan
 

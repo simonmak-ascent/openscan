@@ -2,6 +2,7 @@
 layout: default
 title: OpenScan v2 addendum
 description: "OpenScan v2 addendum: open framework, layman explanations, transparency, tool back-links and PDF reports."
+sitemap: false
 ---
 # OpenScan v2 addendum — open framework, layman, transparency, back-links, value-add, PDF
 
