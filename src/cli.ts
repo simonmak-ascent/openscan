@@ -135,6 +135,12 @@ async function scan(args: ParsedArgs, root: string): Promise<number> {
     return 1
   }
   // A plugin only runs on the target kinds its manifest declares.
+  for (const id of Object.keys(loaded.config.plugins.args)) {
+    if (registry.byId(id) === undefined) {
+      console.error(`scan: plugins.args names unknown plugin ${id}`)
+      return 1
+    }
+  }
   const incompatible = requested
     .map((id) => registry.byId(id))
     .filter((plugin): plugin is NonNullable<typeof plugin> => plugin !== undefined)
@@ -171,6 +177,12 @@ async function scan(args: ParsedArgs, root: string): Promise<number> {
   console.error(
     "OpenScan plugins are trusted local code. Only enable plugins you have reviewed. A plugin runs with your full user privileges; OpenScan is not a sandbox.",
   )
+  const scopeNote = last(args, "scope-note")
+  const scopeOwner = last(args, "scope-owner")
+  if (scopeOwner !== undefined && scopeNote === undefined) {
+    console.error("scan: --scope-owner requires --scope-note")
+    return 1
+  }
   const controller = new AbortController()
   const onSignal = (): void => controller.abort()
   process.once("SIGINT", onSignal)
@@ -180,6 +192,11 @@ async function scan(args: ParsedArgs, root: string): Promise<number> {
     signal: controller.signal,
     target,
     plugins: runnableSelection,
+    pluginArgs: loaded.config.plugins.args,
+    allowActive,
+    ...(scopeNote !== undefined
+      ? { scope: { note: scopeNote, ...(scopeOwner !== undefined ? { owner: scopeOwner } : {}) } }
+      : {}),
     reportFormats: [format],
     skipped: skippedDast.map((plugin) => ({
       plugin: plugin.manifest.id,
@@ -461,6 +478,7 @@ export function help(): string {
     "  scan --target <dir|url> [--plugin <id>]... [--preset owasp-l1|owasp-l2]",
     "       [--format json|sarif|pdf] [--output <file>]",
     "       [--sort relevance|severity] [--explain] [--allow-active] [--allow-remote]",
+    "       [--scope-note <text>] [--scope-owner <who>]",
     "  plugins list [--json] | plugins validate <dir> | plugins init <id>",
     "  targets list [--json]",
     "  trace <runId> [--json]    the checkpoints a run recorded",

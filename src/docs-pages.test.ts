@@ -131,6 +131,14 @@ describe("the docs pages", () => {
     expect(output).toContain("docs-site smoke: ok")
   })
 
+  it("names the current adapter count wherever a current page states one", () => {
+    for (const [stem, source] of pages) {
+      // Historical plan records keep the counts they were written with.
+      if (/^(plan-|openscan-)/.test(stem)) continue
+      expect(source.includes("14 open-source"), `${stem}: stale 14-tool claim`).toBe(false)
+    }
+  })
+
   it("ties the browser render expectation to the fence counts", () => {
     const counts: Record<string, number> = {}
     for (const [stem, source] of pages) {
@@ -144,14 +152,15 @@ describe("the docs pages", () => {
       "openscan-release-plan": 0,
       "openscan-v2-addendum": 0,
       "owasp-asvs": 0,
+      "openscan-dast-plan": 0,
       "plan-docs-pages": 0,
       "plan-github-pages": 0,
       plugins: 3,
       release: 0,
       "threat-model": 0,
-      tools: 17,
+      tools: 18,
     })
-    expect(Object.values(counts).reduce((sum, n) => sum + n, 0)).toBe(28)
+    expect(Object.values(counts).reduce((sum, n) => sum + n, 0)).toBe(29)
     const guideCounts: Record<string, number> = {}
     for (const [stem, source] of guides) {
       guideCounts[stem] = (source.match(/^```mermaid$/gm) ?? []).length

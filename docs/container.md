@@ -1,12 +1,12 @@
 ---
 layout: default
 title: OpenScan container
-description: "Running OpenScan in the self-contained container image: tools, versions, commands and security model."
+description: Container build, run contract and pinned dependency versions
 ---
 # OpenScan container
 
-A self-contained image that bundles OpenScan 1.0.0 with all 14 tool adapters (13 command adapters
-plus the `zap-baseline` code plugin) and the
+A self-contained image that bundles OpenScan 1.0.1 with all 15 tool adapters (13 command adapters
+plus the `zap-baseline` and `zap-full` code plugins) and the
 `lab` plugin's Node/pnpm runtime), their versions pinned in `container/versions.json` and enforced
 at build time by `scripts/check-versions.mjs`. The npm package still bundles no tools; the image
 does, under their own licences (`THIRD-PARTY-NOTICES.md`).
@@ -22,8 +22,8 @@ docker run --rm openscan:test scan --target /work/target --plugin gitleaks
 Use the published image by tag:
 
 ```bash
-docker pull ghcr.io/simonmak-ascent/openscan:1.0.0
-docker run --rm ghcr.io/simonmak-ascent/openscan:1.0.0 doctor --json
+docker pull ghcr.io/simonmak-ascent/openscan:1.0.1
+docker run --rm ghcr.io/simonmak-ascent/openscan:1.0.1 doctor --json
 ```
 
 The image entrypoint is `openscan` (`CMD ["--help"]`), runs as uid/gid `10001:10001`
@@ -68,7 +68,7 @@ The Dockerfile has seven stages: `versions-check`, `base` (node:24-bookworm-slim
 apt packages, user 10001, pinned pnpm), `binaries` (gitleaks, trivy, osv-scanner, hadolint, nuclei,
 trufflehog, grype, gosec with SHA-256 checks), `python-tools` (venv with semgrep, bandit, checkov,
 zaproxy, pyyaml; a separate venv for njsscan because njsscan pins an older semgrep), `tools`
-(ZAP 2.17.1, `/zap/wrk`, vendored baseline scripts, pinned nuclei-templates v10.5.4, and
+(ZAP 2.17.1, `/zap/wrk`, vendored baseline and full-scan scripts, pinned nuclei-templates v10.5.4, and
 `check-versions --installed`), `builder` (pnpm install/build, dist + production node_modules) and
 `runtime` (`/app` with dist/node_modules/package.json/docs, `/work/openscan.config.json`, smoke
 fixture at `/opt/openscan-smoke`, `USER 10001:10001`). `targets/` (the OWASP lab) is never copied
@@ -80,10 +80,55 @@ not byte-identical. trivy, osv-scanner and grype databases and `pnpm audit` stil
 use; nuclei templates and ZAP are bundled. SBOM, build provenance and cosign signing are optional
 operator steps and are not claimed here (no SLSA level is claimed).
 
+## Authenticated DAST and extra arguments
+
+`plugins.args` passes extra flags to a plugin (see `docs/plugins.md`). For ZAP authentication the
+context and rule files must be visible to ZAP inside the container: it resolves `-n` and `-c`
+under `/zap/wrk`, so mount them there (or use an absolute path inside a bind mount):
+
+```json
+{ "plugins": { "args": { "zap-baseline": ["-n", "/zap/wrk/zap-context.xml", "-U", "scan-user", "-z", "-config api.disablekey=true"] } } }
+```
+
+The session cookie lives **inside the operator-owned context file** (`<authentication>
+<session_management>`), never in an arg: args are recorded in the run metadata and the trace. A
+minimal context snippet:
+
+```xml
+<context>
+  <name>scan</name>
+  <authentication>
+    <type>manual</type>
+  </authentication>
+  <sessionManagement>
+    <type>cookieBasedSessionManagement</type>
+    <sessionTokens>
+      <sessionToken>
+        <type>cookieBasedSessionToken</type>
+        <name>sessionid</name>
+        <value>REPLACE_WITH_SESSION_COOKIE</value>
+      </sessionToken>
+    </sessionTokens>
+  </sessionManagement>
+</context>
+```
+
+`zap-full` is the active scan. Its outer code-plugin budget is the hard cap, so a full scan needs
+`scan.codeTimeoutMs` configured above its exec timeout with margin, e.g.
+`{ "scan": { "codeTimeoutMs": 1500000 } }` (default 300000, range 1000-3600000).
+
+## Scope record
+
+`scan --scope-note "<target/owner>" --scope-owner "<who>"` records the authorisation scope in
+`run.json` (`scope: { note, owner?, recordedAt }`). When active DAST runs without a note, the trace
+records a `scope-unconfirmed` checkpoint; it is never blocked.
+
 ## ZAP in the container
 
-ZAP 2.17.1 is installed under `/zap` and started locally by the vendored `zap-baseline.py`; no
-Docker daemon or Docker socket is needed. Two documented local deviations from zaproxy tag v2.17.1:
+ZAP 2.17.1 is installed under `/zap` and started locally by the vendored `zap-baseline.py` (and
+`zap-full-scan.py` for the active `zap-full` plugin); no Docker daemon or Docker socket is needed.
+Two documented local deviations from zaproxy tag v2.17.1 (the full-scan script needs none: it has
+no Automation Framework branch and writes the absolute report path directly):
 
 - `docker/zap_common.py` launches ZAP on `127.0.0.1` instead of `0.0.0.0`.
 - `docker/zap-baseline.py` sets `use_af = False`, so the baseline scan uses the non-Automation-
@@ -101,7 +146,7 @@ harmlessly or pre-seed the ZAP add-ons.
 
 Credentials are operator-owned; no token is stored in the repository or image. The release checklist
 in `docs/release.md` covers `pnpm run check:versions`, `pnpm run test:container`, building
-`ghcr.io/simonmak-ascent/openscan:1.0.0` and `:latest`, `docker login ghcr.io` and `docker push`.
+`ghcr.io/simonmak-ascent/openscan:1.0.1` and `:latest`, `docker login ghcr.io` and `docker push`.
 
 ## Pinned dependency versions
 
@@ -111,7 +156,7 @@ The table below is verified against `container/versions.json` by `node scripts/c
 <!-- versions-table:start -->
 | id | version | source | asset / sha256 |
 |---|---|---|---|
-| openscan | 1.0.0 | package.json | package.json |
+| openscan | 1.0.1 | package.json | package.json |
 | node | 24.24.0 | node:24-bookworm-slim base image | node:24-bookworm-slim base image |
 | pnpm | 10.30.3 | npm | npm |
 | python3 | 3.11.2 | debian bookworm apt | debian bookworm apt |

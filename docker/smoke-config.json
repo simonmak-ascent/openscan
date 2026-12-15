@@ -16,6 +16,7 @@
       "checkov",
       "hadolint",
       "zap-baseline",
+      "zap-full",
       "lab"
     ],
     "disable": [],

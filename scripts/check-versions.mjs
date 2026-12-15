@@ -62,6 +62,18 @@ function checkDockerfile(versions, file) {
       failures.push(`${file}: ARG ${name}_VERSION=${values[0]} maps to no dependency`)
     }
   }
+  // The OCI version label's default ARG must equal the release version too.
+  const openscan = versions.dependencies.find((dep) => dep.id === "openscan")
+  const ociVersions = [...text.matchAll(/^\s*ARG\s+VERSION=(\S+)/gm)].map((match) => match[1])
+  if (openscan !== undefined) {
+    if (ociVersions.length === 0) failures.push(`${file}: missing ARG VERSION for the OCI version label`)
+    // Every declaration counts, like the *_VERSION args above.
+    for (const value of ociVersions) {
+      if (value !== openscan.version) {
+        failures.push(`${file}: ARG VERSION=${value} != ${openscan.version} (openscan)`)
+      }
+    }
+  }
   const base = versions.image.base
   if (base !== undefined) {
     const digest = versions.image.digest
@@ -202,7 +214,8 @@ function selfTest() {
     const dockerfile = path.join(dir, "Dockerfile")
     const docs = path.join(dir, "container.md")
     const pkg = path.join(dir, "package.json")
-    const goodDockerfile = "ARG DEMO_VERSION=2.3.4\nARG BASE_DIGEST=sha256:aaaa\nFROM node:24-bookworm-slim@sha256:aaaa AS base\n"
+    const goodDockerfile =
+      "ARG VERSION=1.0.0\nARG DEMO_VERSION=2.3.4\nARG BASE_DIGEST=sha256:aaaa\nFROM node:24-bookworm-slim@sha256:aaaa AS base\n"
     fs.writeFileSync(dockerfile, goodDockerfile)
     fs.writeFileSync(docs, "<!-- versions-table:start -->\n| id | version |\n|---|---|\n| openscan | 1.0.0 |\n| demo | 2.3.4 |\n<!-- versions-table:end -->\n")
     fs.writeFileSync(pkg, JSON.stringify({ version: "1.0.0" }))
@@ -220,8 +233,16 @@ function selfTest() {
     if (checkDockerfile(fixture, dockerfile).length === 0) failures.push("self-test: missing BASE_DIGEST accepted")
     fs.writeFileSync(dockerfile, `${goodDockerfile}ARG DEMO_VERSION=1.0.0\n`)
     if (checkDockerfile(fixture, dockerfile).length === 0) failures.push("self-test: stale duplicate ARG accepted")
-    fs.writeFileSync(dockerfile, "ARG DEMO_VERSION=2.3.4\nARG BASE_DIGEST=sha256:aaaa\nFROM node:24-bookworm-slim AS base\n")
+    fs.writeFileSync(dockerfile, "ARG VERSION=1.0.0\nARG DEMO_VERSION=2.3.4\nARG BASE_DIGEST=sha256:aaaa\nFROM node:24-bookworm-slim AS base\n")
     if (checkDockerfile(fixture, dockerfile).length === 0) failures.push("self-test: unpinned base accepted")
+    fs.writeFileSync(dockerfile, "ARG VERSION=9.9.9\nARG DEMO_VERSION=2.3.4\nARG BASE_DIGEST=sha256:aaaa\nFROM node:24-bookworm-slim@sha256:aaaa AS base\n")
+    if (checkDockerfile(fixture, dockerfile).length === 0) failures.push("self-test: wrong OCI VERSION accepted")
+    fs.writeFileSync(dockerfile, "ARG DEMO_VERSION=2.3.4\nARG BASE_DIGEST=sha256:aaaa\nFROM node:24-bookworm-slim@sha256:aaaa AS base\n")
+    if (checkDockerfile(fixture, dockerfile).length === 0) failures.push("self-test: missing OCI VERSION accepted")
+    fs.writeFileSync(dockerfile, "ARG VERSION=1.0.0\nARG DEMO_VERSION=2.3.4\nARG BASE_DIGEST=sha256:aaaa\nFROM node:24-bookworm-slim@sha256:aaaa AS base\nARG VERSION=1.0.0\n")
+    if (checkDockerfile(fixture, dockerfile).length !== 0) failures.push("self-test: duplicate identical OCI VERSION rejected")
+    fs.writeFileSync(dockerfile, "ARG VERSION=1.0.0\nARG DEMO_VERSION=2.3.4\nARG BASE_DIGEST=sha256:aaaa\nFROM node:24-bookworm-slim@sha256:aaaa AS base\nARG VERSION=9.9.9\n")
+    if (checkDockerfile(fixture, dockerfile).length === 0) failures.push("self-test: stale duplicate OCI VERSION accepted")
 
     if (checkDocs(fixture, docs).length !== 0) failures.push("self-test: valid docs failed")
     const badDocs = path.join(dir, "bad.md")

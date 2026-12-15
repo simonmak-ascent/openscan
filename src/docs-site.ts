@@ -32,6 +32,7 @@ const TOOL_IDS = [
   "checkov",
   "hadolint",
   "zap-baseline",
+  "zap-full",
   "lab",
 ] as const
 

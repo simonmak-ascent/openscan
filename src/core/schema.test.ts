@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest"
 
 import type { PluginManifest } from "./plugin.ts"
 import {
+  MAX_PLUGIN_ARGS,
+  MAX_PLUGIN_ARG_LENGTH,
   OpenscanConfigSchema,
   PluginManifestSchema,
   TargetDescriptorSchema,
@@ -138,13 +140,46 @@ describe("OpenscanConfigSchema", () => {
     expect(parsed.success).toBe(true)
     if (!parsed.success) return
     expect(parsed.data.pluginDirs).toEqual(["./plugins"])
-    expect(parsed.data.plugins).toEqual({ enable: [], disable: [], override: {} })
+    expect(parsed.data.plugins).toEqual({ enable: [], disable: [], override: {}, args: {} })
     expect(parsed.data.scan).toEqual({})
     expect(parsed.data.safety).toEqual({ allowActive: false, allowRemote: false })
   })
 
   it("rejects an unknown key", () => {
     expect(OpenscanConfigSchema.safeParse({ scans: {} }).success).toBe(false)
+  })
+
+  it("validates plugins.args: bounded, non-empty, no NUL/CR/LF, plugin-id keys", () => {
+    const base = { plugins: { args: { nuclei: ["-tags", "cve"] } } }
+    expect(OpenscanConfigSchema.safeParse(base).success).toBe(true)
+    expect(OpenscanConfigSchema.safeParse({}).data?.plugins.args).toEqual({})
+    expect(
+      OpenscanConfigSchema.safeParse({ plugins: { args: { nuclei: [""] } } }).success,
+    ).toBe(false)
+    expect(
+      OpenscanConfigSchema.safeParse({ plugins: { args: { nuclei: ["x".repeat(501)] } } }).success,
+    ).toBe(false)
+    expect(
+      OpenscanConfigSchema.safeParse({ plugins: { args: { nuclei: Array.from({ length: 33 }, () => "a") } } }).success,
+    ).toBe(false)
+    expect(
+      OpenscanConfigSchema.safeParse({ plugins: { args: { nuclei: ["a\u0000b"] } } }).success,
+    ).toBe(false)
+    expect(
+      OpenscanConfigSchema.safeParse({ plugins: { args: { nuclei: ["a\nb"] } } }).success,
+    ).toBe(false)
+    expect(
+      OpenscanConfigSchema.safeParse({ plugins: { args: { "Not An Id": ["a"] } } }).success,
+    ).toBe(false)
+    expect(MAX_PLUGIN_ARGS).toBe(32)
+    expect(MAX_PLUGIN_ARG_LENGTH).toBe(500)
+  })
+
+  it("validates scan.codeTimeoutMs bounds", () => {
+    expect(OpenscanConfigSchema.safeParse({ scan: { codeTimeoutMs: 960_000 } }).success).toBe(true)
+    expect(OpenscanConfigSchema.safeParse({ scan: { codeTimeoutMs: 999 } }).success).toBe(false)
+    expect(OpenscanConfigSchema.safeParse({ scan: { codeTimeoutMs: 3_600_001 } }).success).toBe(false)
+    expect(OpenscanConfigSchema.safeParse({ scan: { codeTimeoutMs: "slow" } }).success).toBe(false)
   })
 
   it("rejects an out-of-range concurrency", () => {

@@ -53,7 +53,7 @@ flowchart TB
   end
 
   subgraph EXTERNAL["External inputs"]
-    TOOLS["Open-source tools<br/>14 CLIs on PATH"]
+    TOOLS["Open-source tools<br/>15 CLIs on PATH"]
     FILES["Target files or URL"]
   end
 
@@ -139,7 +139,7 @@ flowchart LR
   end
   subgraph DAST["DAST · requires --allow-active"]
     nuclei["nuclei → nuclei-jsonl"]
-    zap["zap-baseline → zap-json"]
+    zap["zap-baseline / zap-full → zap-json"]
   end
   subgraph LAB["Demo code plugin"]
     lab["lab → vitest JSON mapped in index.ts"]
@@ -162,7 +162,7 @@ pie showData
   "dependencies" : 4
   "container" : 2
   "iac" : 3
-  "dast" : 2
+  "dast" : 3
   "lab" : 1
 ```
 
@@ -186,15 +186,15 @@ be deployed. Its own README is at `targets/owasp-lab/README.md`.
 with `pnpm pack`; `pnpm run check:pack` verifies its contents, and `pnpm test:e2e` runs the offline
 release end-to-end check. The release checklist is [`docs/release.md`](docs/release.md).
 
-## Container (all 14 tools bundled)
+## Container (all 15 tools bundled)
 
-The self-contained image bundles all 14 tool adapters (13 command adapters plus `zap-baseline`, including nuclei and ZAP 2.17.1) with
+The self-contained image bundles all 15 tool adapters (13 command adapters plus the `zap-baseline` and `zap-full` code plugins, including nuclei and ZAP 2.17.1) with
 pinned versions in `container/versions.json`:
 
 ```bash
-docker pull ghcr.io/simonmak-ascent/openscan:1.0.0
-docker run --rm ghcr.io/simonmak-ascent/openscan:1.0.0 doctor --json
-docker run --rm -v "$PWD/project:/work/project" ghcr.io/simonmak-ascent/openscan:1.0.0 \
+docker pull ghcr.io/simonmak-ascent/openscan:1.0.1
+docker run --rm ghcr.io/simonmak-ascent/openscan:1.0.1 doctor --json
+docker run --rm -v "$PWD/project:/work/project" ghcr.io/simonmak-ascent/openscan:1.0.1 \
   scan --target /work/project --plugin gitleaks --format json
 ```
 
@@ -215,6 +215,7 @@ pinned versions table.
 ```bash
 node src/cli.ts scan --target <dir|url> [--plugin <id>]... [--preset owasp-l1|owasp-l2] [--format json|sarif|pdf]
      [--output <file>] [--sort relevance|severity] [--explain] [--fail-on <severity>]
+     [--scope-note <text>] [--scope-owner <who>]
      [--allow-active] [--allow-remote]
 node src/cli.ts doctor [--json]       # every tool's availability, version and install hint
 node src/cli.ts plugins list [--json] | plugins validate <dir> | plugins init <id>
@@ -232,7 +233,7 @@ node src/cli.ts serve [--port 3001]
   `1` means usage or run error.
 - `--format pdf` writes `openscan-<runId>.pdf` (or `--output`); it is deterministic and
   dependency-free.
-- `--allow-active` is required before any DAST plugin (like `nuclei` or `zap-baseline`) will run.
+- `--allow-active` is required before any DAST plugin (like `nuclei`, `zap-baseline` or `zap-full`) will run.
 - `doctor [--json]` checks every catalogued tool and never installs anything.
 
 ## Severity in plain words
@@ -262,7 +263,7 @@ for the pipeline and trace checkpoints. The design is [`docs/openscan-design.md`
 ## The complete tool catalogue
 
 The full catalogue — tool, capability, binary, install hint, parser and default-enabled flag — is
-[`docs/tools.md`](docs/tools.md). The release ships 13 command adapters, the `zap-baseline` code plugin and the `lab` demo code plugin.
+[`docs/tools.md`](docs/tools.md). The release ships 13 command adapters, the `zap-baseline` and `zap-full` code plugins and the `lab` demo code plugin.
 
 | tool | what OpenScan adds |
 |---|---|
@@ -280,6 +281,7 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 | checkov | IaC failed checks flattened with line starts and guideline links |
 | hadolint | Dockerfile lint results with level mapping |
 | zap-baseline | passive DAST alerts behind `--allow-active`, string-typed ZAP JSON |
+| zap-full | active ZAP scan behind `--allow-active`, report parsed from evidence |
 | lab | the lab's own exploit suite as OWASP-mapped findings with evidence |
 
 ## Coverage matrix
@@ -294,7 +296,7 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 | dependencies | osv-scanner, pnpm-audit | `osv-json`, `pnpm-audit-json` | yes |
 | dependencies, container | grype | `grype-json` | no |
 | iac | checkov, hadolint | `checkov-json`, `hadolint-json` | no |
-| dast | nuclei, zap-baseline | `nuclei-jsonl`, `zap-json` | nuclei (needs `--allow-active`); zap-baseline no |
+| dast | nuclei, zap-baseline, zap-full | `nuclei-jsonl`, `zap-json` | nuclei (needs `--allow-active`); zap-baseline/zap-full no |
 | lab | lab | vitest JSON (code plugin) | via `--plugin lab` |
 
 ## Known limitations
@@ -308,7 +310,7 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 - A finding with no CWE and no explicit override is counted as **unmapped**, never guessed.
 - Evidence can contain secrets: `.openscan/` is gitignored and written private (0700/0600).
 - Some tools are not default-enabled for good reasons (gosec needs Go packages, hadolint needs a
-  root Dockerfile, grype/checkov/trufflehog/zap-baseline need network or runtime assets); see
+  root Dockerfile, grype/checkov/trufflehog/zap-baseline/zap-full need network or runtime assets); see
   `docs/tools.md`.
 
 ## Safety

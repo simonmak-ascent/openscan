@@ -49,6 +49,7 @@ describe("plugin contract", () => {
       evidenceDir: "/tmp/evidence",
       log: () => {},
       trace: () => {},
+      args: [],
       signal: new AbortController().signal,
       exec: async () => ({
         code: 0,

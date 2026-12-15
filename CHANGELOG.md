@@ -4,6 +4,30 @@ All notable changes to OpenScan are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Per-plugin extra arguments (`plugins.args`), validated and recorded in the run metadata and trace.
+- `zap-full` opt-in active DAST adapter (requires `--allow-active`) sharing the ZAP scan module.
+- Partial results from a command that timed out are parsed and reported with the timeout finding.
+- `doctor` reports local data age for trivy, grype and nuclei.
+- `scan --scope-note/--scope-owner` records the authorisation scope; unconfirmed active DAST is traced.
+- `scan.codeTimeoutMs` configures the code-plugin time budget (default 300 s).
+
+### Changed
+
+- Nuclei runs bounded by default (`-rl 10 -c 10 -ni -timeout 10 -retries 1`, 15-minute cap); extra
+  template flags come from `plugins.args`.
+
+## [1.0.1] - 2026-12-15
+
+Patch release: the npm package version now matches the published GHCR container image version.
+
+### Changed
+
+- `@simonmak-ascent/openscan` 1.0.1 and `ghcr.io/simonmak-ascent/openscan:1.0.1` are the same release; the container image adds the full tool catalogue and OWASP ASVS 5.0 L1/L2 support documented under 1.0.0 below.
+
 ## [1.0.0] - 2026-12-15
 
 First official release: the all-inclusive OpenScan package.

@@ -1,0 +1,48 @@
+/**
+ * Shared body of the ZAP code plugins (zap-baseline, zap-full).
+ *
+ * The ZAP scripts write their JSON report to a file (writing it to /dev/stdout fails when
+ * stdout is a pipe), so the plugin runs the script with -J into the evidence directory, then
+ * parses the report back into raw findings. Extra plugin arguments from `plugins.args` are
+ * appended after the target so operators can pass ZAP options (`-z`), a context file (`-n`),
+ * a user (`-U`) or rule config (`-c`).
+ */
+import fs from "node:fs"
+import path from "node:path"
+
+import { parseZap } from "../../src/core/parsers/zap.ts"
+import type { RawFinding, RunContext } from "../../src/core/plugin.ts"
+
+export interface ZapScanOptions {
+  /** The ZAP script on PATH, e.g. `zap-baseline.py`. */
+  script: string
+  /** Exec timeout in milliseconds (the code-plugin budget is the outer cap). */
+  timeoutMs: number
+  /** Evidence label recorded on each finding, e.g. `zap-baseline/zap.json`. */
+  evidence: string
+  /** Report file name inside the evidence directory. */
+  reportName?: string
+}
+
+export async function runZapScan(ctx: RunContext, options: ZapScanOptions): Promise<RawFinding[]> {
+  const target = ctx.target.url
+  if (target === undefined) throw new Error(`the ${options.script} plugin needs a URL target`)
+  fs.mkdirSync(ctx.evidenceDir, { recursive: true })
+  const report = path.join(ctx.evidenceDir, options.reportName ?? "zap.json")
+  const result = await ctx.exec(
+    options.script,
+    ["-J", report, `-t${target}`, ...ctx.args],
+    { timeoutMs: options.timeoutMs },
+  )
+  if (!fs.existsSync(report)) {
+    throw new Error(
+      `ZAP wrote no report (exit ${String(result.code)}): ${result.stderr.slice(-500)}`,
+    )
+  }
+  // The script writes the report itself; tighten it to the evidence contract (0600).
+  fs.chmodSync(report, 0o600)
+  return parseZap(fs.readFileSync(report, "utf8")).map((finding) => ({
+    ...finding,
+    evidence: options.evidence,
+  }))
+}

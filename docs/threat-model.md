@@ -1,7 +1,7 @@
 ---
 layout: default
 title: OpenScan threat model
-description: "OpenScan threat model and SSDF mapping: trust boundaries, data handling and mitigations."
+description: Trust boundaries, controls and NIST SSDF mapping for OpenScan
 ---
 # OpenScan threat model
 
