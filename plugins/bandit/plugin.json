@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "bandit",
+  "name": "Bandit",
+  "version": "0.1.0",
+  "description": "Python static analysis via Bandit; issues are normalised into the shared schema with CWE metadata and mapped to OWASP Top 10:2025.",
+  "kind": "command",
+  "capabilities": ["sast"],
+  "targets": ["path"],
+  "requires": {
+    "binaries": ["bandit"]
+  },
+  "install": {
+    "hint": "pipx install bandit",
+    "url": "https://bandit.readthedocs.io"
+  },
+  "links": {
+    "homepage": "https://bandit.readthedocs.io",
+    "repository": "https://github.com/PyCQA/bandit",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Normalises Bandit's issue severity, CWE ids and locations into one schema mapped to OWASP Top 10:2025; source excerpts from the report are never copied into findings.",
+  "command": {
+    "argv": ["bandit", "-r", "-f", "json", "-q", "--", "{target}"],
+    "parser": "bandit-json",
+    "exitCodes": {
+      "findings": [0, 1]
+    }
+  }
+}

@@ -61,3 +61,16 @@ with its gate output as it passes; each row's successor becomes `ready` then.
 | 4.6 | `--fail-on` exit code and report tool metadata (A6) | `vitest run report.test.ts` → 5 passed; `--fail-on critical` → 0, `--fail-on high` → 2 | **done** |
 | 4.7 | Docs delta: README, architecture, plugins, template, notices (A7) | all 11 presence checks pass (`A7_VERIFY_OK`); plan-gate `PASS` | **done** |
 | 4.8 | Final v2 gate (A8) | `pnpm test` → 181 passed, 1 skipped (34 files); `pnpm typecheck` clean; lab 21 passed; `plan-state --require-complete` rc=0 | **done** |
+
+## Work package 2026-12-15 · OpenScan 1.0.0 all-inclusive release
+
+Plan: `docs/openscan-release-plan.md` (36 atomic tasks, reviewed to `ship`).
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 6.1 | Packaging and metadata: MIT `LICENSE`, `package.json` 1.0.0 with bin/files/scripts, `CHANGELOG.md`, `docs/release.md`, executable CLI, version bump incl. SARIF driver | `pnpm typecheck && pnpm exec vitest run src/core/runner.test.ts src/core/report/report.test.ts` and metadata node checks | **done** |
+| 6.2 | Complete tool catalogue: eight new adapters (bandit, gosec, njsscan, trufflehog, grype, checkov, hadolint, zap-baseline), seven new parsers, default list bandit+njsscan | `pnpm exec vitest run src/core/parsers src/core/schema.test.ts plugins` and `pnpm typecheck` | **done** |
+| 6.3 | Doctor module, CLI subcommand and `docs/tools.md` catalogue | `pnpm exec vitest run src/core/doctor.test.ts src/cli.test.ts` and `node src/cli.ts doctor --json` | **done** |
+| 6.4 | Packaging contents check and compliance verify entries | `node src/release/pack-check.ts` and the compliance check | **done** |
+| 6.5 | Release end-to-end test (`pnpm test:e2e`) | `pnpm test:e2e` → release e2e ok | **done** |
+| 6.6 | Docs update (README, architecture, plugins, notices, AGENTS), TASKS rows 6.1–6.6 and final gate; prepack build to `dist/`, packed-bin verification and self-contained template from the reviewer blockers | `pnpm test` → 223 passed, 8 skipped (51 files); `pnpm typecheck` clean; lab 21 passed; `pnpm test:e2e` → ok; `pnpm run check:pack` → ok (packed bin runs via a symlink outside the repo, web assets present, plugins init works); `plan-state --require-complete` rc=0 | **done** |

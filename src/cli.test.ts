@@ -229,6 +229,35 @@ describe("scan CLI contracts", () => {
     expect(report.tools.map((tool) => tool.id)).not.toContain("dast-demo")
   })
 
+  it("prints a doctor report as JSON and as a table, and exits 0", async () => {
+    const { root } = workspace()
+    // Hide the machine's binaries so the report covers the no-probe path quickly.
+    const savedPath = process.env.PATH
+    process.env.PATH = tempDir()
+    try {
+      const json = await captureStdout(() => main(["doctor", "--json"], root))
+      expect(json.code).toBe(0)
+      const rows = JSON.parse(json.out) as { id: string; state: string }[]
+      expect(Array.isArray(rows)).toBe(true)
+      expect(rows.some((row) => row.id === "demo")).toBe(true)
+      expect(rows[0]).toHaveProperty("state")
+
+      const logs: string[] = []
+      const spy = vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => {
+        logs.push(args.map(String).join(" "))
+      })
+      try {
+        await expect(main(["doctor"], root)).resolves.toBe(0)
+      } finally {
+        spy.mockRestore()
+      }
+      expect(logs.join("\n")).toContain("plugin")
+      expect(logs.join("\n")).toContain("state")
+    } finally {
+      process.env.PATH = savedPath
+    }
+  })
+
   it("prints trace columns for a run and exits 1 for an unknown run", async () => {
     const { root, targetDir } = workspace()
     await main(["scan", "--target", targetDir, "--plugin", "demo", "--format", "json", "--output", path.join(root, "x.json")], root)

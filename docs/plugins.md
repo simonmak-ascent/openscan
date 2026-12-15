@@ -13,6 +13,11 @@ Nothing is installed automatically.
 **Command adapter** (`"kind": "command"`) wraps a CLI tool: argv, a named parser, declared exit
 codes. `{target}`, `{workDir}` and `{evidenceDir}` are substituted before spawn. Put a standalone
 `{target}` after `--` (or use `--flag={target}`) so a hostile path cannot be read as an option.
+Built-in parser ids: `semgrep-json`, `gitleaks-json`, `trivy-json`, `osv-json`,
+`pnpm-audit-json`, `nuclei-jsonl`, `sarif` (shared; gosec uses it too), `vitest-json`,
+`bandit-json`, `njsscan-json`, `trufflehog-jsonl`, `grype-json`, `checkov-json`,
+`hadolint-json`, `zap-json`. Run `node src/cli.ts doctor [--json]` to see every plugin's
+availability, version and install hint; it never installs or probes an absent binary.
 
 **Code plugin** (`"kind": "code"`) is TypeScript whose entry module default-exports `{ run(ctx) }`.
 The manifest lives only in `plugin.json`.
@@ -83,9 +88,9 @@ sorts by relevance.
 ```
 
 ```ts
-import type { PluginModule } from "../../src/core/plugin.ts"
-
-const plugin: PluginModule = {
+// Self-contained: the generated template defines the minimal structural types it needs
+// (copy them from templates/plugin/index.ts) so it compiles in any project.
+const plugin = {
   async run(ctx) {
     ctx.trace("start", { target: ctx.target.id })
     const result = await ctx.exec("my-sast", ["--check", ctx.target.path ?? ""], { timeoutMs: 60_000 })
@@ -113,6 +118,13 @@ the PDF tool inventory and the UI.
 - **Trivy / OSV-Scanner** — Apache-2.0; may download vulnerability databases on first run.
 - **Nuclei** — MIT; active scanning needs `--allow-active`.
 - **pnpm** — MIT.
+- **Bandit** — Apache-2.0; **gosec** — Apache-2.0; **njsscan** — LGPL-3.0.
+- **TruffleHog** — AGPL-3.0; runs with `--no-verification --fail` and never copies a raw secret
+  into a finding.
+- **Grype** — Apache-2.0; downloads its vulnerability database on first use.
+- **Checkov** — Apache-2.0; **Hadolint** — GPL-3.0 (scans a target-root `Dockerfile`).
+- **ZAP baseline** — Apache-2.0; needs a Docker daemon and the `zaproxy` Python package and is
+  gated by `--allow-active`.
 
 ## Safety model
 

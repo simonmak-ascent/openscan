@@ -7,6 +7,7 @@
  */
 import type { Finding } from "../findings.ts"
 import type { Severity } from "../plugin.ts"
+import { OPENSCAN_VERSION } from "../runner.ts"
 import type { ScanReport } from "./json.ts"
 
 export const SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
@@ -22,7 +23,7 @@ function ruleId(finding: Finding): string {
   return `${finding.plugin}.${finding.rule}`
 }
 
-export function buildSarif(report: ScanReport, toolVersion = "0.1.0"): unknown {
+export function buildSarif(report: ScanReport, toolVersion: string = OPENSCAN_VERSION): unknown {
   const toolsById = new Map((report.tools ?? []).map((tool) => [tool.id, tool]))
   const rules = new Map<
     string,

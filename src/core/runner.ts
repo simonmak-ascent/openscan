@@ -39,7 +39,7 @@ import type { RegisteredPlugin } from "./registry.ts"
 import { buildToolInventory } from "./tools.ts"
 import { checkpoint, TraceWriter } from "./trace.ts"
 
-export const OPENSCAN_VERSION = "0.1.0"
+export const OPENSCAN_VERSION = "1.0.0"
 
 /** Everything else is dropped, including NODE_OPTIONS, *_TOKEN, *_KEY, AWS_*, GITHUB_TOKEN. */
 export const ENV_ALLOWLIST = ["PATH", "HOME", "LANG", "TMPDIR"] as const

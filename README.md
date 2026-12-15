@@ -23,12 +23,18 @@ flowchart TD
 
 ```bash
 pnpm install
+node src/cli.ts doctor                                        # what is installed?
 node src/cli.ts scan --target targets/owasp-lab --plugin lab --format pdf
-node src/cli.ts serve          # http://127.0.0.1:3001
+node src/cli.ts serve                                         # http://127.0.0.1:3001
 ```
 
 The lab target is deliberately vulnerable and local-only: it binds `127.0.0.1:3000` and must never
 be deployed. Its own README is at `targets/owasp-lab/README.md`.
+
+**Install from a package:** `pnpm add -g openscan` (or `pnpm dlx openscan --help`), then
+`openscan doctor`. Build the tarball locally with `pnpm pack`; `pnpm run check:pack` verifies its
+contents, and `pnpm test:e2e` runs the offline release end-to-end check. The release checklist is
+[`docs/release.md`](docs/release.md).
 
 ## Commands
 
@@ -36,6 +42,7 @@ be deployed. Its own README is at `targets/owasp-lab/README.md`.
 node src/cli.ts scan --target <dir|url> [--plugin <id>]... [--format json|sarif|pdf]
      [--output <file>] [--sort relevance|severity] [--explain] [--fail-on <severity>]
      [--allow-active] [--allow-remote]
+node src/cli.ts doctor [--json]       # every tool's availability, version and install hint
 node src/cli.ts plugins list [--json] | plugins validate <dir> | plugins init <id>
 node src/cli.ts targets list [--json]
 node src/cli.ts trace <runId> [--json]
@@ -50,7 +57,8 @@ node src/cli.ts serve [--port 3001]
   `1` means usage or run error.
 - `--format pdf` writes `openscan-<runId>.pdf` (or `--output`); it is deterministic and
   dependency-free.
-- `--allow-active` is required before any DAST plugin (like `nuclei`) will run.
+- `--allow-active` is required before any DAST plugin (like `nuclei` or `zap-baseline`) will run.
+- `doctor [--json]` checks every catalogued tool and never installs anything.
 
 ## Severity in plain words
 
@@ -76,7 +84,10 @@ Start your own with `node src/cli.ts plugins init my-plugin`; read [`docs/plugin
 for the contract, a worked example and the security model, and [`docs/architecture.md`](docs/architecture.md)
 for the pipeline and trace checkpoints. The design is [`docs/openscan-design.md`](docs/openscan-design.md).
 
-## Value add over the tools themselves
+## The complete tool catalogue
+
+The full catalogue — tool, capability, binary, install hint, parser and default-enabled flag — is
+[`docs/tools.md`](docs/tools.md). The release ships 14 command adapters plus the `lab` code plugin.
 
 | tool | what OpenScan adds |
 |---|---|
@@ -86,18 +97,29 @@ for the pipeline and trace checkpoints. The design is [`docs/openscan-design.md`
 | osv-scanner | advisory severity on the shared scale, advisory ids as rules, OWASP mapping |
 | pnpm audit | runs in the target workspace with no new binary, mapped to the shared scale |
 | nuclei | DAST matches normalised behind an explicit `--allow-active` guard |
+| bandit | Python SAST normalised with CWE ids; report source excerpts are never copied into findings |
+| gosec | Go SAST through the shared SARIF parser and OWASP mapping |
+| njsscan | Node rule maps flattened into the shared schema |
+| trufflehog | redacted secret findings (raw value only in evidence); `--no-verification --fail` with exit 183 |
+| grype | dependency/container findings with fixed-version remediation |
+| checkov | IaC failed checks flattened with line starts and guideline links |
+| hadolint | Dockerfile lint results with level mapping |
+| zap-baseline | passive DAST alerts behind `--allow-active`, string-typed ZAP JSON |
 | lab | the lab's own exploit suite as OWASP-mapped findings with evidence |
 
 ## Coverage matrix
 
-| capability | tool | output parser | default enabled |
+| capability | tools | output parsers | default enabled |
 |---|---|---|---|
-| sast | semgrep | `semgrep-json` | yes |
+| sast | semgrep, bandit, njsscan | `semgrep-json`, `bandit-json`, `njsscan-json` | yes |
+| sast (Go) | gosec | `sarif` (shared) | no |
 | secrets | gitleaks | `gitleaks-json` | yes |
+| secrets | trufflehog | `trufflehog-jsonl` | no |
 | dependencies, container, iac | trivy | `trivy-json` | yes |
-| dependencies | osv-scanner | `osv-json` | yes |
-| dependencies | pnpm-audit | `pnpm-audit-json` | yes |
-| dast | nuclei | `nuclei-jsonl` | yes, requires `--allow-active` |
+| dependencies | osv-scanner, pnpm-audit | `osv-json`, `pnpm-audit-json` | yes |
+| dependencies, container | grype | `grype-json` | no |
+| iac | checkov, hadolint | `checkov-json`, `hadolint-json` | no |
+| dast | nuclei, zap-baseline | `nuclei-jsonl`, `zap-json` | nuclei (needs `--allow-active`); zap-baseline no |
 | lab | lab | vitest JSON (code plugin) | via `--plugin lab` |
 
 ## Known limitations
@@ -107,27 +129,32 @@ for the pipeline and trace checkpoints. The design is [`docs/openscan-design.md`
   `plugin-parse-error` finding rather than silently dropping findings.
 - The CWE → OWASP Top 10:2025 table is maintained by this project; MITRE does not yet publish a
   2025 view.
-- Trivy and OSV-Scanner may need their databases; offline operation is not solved in v1.
+- Trivy, OSV-Scanner and Grype may need their databases; offline operation is not solved in v1.
 - A finding with no CWE and no explicit override is counted as **unmapped**, never guessed.
 - Evidence can contain secrets: `.openscan/` is gitignored and written private (0700/0600).
+- Some tools are not default-enabled for good reasons (gosec needs Go packages, hadolint needs a
+  root Dockerfile, grype/checkov/trufflehog/zap-baseline need network or runtime assets); see
+  `docs/tools.md`.
 
 ## Safety
 
 OpenScan plugins are trusted local code. Only enable plugins you have reviewed. The web UI binds
 `127.0.0.1` only, is read-only, and requires the `x-openscan-request: 1` header on every API call.
 
-## Contributing and security
+## Licence, contributing and security
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) (DCO sign-off, plugin-over-core) and [`SECURITY.md`](SECURITY.md)
-(vulnerability reporting). Tool credits and licences are in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+OpenScan is released under the [MIT licence](LICENSE). See [`CONTRIBUTING.md`](CONTRIBUTING.md)
+(DCO sign-off, plugin-over-core) and [`SECURITY.md`](SECURITY.md) (vulnerability reporting). Tool
+credits and licences are in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
 
 ## Layout
 
 | path | contents |
 |---|---|
-| `src/core/` | contract, schemas, config, registry, runner, findings, trace, parsers, reports |
+| `src/core/` | contract, schemas, config, registry, runner, findings, trace, doctor, parsers, reports |
 | `src/cli.ts`, `src/web/` | the CLI and the loopback UI/API |
+| `src/e2e/`, `src/release/` | the release end-to-end check and packaging contents check |
 | `plugins/<id>/` | one directory per tool adapter or code plugin |
-| `targets/<id>/` | a target descriptor plus the application under test |
+| `targets/<id>/` | a target descriptor plus the application under test (not shipped in the package) |
 | `templates/plugin/` | the third-party starting point |
-| `docs/` | design, addendum, plugin authoring, architecture |
+| `docs/` | design, addendum, release plan, tool catalogue, plugin authoring, architecture, release checklist |

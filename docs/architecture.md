@@ -5,7 +5,9 @@
 ```mermaid
 flowchart LR
   CLI["src/cli.ts"] --> CFG["config.ts<br/>openscan.config.json"]
+  CLI --> DOC["doctor.ts<br/>availability · version · hint"]
   CFG --> REG["registry.ts<br/>discover · validate · availability"]
+  DOC --> REG
   REG --> RUN["runner.ts<br/>timeout · env allowlist · caps"]
   RUN --> CMD["command adapter<br/>plugin.json argv + parser"]
   RUN --> CODE["code plugin<br/>index.ts run(ctx)"]
@@ -81,6 +83,15 @@ events as a run timeline. The PDF's **What was not checked** section is derived 
 | osv-scanner | advisory severity on the shared scale, advisory ids as rules, OWASP mapping |
 | pnpm audit | runs inside the target workspace with no new binary, mapped to the shared severity scale |
 | nuclei | DAST matches normalised behind an explicit `--allow-active` guard |
+| bandit | Python SAST via `bandit-json`: severity, CWE ids, locations; source excerpts never copied |
+| gosec | Go SAST reusing the shared `sarif` parser (`cwd: target`, `./...`) |
+| njsscan | Node SAST via `njsscan-json`: rule-keyed maps flattened with CWE mapping |
+| trufflehog | secrets via `trufflehog-jsonl`: raw value never in findings; `--no-verification --fail`, exit 183 |
+| grype | dependencies/container via `grype-json`: severity scale, fixable and fixed-version remediation |
+| checkov | IaC via `checkov-json`: failed checks flattened (object or array results) |
+| hadolint | Dockerfile lint via `hadolint-json` in the target root (`cwd: target`) |
+| zap-baseline | passive DAST via `zap-json`: string `riskcode`/`cweid` coerced, progress lines tolerated, behind `--allow-active` |
+| doctor | `openscan doctor [--json]`: availability, version and install hint for every catalogued tool; never installs or probes an absent binary |
 | lab | the lab's exploit suite reported as OWASP-mapped findings with evidence |
 
 ## Report formats

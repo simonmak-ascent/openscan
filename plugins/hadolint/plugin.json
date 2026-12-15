@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "hadolint",
+  "name": "Hadolint",
+  "version": "0.1.0",
+  "description": "Dockerfile linting via Hadolint JSON output, run in the target directory against its Dockerfile. A target without a root Dockerfile yields a plugin-parse-error and exit 1; not default-enabled for that reason.",
+  "kind": "command",
+  "capabilities": ["iac"],
+  "targets": ["path"],
+  "requires": {
+    "binaries": ["hadolint"]
+  },
+  "install": {
+    "hint": "brew install hadolint",
+    "url": "https://hadolint.github.io/hadolint/"
+  },
+  "links": {
+    "homepage": "https://hadolint.github.io/hadolint/",
+    "repository": "https://github.com/hadolint/hadolint",
+    "license": "GPL-3.0"
+  },
+  "valueAdd": "Maps Hadolint rule codes and levels into the shared schema for targets that carry a Dockerfile; not default-enabled because it expects a Dockerfile at the target root. GPL-3.0: review before redistribution.",
+  "command": {
+    "argv": ["hadolint", "--format", "json", "Dockerfile"],
+    "cwd": "target",
+    "parser": "hadolint-json",
+    "exitCodes": {
+      "findings": [0, 1]
+    }
+  }
+}

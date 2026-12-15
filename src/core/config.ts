@@ -78,3 +78,11 @@ export function resolveSettings(config: OpenscanConfig): ScanSettings {
 export function pluginDirs(loaded: LoadedConfig): string[] {
   return loaded.config.pluginDirs.map((dir) => path.resolve(loaded.root, dir))
 }
+
+/**
+ * The plugins shipped with this build: `plugins/` in a checkout, `dist/plugins/` in the package.
+ * Both resolve from `src/core` (source) or `dist/src/core` (compiled) with two `..` steps.
+ */
+export function builtinPluginsDir(): string {
+  return path.resolve(import.meta.dirname, "..", "..", "plugins")
+}

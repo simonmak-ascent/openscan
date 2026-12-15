@@ -9,8 +9,9 @@ import fs from "node:fs"
 import path from "node:path"
 import { z } from "zod"
 
-import { ConfigError, loadConfig, pluginDirs } from "./core/config.ts"
-import { RegistryError, buildRegistry } from "./core/registry.ts"
+import { ConfigError, loadConfig } from "./core/config.ts"
+import { buildDoctorReport, formatDoctorTable } from "./core/doctor.ts"
+import { RegistryError, registryFromConfig } from "./core/registry.ts"
 import { SEVERITY_RANK, atOrAbove, formatExplain } from "./core/glossary.ts"
 import { sortFindings, type SortMode } from "./core/relevance.ts"
 import { buildReport, renderJson } from "./core/report/json.ts"
@@ -102,12 +103,10 @@ async function scan(args: ParsedArgs, root: string): Promise<number> {
   }
 
   const requested = all(args, "plugin")
-  const registry = buildRegistry({
-    dirs: pluginDirs(loaded),
-    enable: requested.length > 0 ? requested : loaded.config.plugins.enable,
-    disable: requested.length > 0 ? [] : loaded.config.plugins.disable,
-    override: loaded.config.plugins.override,
-  })
+  const registry = registryFromConfig(
+    loaded,
+    requested.length > 0 ? { enable: requested, disable: [] } : {},
+  )
   for (const id of requested) {
     if (registry.byId(id) === undefined) {
       console.error(`scan: unknown plugin ${id} (see \`plugins list\`)`)
@@ -247,12 +246,7 @@ async function scan(args: ParsedArgs, root: string): Promise<number> {
 
 function pluginsList(args: ParsedArgs, root: string): number {
   const loaded = loadConfig(root)
-  const registry = buildRegistry({
-    dirs: pluginDirs(loaded),
-    enable: loaded.config.plugins.enable,
-    disable: loaded.config.plugins.disable,
-    override: loaded.config.plugins.override,
-  })
+  const registry = registryFromConfig(loaded)
   const rows = registry.plugins.map((plugin) => ({
     id: plugin.manifest.id,
     name: plugin.manifest.name,
@@ -306,9 +300,15 @@ function pluginsInit(args: ParsedArgs, root: string): number {
     console.error("plugins init: an id matching /^[a-z][a-z0-9-]*$/ is required")
     return 1
   }
-  const template = path.join(root, "templates", "plugin")
-  if (!fs.existsSync(template)) {
-    console.error(`plugins init: template missing at ${template}`)
+  // The template ships with the build (`dist/templates` in the package, `templates/` in a
+  // checkout), not in the user's working directory.
+  const templateCandidates = [
+    path.resolve(import.meta.dirname, "..", "templates", "plugin"),
+    path.join(root, "templates", "plugin"),
+  ]
+  const template = templateCandidates.find((candidate) => fs.existsSync(candidate))
+  if (template === undefined) {
+    console.error(`plugins init: template missing (looked in ${templateCandidates.join(", ")})`)
     return 1
   }
   const destination = path.join(root, "plugins", id)
@@ -370,6 +370,15 @@ function traceCommand(args: ParsedArgs, root: string): number {
   return 0
 }
 
+function doctorCommand(args: ParsedArgs, root: string): number {
+  const loaded = loadConfig(root)
+  const registry = registryFromConfig(loaded)
+  const rows = buildDoctorReport(registry.plugins)
+  if (has(args, "json")) process.stdout.write(`${JSON.stringify(rows, null, 2)}\n`)
+  else console.log(formatDoctorTable(rows))
+  return 0
+}
+
 async function serve(args: ParsedArgs, root: string): Promise<number> {
   const port = numberFlag(args, "port") ?? DEFAULT_PORT
   const { url } = await startServer({ root, port })
@@ -392,6 +401,7 @@ export function help(): string {
     "  plugins list [--json] | plugins validate <dir> | plugins init <id>",
     "  targets list [--json]",
     "  trace <runId> [--json]    the checkpoints a run recorded",
+    "  doctor [--json]           every tool's availability and version (installs nothing)",
     "  config validate",
     "  serve [--port 3001]",
     "",
@@ -422,6 +432,8 @@ export async function main(argv: string[], root: string = process.cwd()): Promis
         break
       case "trace":
         return traceCommand(args, root)
+      case "doctor":
+        return doctorCommand(args, root)
       case "serve":
         return await serve(args, root)
       case undefined:
@@ -445,8 +457,16 @@ export async function main(argv: string[], root: string = process.cwd()): Promis
   }
 }
 
-const isMain =
-  process.argv[1] !== undefined && path.resolve(process.argv[1]) === import.meta.filename
+// A package manager installs the bin as a symlink; Node realpaths the module URL but keeps
+// process.argv[1] as given, so compare the resolved real paths (or `import.meta.main`).
+const isMain = (() => {
+  if (process.argv[1] === undefined) return false
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(import.meta.filename)
+  } catch {
+    return false
+  }
+})()
 if (isMain) {
   void main(process.argv.slice(2)).then((code) => {
     process.exitCode = code

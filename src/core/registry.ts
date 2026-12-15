@@ -9,6 +9,8 @@ import fs from "node:fs"
 import path from "node:path"
 import { z } from "zod"
 
+import type { LoadedConfig } from "./config.ts"
+import { builtinPluginsDir, pluginDirs } from "./config.ts"
 import type { PluginManifest } from "./plugin.ts"
 import { PluginManifestSchema } from "./schema.ts"
 
@@ -98,6 +100,39 @@ export function discoverManifests(dirs: string[]): { manifest: PluginManifest; d
     }
   }
   return found
+}
+
+/**
+ * Which plugin directories to search: the bundled plugins are prepended unless the configured
+ * dirs already include them. A compiled build's bundled dir (`<repo>/dist/plugins`) is treated as
+ * the same plugins as its source sibling (`<repo>/plugins`), so the built CLI running inside a
+ * checkout does not discover every plugin twice.
+ */
+export function resolvePluginDirs(configured: string[], bundled: string): string[] {
+  const normalized = path.resolve(bundled)
+  const sourceSibling =
+    path.basename(path.dirname(normalized)) === "dist"
+      ? path.resolve(path.dirname(path.dirname(normalized)), "plugins")
+      : undefined
+  const isBundled = (dir: string): boolean => {
+    const resolved = path.resolve(dir)
+    return resolved === normalized || (sourceSibling !== undefined && resolved === sourceSibling)
+  }
+  return configured.some(isBundled) ? configured : [bundled, ...configured]
+}
+
+/** Registry from a loaded config, with optional enable/disable overrides (e.g. `--plugin`). */
+export function registryFromConfig(
+  loaded: LoadedConfig,
+  overrides: { enable?: string[]; disable?: string[] } = {},
+): Registry {
+  const dirs = resolvePluginDirs(pluginDirs(loaded), builtinPluginsDir())
+  return buildRegistry({
+    dirs,
+    enable: overrides.enable ?? loaded.config.plugins.enable,
+    disable: overrides.disable ?? loaded.config.plugins.disable,
+    override: loaded.config.plugins.override,
+  })
 }
 
 export function buildRegistry(options: RegistryOptions): Registry {

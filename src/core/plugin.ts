@@ -38,6 +38,13 @@ export type ParserId =
   | "nuclei-jsonl"
   | "sarif"
   | "vitest-json"
+  | "bandit-json"
+  | "njsscan-json"
+  | "trufflehog-jsonl"
+  | "grype-json"
+  | "checkov-json"
+  | "hadolint-json"
+  | "zap-json"
 
 export interface CommandSpec {
   /** `{target}`, `{workDir}`, `{evidenceDir}` are substituted before spawn. */

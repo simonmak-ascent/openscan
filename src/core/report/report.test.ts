@@ -112,7 +112,7 @@ describe("buildSarif", () => {
     const sarif = buildSarif(buildReport(result, tools)) as {
       version: string
       runs: {
-        tool: { driver: { name: string; informationUri: string; rules: { id: string; helpUri?: string }[] } }
+        tool: { driver: { name: string; version: string; informationUri: string; rules: { id: string; helpUri?: string }[] } }
         properties: { tools: { id: string }[] }
         results: {
           ruleId: string
@@ -124,6 +124,7 @@ describe("buildSarif", () => {
     }
     expect(sarif.version).toBe("2.1.0")
     expect(sarif.runs[0]?.tool.driver.name).toBe("OpenScan")
+    expect(sarif.runs[0]?.tool.driver.version).toBe("1.0.0")
     expect(sarif.runs[0]?.tool.driver.informationUri).toBe(OPENSCAN_REPO)
     expect(sarif.runs[0]?.tool.driver.rules.map((rule) => rule.id)).toEqual(["lab.A01", "semgrep.r2"])
     expect(sarif.runs[0]?.tool.driver.rules.find((rule) => rule.id === "semgrep.r2")?.helpUri).toBe(

@@ -1,18 +1,44 @@
 {
   "name": "openscan",
-  "version": "0.1.0",
-  "private": true,
+  "version": "1.0.0",
+  "private": false,
   "type": "module",
   "packageManager": "pnpm@10.30.3",
-  "description": "A local, plugin-driven security scanner: one framework over open-source tools, one finding schema, traceable runs.",
+  "description": "OpenScan: a local, plugin-driven security scanner with an all-inclusive catalogue of open-source tool adapters, one finding schema mapped to OWASP Top 10:2025, traceable runs and JSON/SARIF/PDF reports.",
+  "license": "MIT",
+  "author": "Simon Mak <simonmak-ascent@users.noreply.github.com>",
+  "homepage": "https://github.com/simonmak-ascent/openscan",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/simonmak-ascent/openscan.git"
+  },
+  "bin": {
+    "openscan": "dist/src/cli.js"
+  },
+  "files": [
+    "dist",
+    "templates",
+    "docs",
+    "openscan.config.json",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "THIRD-PARTY-NOTICES.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md"
+  ],
   "engines": {
     "node": ">=24"
   },
   "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepack": "pnpm run build",
     "openscan": "node src/cli.ts",
     "serve": "node src/cli.ts serve",
     "test": "vitest run",
     "test:lab": "pnpm --filter owasp-lab test",
+    "test:e2e": "node src/e2e/release.e2e.ts",
+    "check:pack": "node src/release/pack-check.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -10,9 +10,9 @@ import fs from "node:fs"
 import http from "node:http"
 import path from "node:path"
 
-import { loadConfig, pluginDirs } from "../core/config.ts"
+import { loadConfig } from "../core/config.ts"
 import { RUNS_DIR } from "../core/evidence.ts"
-import { buildRegistry } from "../core/registry.ts"
+import { registryFromConfig } from "../core/registry.ts"
 import { sortFindings } from "../core/relevance.ts"
 import type { ScanReport } from "../core/report/json.ts"
 import { summariseFindings } from "../core/findings.ts"
@@ -163,12 +163,7 @@ function reportOfRun(
 
 function plugins(root: string): unknown[] {
   const loaded = loadConfig(root)
-  const registry = buildRegistry({
-    dirs: pluginDirs(loaded),
-    enable: loaded.config.plugins.enable,
-    disable: loaded.config.plugins.disable,
-    override: loaded.config.plugins.override,
-  })
+  const registry = registryFromConfig(loaded)
   return registry.plugins.map((plugin) => ({
     id: plugin.manifest.id,
     name: plugin.manifest.name,
