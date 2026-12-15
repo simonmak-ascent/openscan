@@ -22,6 +22,23 @@ availability, version and install hint; it never installs or probes an absent bi
 **Code plugin** (`"kind": "code"`) is TypeScript whose entry module default-exports `{ run(ctx) }`.
 The manifest lives only in `plugin.json`.
 
+```mermaid
+flowchart LR
+  DIR["plugins/my-plugin/plugin.json"] --> VAL{"Zod validate<br/>schemaVersion 1"}
+  VAL -- "kind: command" --> CA["Command adapter<br/>argv · parser id · exitCodes · cwd"]
+  VAL -- "kind: code" --> CP["Code plugin<br/>index.ts default-exports run(ctx)"]
+  CA --> R1["runner.ts<br/>substitute target/workDir/evidenceDir<br/>spawn argv (no shell)"]
+  CP --> R2["runner.ts<br/>in-process run(ctx)<br/>timeout and signal"]
+  R1 --> TOOL["external CLI tool"]
+  TOOL --> RAW0["stdout JSON / JSONL / SARIF"]
+  R2 --> RAW1["RawFinding[] from code"]
+  RAW0 --> PARSER["parseOutput(parserId, stdout)"]
+  PARSER --> RAWF["RawFinding[]"]
+  RAW1 --> RAWF
+  RAWF --> NORM["core normaliseFinding<br/>severity · CWE→OWASP · fingerprint"]
+  NORM --> MERGE["dedupe · relevance · report"]
+```
+
 `ctx` carries `runId`, `target`, `workDir`, `evidenceDir`, `log`, `trace`, `signal` and
 `exec(command, args, options)` (argv array, no shell, allowlisted environment, timeout and caps).
 
@@ -47,6 +64,18 @@ Core normalises every finding, maps CWE → OWASP Top 10:2025, dedupes equal fin
 plugin run (highest severity wins; `cwe` and `evidence` are unioned; `corroboration` sums), and
 sorts by relevance.
 
+```mermaid
+flowchart LR
+  RF["RawFinding<br/>rule + severity + message required"] --> OW["OWASP id<br/>explicit owasp override first<br/>else first matching CWE"]
+  RF --> FP["fingerprint<br/>plugin fingerprint or<br/>sha256(plugin, rule, file, line, url)"]
+  RF --> OPT["optional fields carried<br/>title · location · cwe · evidence<br/>remediation · confidence · fixable"]
+  OW --> F["Finding<br/>id · plugin · rule · title · severity<br/>location · owasp · cwe · evidence<br/>corroboration · newSinceBaseline"]
+  FP --> F
+  OPT --> F
+  F --> DD["same plugin + same fingerprint:<br/>max severity · union cwe/evidence<br/>sum corroboration"]
+  DD --> OUT["report JSON / SARIF / PDF + UI"]
+```
+
 ## Authoring checklist
 
 1. `node src/cli.ts plugins init my-plugin` copies `templates/plugin/` to `plugins/my-plugin/`.
@@ -58,6 +87,19 @@ sorts by relevance.
 4. Keep a fixture test beside the plugin; `pnpm exec vitest run plugins/my-plugin`.
 5. `node src/cli.ts plugins validate plugins/my-plugin`.
 6. Add the id to `plugins.enable`, then `node src/cli.ts scan --target <dir> --plugin my-plugin`.
+
+```mermaid
+flowchart LR
+  INIT["plugins init my-plugin"] --> EDIT["edit plugin.json + index.ts"]
+  EDIT --> VALIDATE["plugins validate plugins/my-plugin"]
+  VALIDATE -- "invalid" --> EDIT
+  VALIDATE -- "valid" --> TEST["fixture test + integration test"]
+  TEST -- "fail" --> EDIT
+  TEST -- "pass" --> ENABLE["enable in openscan.config.json"]
+  ENABLE --> SCAN["scan --target ... --plugin my-plugin"]
+  SCAN --> TRACE["trace runId + report"]
+  TRACE --> REVIEW["improve parser/rules"]
+```
 
 ## Worked example
 
