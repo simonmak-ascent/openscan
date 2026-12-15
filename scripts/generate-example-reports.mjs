@@ -210,6 +210,11 @@ function validateSarif(path) {
   const parsed = JSON.parse(text)
   if (parsed.version !== "2.1.0") findings.push("sarif version is not 2.1.0")
   if (!Array.isArray(parsed.runs) || parsed.runs.length === 0) findings.push("sarif runs[] is missing")
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
+  const driverVersion = parsed.runs?.[0]?.tool?.driver?.version
+  if (driverVersion !== pkg.version) {
+    findings.push(`sarif OpenScan driver version ${String(driverVersion)} does not match package.json ${pkg.version}`)
+  }
   for (const run of parsed.runs ?? []) {
     for (const result of run.results ?? []) {
       for (const loc of result.locations ?? []) {

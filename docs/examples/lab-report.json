@@ -1,5 +1,5 @@
 {
-  "runId": "20261215T164738Z-631614",
+  "runId": "20261215T170149Z-42d545",
   "target": {
     "id": "owasp-lab",
     "kind": "path",
@@ -12,7 +12,7 @@
       "exitCode": null,
       "timedOut": false,
       "truncated": false,
-      "durationMs": 851,
+      "durationMs": 804,
       "findings": 12
     }
   ],

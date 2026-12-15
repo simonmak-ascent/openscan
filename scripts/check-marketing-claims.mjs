@@ -34,7 +34,7 @@ const CERTIFICATION_PATTERNS = [
 
 const METRIC_PATTERNS = [
   /\b\d[\d,.]*\+?\s*(?:k|m|million|thousand)?\s*(?:github\s+)?(?:stars|forks|downloads|users|installs|customers|subscribers|watchers)\b/i,
-  /\b(?:trusted by|used by|adopted by|loved by|chosen by)\s+(?:\d|thousands|hundreds|millions|leading)\b/i,
+  /\b(?:trusted by|used by|adopted by|loved by|chosen by)\s+(?:\d[\d,]*\+?|thousands|hundreds|millions|leading)\b/i,
   /\b\d(?:\.\d)?\s*\/\s*5\s*(?:stars|rating)\b/i,
   /\b\d+\+?\s*(?:five-star\s+)?reviews?\b/i,
   /\b\d+\+?\s*testimonials?\b/i,
@@ -93,27 +93,59 @@ export function robotsFinding(path, exists) {
 
 function channelMethod(selfTest) {
   if (selfTest) {
-    const findings = [
-      ...detectClaims("OpenScan is certified against OWASP Top 10:2025.", "sample.md"),
-      ...detectClaims("OpenScan is not certified against any standard and is not compliant.", "sample.md"),
-      ...detectClaims("OpenScan has 10,000 stars and 5,000 users.", "sample.md"),
-      ...detectClaims("analysis-tools-dev requires at least 20 stars and a star floor of 20.", "sample.md"),
-      ...detectClaims("OpenScan is certified and has no telemetry.", "sample.md"),
-      ...detectClaims("OpenScan has at least 10,000 stars.", "sample.md"),
-      ...detectClaims("OpenScan is OWASP Top 10:2025 compliant.", "sample.md"),
-      ...detectClaims("OpenScan is a certified security scanner.", "sample.md"),
-      ...detectClaims("OpenScan is OWASP-compliant.", "sample.md"),
-      ...detectClaims("OpenScan requires Node 24 and has 10,000 stars.", "sample.md"),
+    const certFixtures = [
+      "OpenScan is certified.",
+      "OpenScan is OWASP-compliant.",
+      "A certified-OWASP product.",
+      "Certification is guaranteed.",
     ]
-    if (findings.length !== 8) throw new Error(`self-test expected 8 findings, got ${findings.length}`)
-    if (findings.filter((f) => f.includes("certification")).length !== 5) {
-      throw new Error("self-test certification detector did not fire on all positive samples")
+    CERTIFICATION_PATTERNS.forEach((pattern, index) => {
+      const sample = certFixtures[index] ?? ""
+      if (!pattern.test(sample)) throw new Error(`self-test certification pattern ${index} has no matching fixture`)
+      if (!detectClaims(sample, "sample.md").some((f) => f.includes("certification"))) {
+        throw new Error(`self-test certification detector did not fire for pattern ${index}`)
+      }
+    })
+    for (const sample of [
+      "OpenScan is certified against OWASP Top 10:2025.",
+      "OpenScan is certified and has no telemetry.",
+      "OpenScan is OWASP Top 10:2025 compliant.",
+      "OpenScan is a certified security scanner.",
+    ]) {
+      if (!detectClaims(sample, "sample.md").some((f) => f.includes("certification"))) {
+        throw new Error(`self-test regression sample not flagged: ${sample}`)
+      }
     }
-    if (findings.filter((f) => f.includes("metric")).length !== 3) {
-      throw new Error("self-test metric detector did not fire on all positive samples")
+    const metricFixtures = [
+      "OpenScan has 10,000 stars.",
+      "Trusted by 500 teams.",
+      "OpenScan is 4.5/5 stars.",
+      "OpenScan has 200 reviews.",
+      "200 testimonials from happy teams.",
+      "100% detection rate.",
+    ]
+    METRIC_PATTERNS.forEach((pattern, index) => {
+      const sample = metricFixtures[index] ?? ""
+      if (!pattern.test(sample)) throw new Error(`self-test metric pattern ${index} has no matching fixture`)
+      if (!detectClaims(sample, "sample.md").some((f) => f.includes("metric"))) {
+        throw new Error(`self-test metric detector did not fire for pattern ${index}`)
+      }
+    })
+    for (const sample of [
+      "OpenScan has at least 10,000 stars.",
+      "OpenScan requires Node 24 and has 10,000 stars.",
+    ]) {
+      if (!detectClaims(sample, "sample.md").some((f) => f.includes("metric"))) {
+        throw new Error(`self-test metric regression sample not flagged: ${sample}`)
+      }
     }
-    if (detectClaims("OpenScan is not certified and is not compliant.", "sample.md").length !== 0) {
-      throw new Error("self-test negative certification sample was rejected")
+    for (const sample of [
+      "OpenScan is not certified against any standard and is not compliant.",
+      "analysis-tools-dev requires at least 20 stars and a star floor of 20.",
+    ]) {
+      if (detectClaims(sample, "sample.md").length !== 0) {
+        throw new Error(`self-test negative sample was rejected: ${sample}`)
+      }
     }
     const robots = robotsFinding("docs/robots.txt", true)
     if (robots.length !== 1) throw new Error("self-test robots detector did not fire")
@@ -156,7 +188,7 @@ if (isMain) {
   try {
     if (selfTest) {
       channelMethod(true)
-      console.log("marketing claims self-test: ok (10 detector assertions, 2 negative controls)")
+      console.log("marketing claims self-test: ok (10 pattern fixtures, 6 regression samples, 2 negative controls)")
       process.exit(0)
     }
     const result = channelMethod(false)

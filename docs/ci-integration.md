@@ -22,6 +22,15 @@ relevance|severity` controls the report order; `relevance` is the default (sever
 corroboration, fixable, with `newSinceBaseline` as the last tie-breaker).
 `compare <runA> <runB>` reports new, fixed and unchanged findings by fingerprint.
 
+## Baseline and new findings
+
+Finding fingerprints are stable across runs. When a previous completed run exists for the same
+target, a finding carries `newSinceBaseline` (`true` when its fingerprint did not appear in that
+run). `relevance` sorting uses `newSinceBaseline` as the last tie-breaker, not the first key. To
+compare two runs explicitly, use `node src/cli.ts compare <runA> <runB> [--json]`, which reports
+new, fixed and unchanged findings by fingerprint. For a new-findings-only gate, read the JSON
+report's `newSinceBaseline` field in your CI script; there is no hosted service or hidden state.
+
 ## Commands
 
 ```bash

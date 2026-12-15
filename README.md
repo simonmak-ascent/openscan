@@ -332,8 +332,8 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 - A plugin is trusted local code: it runs with your privileges and OpenScan is not a sandbox.
 - Output parsers are fixture-tested; a tool whose output format changes will surface as one
   `plugin-parse-error` finding rather than silently dropping findings.
-- The CWE → OWASP Top 10:2025 table is maintained by this project; MITRE does not yet publish a
-  2025 view.
+- The CWE → OWASP Top 10:2025 table is maintained by this project and is not an official OWASP
+  mapping.
 - Trivy, OSV-Scanner and Grype may need their databases; offline operation is not solved in v1.
 - A finding with no CWE and no explicit override is counted as **unmapped**, never guessed.
 - Evidence can contain secrets: `.openscan/` is gitignored and written private (0700/0600).

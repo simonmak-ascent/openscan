@@ -34,8 +34,8 @@ compliant**.
   project-maintained CWE → OWASP Top 10:2025 crosswalk in `src/core/owasp.ts`.
 - A finding with no override and no mapped CWE stays **unmapped** and is counted as unmapped in the
   report summary — OpenScan never guesses.
-- The crosswalk is maintained by this project; it is not an official OWASP 2025 CWE mapping, and
-  MITRE does not publish a 2025 OWASP view.
+- The crosswalk is maintained by this project; it is not an official OWASP 2025 CWE mapping and
+  does not use MITRE's CWE view for the OWASP Top 10:2025.
 - Some adapters do not extract CWE ids from their tools' output, so their findings stay unmapped;
   see the [tool catalogue](tools.html) for each adapter's behaviour.
 
