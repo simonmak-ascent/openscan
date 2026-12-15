@@ -7,8 +7,8 @@
  *
  * Replace the example with a real check. `ctx` gives the target, a fresh work directory, an
  * evidence directory (mode 0700; write files 0600), a logger, `trace` (a checkpoint on the run
- * timeline, shown as `plugin:<event>`), an abort signal, and `exec()` (argv array, no shell,
- * allowlisted environment, timeout).
+ * timeline, shown as `plugin:<event>`), `args` (validated extra arguments from `plugins.args`),
+ * an abort signal, and `exec()` (argv array, no shell, allowlisted environment, timeout).
  */
 
 type Severity = "critical" | "high" | "medium" | "low" | "info"
@@ -29,6 +29,7 @@ interface RunContext {
   evidenceDir: string
   log(message: string): void
   trace(event: string, data?: Record<string, unknown>): void
+  args: readonly string[]
   signal: AbortSignal
   exec(
     command: string,

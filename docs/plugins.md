@@ -47,8 +47,22 @@ flowchart LR
   NORM --> MERGE["dedupe · relevance · report"]
 ```
 
-`ctx` carries `runId`, `target`, `workDir`, `evidenceDir`, `log`, `trace`, `signal` and
+`ctx` carries `runId`, `target`, `workDir`, `evidenceDir`, `log`, `trace`, `args`, `signal` and
 `exec(command, args, options)` (argv array, no shell, allowlisted environment, timeout and caps).
+
+## Extra arguments (`plugins.args`)
+
+`openscan.config.json` can add validated extra arguments per plugin:
+
+```json
+{ "plugins": { "args": { "nuclei": ["-tags", "cve,exposure"], "zap-baseline": ["-z", "-config api.disablekey=true"] } } }
+```
+
+Each entry is an array of 1-500 character strings, at most 32 per plugin, with no NUL, CR or LF.
+They are appended **after** the manifest's substituted argv (and after any `--`), are never
+placeholder-substituted, and are passed to command adapters as argv and to code plugins as
+`ctx.args`. Unknown plugin ids are rejected at scan start. Args are recorded in the run metadata
+and the `exec` trace event, so **a credential must never be an arg** (use a context file instead).
 
 ## Raw findings
 

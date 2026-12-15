@@ -1,0 +1,97 @@
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import { afterEach, describe, expect, it } from "vitest"
+
+import type { RunContext } from "../../src/core/plugin.ts"
+import { runZapScan } from "./zap-scan.ts"
+
+const scratch: string[] = []
+function tempDir(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "openscan-zap-lib-"))
+  scratch.push(dir)
+  return dir
+}
+afterEach(() => {
+  for (const dir of scratch.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
+})
+
+const REPORT = JSON.stringify({
+  site: [
+    {
+      alerts: [
+        {
+          pluginid: "10038",
+          alert: "CSP header not set",
+          riskcode: "2",
+          cweid: "693",
+          instances: [{ uri: "http://127.0.0.1:8099/" }],
+        },
+      ],
+    },
+  ],
+})
+
+function fakeContext(
+  evidenceDir: string,
+  exec: (command: string, args: string[]) => void,
+  args: string[] = [],
+): RunContext {
+  return {
+    runId: "test-run",
+    target: { id: "site", kind: "url", url: "http://127.0.0.1:8099/" },
+    workDir: tempDir(),
+    evidenceDir,
+    log: () => {},
+    trace: () => {},
+    args,
+    signal: new AbortController().signal,
+    exec: async (command, argv) => {
+      exec(command, argv)
+      return { code: 0, signal: null, stdout: "", stderr: "", timedOut: false, truncated: false }
+    },
+  }
+}
+
+describe("runZapScan", () => {
+  it("runs the named script with -J, -t<target> then the plugin args, and labels the evidence", async () => {
+    const evidenceDir = tempDir()
+    let seen: { command: string; args: string[] } | undefined
+    const ctx = fakeContext(
+      evidenceDir,
+      (command, args) => {
+        seen = { command, args }
+        fs.writeFileSync(path.join(evidenceDir, "zap.json"), REPORT)
+      },
+      ["-z", "-config api.disablekey=true"],
+    )
+    const findings = await runZapScan(ctx, {
+      script: "zap-baseline.py",
+      timeoutMs: 1_000,
+      evidence: "zap-baseline/zap.json",
+    })
+    expect(seen?.command).toBe("zap-baseline.py")
+    expect(seen?.args.slice(0, 2)).toEqual(["-J", path.join(evidenceDir, "zap.json")])
+    expect(seen?.args[2]).toBe("-t=http://127.0.0.1:8099/".replace("=", ""))
+    expect(seen?.args.slice(3)).toEqual(["-z", "-config api.disablekey=true"])
+    expect(findings[0]?.rule).toBe("10038")
+    expect(findings[0]?.evidence).toBe("zap-baseline/zap.json")
+    expect(fs.statSync(path.join(evidenceDir, "zap.json")).mode & 0o777).toBe(0o600)
+  })
+
+  it("throws the ZAP wrote no report error with the stderr tail", async () => {
+    const ctx = fakeContext(tempDir(), () => {})
+    await expect(
+      runZapScan(ctx, { script: "zap-full-scan.py", timeoutMs: 1_000, evidence: "zap-full/zap.json" }),
+    ).rejects.toThrow(/ZAP wrote no report/)
+  })
+
+  it("needs a URL target", async () => {
+    const dir = tempDir()
+    const ctx = fakeContext(dir, () => {})
+    ctx.target = { id: "p", kind: "path", path: dir }
+    await expect(
+      runZapScan(ctx, { script: "zap-baseline.py", timeoutMs: 1_000, evidence: "zap-baseline/zap.json" }),
+    ).rejects.toThrow(/needs a URL target/)
+  })
+})

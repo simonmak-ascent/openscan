@@ -39,6 +39,16 @@ export const ParserIdSchema = z.enum([
 
 const PluginIdSchema = z.string().regex(/^[a-z][a-z0-9-]*$/, "must match /^[a-z][a-z0-9-]*$/")
 
+export const MAX_PLUGIN_ARGS = 32
+export const MAX_PLUGIN_ARG_LENGTH = 500
+
+/** One extra argv entry for a plugin: bounded, non-empty, and never a line break. */
+export const PluginArgSchema = z
+  .string()
+  .min(1)
+  .max(MAX_PLUGIN_ARG_LENGTH)
+  .refine((value) => !/[\0\r\n]/.test(value), "must not contain NUL, CR or LF")
+
 export const CommandSpecSchema = z
   .object({
     argv: z.array(z.string().min(1)).min(1),
@@ -99,13 +109,17 @@ export const OpenscanConfigSchema = z
         enable: z.array(PluginIdSchema).default([]),
         disable: z.array(PluginIdSchema).default([]),
         override: z.record(PluginIdSchema, z.string()).default({}),
+        args: z
+          .record(PluginIdSchema, z.array(PluginArgSchema).max(MAX_PLUGIN_ARGS))
+          .default({}),
       })
       .strict()
-      .default({ enable: [], disable: [], override: {} }),
+      .default({ enable: [], disable: [], override: {}, args: {} }),
     scan: z
       .object({
         concurrency: z.number().int().min(1).max(16).optional(),
         timeoutMs: z.number().int().positive().optional(),
+        codeTimeoutMs: z.number().int().min(1000).max(3_600_000).optional(),
         maxStdoutBytes: z.number().int().positive().optional(),
         maxStderrBytes: z.number().int().positive().optional(),
         keepRuns: z.number().int().min(0).optional(),

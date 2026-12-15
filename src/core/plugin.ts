@@ -103,6 +103,8 @@ export interface RunContext {
   log(message: string): void
   /** Append a checkpoint to the run's trace; `event` is namespaced as `plugin:<event>`. */
   trace(event: string, data?: Record<string, unknown>): void
+  /** Validated extra argv from `plugins.args` (command adapters) or extra plugin args (code). */
+  args: readonly string[]
   signal: AbortSignal
   exec(
     command: string,

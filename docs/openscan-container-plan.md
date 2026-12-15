@@ -1,7 +1,7 @@
 ---
 layout: default
 title: OpenScan container deliverable plan
-description: "OpenScan self-contained container plan: image build, pinned tool versions and smoke checks."
+description: Plan and record for the self-contained OpenScan container
 sitemap: false
 ---
 # OpenScan container deliverable — plan
@@ -71,7 +71,7 @@ is `docs/container.md`.
    exists and is owned by `openscan` because zaproxy v2.17.1 rejects file options such as
    -J <report path> with exit 3 when `/zap/wrk` is missing. `/zap/zap-x.sh` (from
    `docker/zap-x.sh`) execs `/zap/zap.sh -dir "${ZAP_DATA_DIR:-${HOME}/.ZAP}" "$@"`. The executed
-   reality is that `zap-baseline` is a code plugin (`plugins/zap-baseline/index.ts:18`,
+   reality is that `zap-baseline` is a code plugin (`plugins/zap-baseline/index.ts:1-17`,
    `plugins/zap-baseline/plugin.json:7`) that runs `zap-baseline.py -J <evidence path> -t{target}`
    and parses the written report file, because writing /dev/stdout fails when stdout is a pipe. In
    a container upstream v2.17.1's default path uses the Automation Framework

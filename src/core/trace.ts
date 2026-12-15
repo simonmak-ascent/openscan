@@ -20,6 +20,7 @@ export type TraceEventName =
   | "report"
   | "run-end"
   | "plugin-checkpoint"
+  | "scope-unconfirmed"
 
 export interface TraceEvent {
   seq: number

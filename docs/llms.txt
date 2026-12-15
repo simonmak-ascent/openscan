@@ -1,6 +1,6 @@
 # OpenScan
 
-> OpenScan is a local, plugin-driven security scanner over 14 open-source SAST, secrets, dependency, IaC and DAST tools — 13 command adapters plus the `zap-baseline` and `lab` code plugins — mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.
+> OpenScan is a local, plugin-driven security scanner over 15 open-source SAST, secrets, dependency, IaC and DAST tools — 13 command adapters plus the `zap-baseline`, `zap-full` and `lab` code plugins — mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.
 
 OpenScan is published as `@simonmak-ascent/openscan` on npm and as `ghcr.io/simonmak-ascent/openscan` for the container image. The unscoped npm name `openscan` belongs to another publisher. It maps findings to OWASP Top 10:2025 and is not certified against any standard.
 
@@ -8,7 +8,7 @@ OpenScan is published as `@simonmak-ascent/openscan` on npm and as `ghcr.io/simo
 
 - [Home](https://simonmak-ascent.github.io/openscan/): overview, quick start, tool catalogue and OWASP mapping
 - [Architecture](https://simonmak-ascent.github.io/openscan/architecture.html): pipeline, trace checkpoints, trust model and reports
-- [Tool catalogue](https://simonmak-ascent.github.io/openscan/tools.html): 13 command adapters plus the `zap-baseline` and `lab` code plugins
+- [Tool catalogue](https://simonmak-ascent.github.io/openscan/tools.html): 13 command adapters plus the `zap-baseline`, `zap-full` and `lab` code plugins
 - [Writing a plugin](https://simonmak-ascent.github.io/openscan/plugins.html): command adapters, code plugins and the finding schema
 - [Container](https://simonmak-ascent.github.io/openscan/container.html): self-contained image and pinned tools
 - [OWASP ASVS coverage](https://simonmak-ascent.github.io/openscan/owasp-asvs.html): ASVS 5.0 L1/L2 tagging and presets

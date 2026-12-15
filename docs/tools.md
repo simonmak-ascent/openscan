@@ -1,9 +1,9 @@
 ---
 layout: default
-title: "OpenScan tool catalogue — 14 open-source security tools"
-description: "OpenScan tool catalogue: 14 open-source tools plus the lab demo plugin, with binary, parser, exit codes and default-enabled status."
+title: "OpenScan tool catalogue — 15 open-source security tools"
+description: "OpenScan tool catalogue: 15 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
 ---
-# OpenScan tool catalogue: 14 open-source security tools
+# OpenScan tool catalogue: 15 open-source security tools
 
 Everything OpenScan can run, in one table. Run `node src/cli.ts doctor [--json]` to check which
 tools are installed on this machine, their versions and the install hint for any missing one.
@@ -28,6 +28,7 @@ Related pages: [OWASP Top 10:2025 mapping](owasp-top10-2025.html) ·
 | grype | dependencies, container | `grype` | `brew install grype` | `grype-json` | no |
 | checkov | iac | `checkov` | `pipx install checkov` | `checkov-json` | no |
 | hadolint | iac | `hadolint` | `brew install hadolint` | `hadolint-json` | no |
+| zap-full | dast (active) | `zap-full-scan.py` | ZAP full scan script (container ships ZAP locally) | `zap-json` | no (needs `--allow-active`) |
 | zap-baseline | dast | `zap-baseline.py` | Host: ZAP's `zap-baseline.py` (needs Docker and `pip install zaproxy`); the container image installs ZAP locally with no Docker daemon (docs/container.md) | `zap-json` | no (needs `--allow-active`) |
 | lab | lab (demo code plugin) | `node`, `pnpm` | `pnpm install` in `targets/owasp-lab` | vitest JSON via the code plugin | via `--plugin lab` |
 
@@ -127,7 +128,7 @@ flowchart LR
 flowchart LR
   U["URL target"] --> G{"--allow-active?"}
   G -- "no" --> S["implicit: skipped and traced<br/>explicit --plugin request: CLI error exit 1"]
-  G -- "yes" --> CMD["nuclei -u=target -jsonl -silent<br/>exclusive: runs alone · findings exit: 0"]
+  G -- "yes" --> CMD["nuclei -u=target -jsonl -silent -rl 10 -c 10 -ni<br/>bounded rate · no OOB callbacks · 15 min cap<br/>extra flags via plugins.args<br/>exclusive: runs alone · findings exit: 0"]
   CMD --> OUT["JSONL matches"]
   OUT --> P["nuclei-jsonl parser<br/>severity level mapped directly"]
   P --> F["RawFinding<br/>matched rule and URL"]
@@ -241,9 +242,23 @@ flowchart LR
   F --> E["evidence: lab/vitest.json"]
   F --> N["shared schema + dedupe"]
 ```
-The self-contained container image (`docs/container.md`) bundles all 14 tool adapters (13 command adapters plus `zap-baseline`) with
+The self-contained container image (`docs/container.md`) bundles all 15 tool adapters (13 command adapters plus the `zap-baseline` and `zap-full` code plugins) with
 pinned versions in `container/versions.json`; `--preset owasp-l1` and `--preset owasp-l2` select
 the OWASP ASVS-oriented tool sets (see `docs/owasp-asvs.md`).
+
+### zap-full — DAST (active)
+
+```mermaid
+flowchart LR
+  T["URL target"] --> G{"--allow-active?"}
+  G -- "no" --> X["refused (DAST guard)"]
+  G -- "yes" --> CMD["zap-full-scan.py -J &lt;evidence&gt;/zap.json -t&lt;target&gt;<br/>exclusive: runs alone · code-plugin budget is the cap"]
+  CMD --> P["zap-json parser<br/>riskcode 3..0 → severity"]
+  P --> F["RawFinding (evidence zap-full/zap.json)"]
+```
+
+It performs real attacks (active scan), so it is opt-in and needs `--allow-active`; set
+`scan.codeTimeoutMs` above the exec timeout. Extra ZAP options travel through `plugins.args`.
 
 ## Why some tools are not default-enabled
 
@@ -267,7 +282,7 @@ the OWASP ASVS-oriented tool sets (see `docs/owasp-asvs.md`).
   them for offline operation.
 - **semgrep** `--config auto` fetches registry rules (under the Semgrep Rules License; point it at
   local rules if that matters).
-- **nuclei** and **zap-baseline** need network access to reach a live URL target.
+- **nuclei**, **zap-baseline** and **zap-full** need network access to reach a live URL target.
 - **pnpm audit** queries the npm registry; the release e2e test uses `--plugin lab` only so it
   stays offline.
 - Everything else (`bandit`, `gosec`, `njsscan`, `trufflehog --no-verification`, `checkov`,

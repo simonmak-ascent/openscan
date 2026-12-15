@@ -131,6 +131,14 @@ describe("the docs pages", () => {
     expect(output).toContain("docs-site smoke: ok")
   })
 
+  it("names the current adapter count wherever a current page states one", () => {
+    for (const [stem, source] of pages) {
+      // Historical plan records keep the counts they were written with.
+      if (/^(plan-|openscan-)/.test(stem)) continue
+      expect(source.includes("14 open-source"), `${stem}: stale 14-tool claim`).toBe(false)
+    }
+  })
+
   it("ties the browser render expectation to the fence counts", () => {
     const counts: Record<string, number> = {}
     for (const [stem, source] of pages) {
@@ -146,6 +154,7 @@ describe("the docs pages", () => {
       "openscan-release-plan": 0,
       "openscan-v2-addendum": 0,
       "owasp-asvs": 0,
+      "openscan-dast-plan": 0,
       "owasp-top10-2025": 0,
       "plan-docs-pages": 0,
       "plan-github-pages": 0,
@@ -153,9 +162,9 @@ describe("the docs pages", () => {
       release: 0,
       "sarif-report": 0,
       "threat-model": 0,
-      tools: 17,
+      tools: 18,
     })
-    expect(Object.values(counts).reduce((sum, n) => sum + n, 0)).toBe(28)
+    expect(Object.values(counts).reduce((sum, n) => sum + n, 0)).toBe(29)
     const guideCounts: Record<string, number> = {}
     for (const [stem, source] of guides) {
       guideCounts[stem] = (source.match(/^```mermaid$/gm) ?? []).length
@@ -445,7 +454,7 @@ describe("new marketing landing pages", () => {
     expect(ci).toContain("--allow-active")
     expect(ci).toMatch(/not\s+certified/)
 
-    expect((pages.get("tools") ?? "").split("\n").find((line) => line.startsWith("# ")) ?? "").toContain("14")
+    expect((pages.get("tools") ?? "").split("\n").find((line) => line.startsWith("# ")) ?? "").toContain("15")
     expect(pages.get("tools") ?? "").toContain("owasp-top10-2025.html")
     expect(pages.get("plugins") ?? "").toContain("adapter_request.yml")
     expect(pages.get("plugins") ?? "").toContain("ci-integration.html")

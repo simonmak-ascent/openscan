@@ -67,7 +67,7 @@ export function resolveSettings(config: OpenscanConfig): ScanSettings {
   return {
     concurrency: config.scan.concurrency ?? DEFAULTS.concurrency,
     commandTimeoutMs: config.scan.timeoutMs ?? DEFAULTS.commandTimeoutMs,
-    codeTimeoutMs: DEFAULTS.codeTimeoutMs,
+    codeTimeoutMs: config.scan.codeTimeoutMs ?? DEFAULTS.codeTimeoutMs,
     maxStdoutBytes: config.scan.maxStdoutBytes ?? DEFAULTS.maxStdoutBytes,
     maxStderrBytes: config.scan.maxStderrBytes ?? DEFAULTS.maxStderrBytes,
     keepRuns: config.scan.keepRuns ?? DEFAULTS.keepRuns,
