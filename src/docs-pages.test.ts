@@ -104,7 +104,7 @@ describe("the docs pages", () => {
   it("front matter is followed by the intact # heading", () => {
     for (const stem of EXPECTED_DOC_PAGES) {
       const source = pages.get(stem) ?? ""
-      expect(/^---\nlayout: default\ntitle: .+\ndescription: .+\n---\n# /.test(source)).toBe(true)
+      expect(/^---\nlayout: default\ntitle: .+\ndescription: .+\n(?:sitemap: false\n)?---\n# /.test(source)).toBe(true)
     }
     for (const [stem, source] of guides) {
       expect(/^---\n[\s\S]*?layout: guide[\s\S]*?\n---\n\n?## /.test(source), stem).toBe(true)
@@ -139,15 +139,19 @@ describe("the docs pages", () => {
     expect(counts).toEqual({
       architecture: 7,
       container: 0,
+      "ci-integration": 0,
+      marketing: 0,
       "openscan-container-plan": 0,
       "openscan-design": 1,
       "openscan-release-plan": 0,
       "openscan-v2-addendum": 0,
       "owasp-asvs": 0,
+      "owasp-top10-2025": 0,
       "plan-docs-pages": 0,
       "plan-github-pages": 0,
       plugins: 3,
       release: 0,
+      "sarif-report": 0,
       "threat-model": 0,
       tools: 17,
     })
@@ -381,5 +385,69 @@ describe("rejects the known-bad fixtures", () => {
 
   it("(aa) rejects an unwrapped Liquid delimiter in a guide", () => {
     expect(has(withGuides("Ascent_Partners_API_Security_Guide", (s) => `${s}\n{{ page.title }}\n`), "D10-guides")).toBe(true)
+  })
+
+  it("(ab) rejects a missing sitemap: false on an internal page", () => {
+    expect(has(withPage("marketing", (s) => s.replace(/^sitemap: false\n/m, "")), "D12-sitemap")).toBe(true)
+    expect(has(withPage("plan-docs-pages", (s) => s.replace(/^sitemap: false\n/m, "")), "D12-sitemap")).toBe(true)
+  })
+
+  it("(ac) rejects a public page marked sitemap: false", () => {
+    expect(
+      has(withPage("tools", (s) => s.replace(/^(description: .+)\n/m, "$1\nsitemap: false\n")), "D12-sitemap"),
+    ).toBe(true)
+  })
+
+  it("(ad) rejects malformed or non-FAQPage page-body JSON-LD", () => {
+    expect(has(withPage("owasp-top10-2025", (s) => s.replace('"@type": "FAQPage"', '"@type": "Thing"')), "D13-jsonld")).toBe(true)
+    expect(
+      has(
+        withPage("owasp-top10-2025", (s) => s.replace(/"mainEntity": \[[\s\S]*?\]\n\}/, '"mainEntity": [broken')),
+        "D13-jsonld",
+      ),
+    ).toBe(true)
+  })
+
+  it("(ae) rejects a real page-body <script> element", () => {
+    expect(has(withPage("tools", (s) => `${s}\n<script>alert(1)</script>\n`), "D13-jsonld")).toBe(true)
+    expect(
+      has(withPage("owasp-top10-2025", (s) => s.replace("</script>", "</script><script>alert(1)</script>")), "D13-jsonld"),
+    ).toBe(true)
+  })
+
+  it("(af) accepts backticked or fenced <script> mentions in a page body", () => {
+    const mention = `${"\n"}See \`<script>alert(1)</script>\` in a backticked example.\n\n\`\`\`html\n<script>alert(1)</script>\n\`\`\`\n`
+    expect(has(withPage("tools", (s) => `${s}${mention}`), "D13-jsonld")).toBe(false)
+  })
+})
+
+describe("new marketing landing pages", () => {
+  it("carry honest wording, required facts and cross-links", () => {
+    const owasp = pages.get("owasp-top10-2025") ?? ""
+    for (const id of ["A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "LLM01"]) {
+      expect(owasp, id).toContain(id)
+    }
+    expect(owasp).toContain("not certified")
+    expect(owasp).toContain("unmapped")
+    expect(owasp).toContain("FAQPage")
+    expect(owasp).toContain("tools.html")
+    expect(owasp).toContain("owasp-asvs.html")
+
+    const sarif = pages.get("sarif-report") ?? ""
+    expect(sarif).toContain("--format sarif")
+    expect(sarif).toContain("SARIF 2.1.0")
+    expect(sarif).toContain("partialFingerprints")
+    expect(sarif).toContain("ci-integration.html")
+
+    const ci = pages.get("ci-integration") ?? ""
+    expect(ci).toContain("--fail-on")
+    expect(ci).toContain("exit 2")
+    expect(ci).toContain("--allow-active")
+    expect(ci).toMatch(/not\s+certified/)
+
+    expect((pages.get("tools") ?? "").split("\n").find((line) => line.startsWith("# ")) ?? "").toContain("14")
+    expect(pages.get("tools") ?? "").toContain("owasp-top10-2025.html")
+    expect(pages.get("plugins") ?? "").toContain("adapter_request.yml")
+    expect(pages.get("plugins") ?? "").toContain("ci-integration.html")
   })
 })

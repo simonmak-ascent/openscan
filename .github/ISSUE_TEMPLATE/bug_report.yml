@@ -36,12 +36,26 @@ body:
       placeholder: "1.0.0"
     validations:
       required: true
+  - type: dropdown
+    id: doctor-pass
+    attributes:
+      label: Did `openscan doctor` pass?
+      description: Run `openscan doctor` (or `node src/cli.ts doctor`) and report what happened. It never installs tools.
+      options:
+        - "Yes"
+        - "No"
+        - "Not run"
   - type: input
     id: environment
     attributes:
       label: Environment
       description: OS, Node version, pnpm version, and the plugin or tool involved.
       placeholder: "Ubuntu 24.04, Node 24, pnpm 10, semgrep 1.x"
+  - type: input
+    id: source
+    attributes:
+      label: How did you find OpenScan? (optional)
+      description: Optional; helps us understand which channels are useful. No telemetry is collected.
   - type: textarea
     id: logs
     attributes:

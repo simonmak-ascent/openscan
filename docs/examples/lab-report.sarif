@@ -1,0 +1,654 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "OpenScan",
+          "version": "1.0.0",
+          "informationUri": "https://github.com/simonmak-ascent/openscan",
+          "rules": [
+            {
+              "id": "lab.A01",
+              "shortDescription": {
+                "text": "A01: alice reads bob's account"
+              },
+              "helpUri": "https://github.com/simonmak-ascent/openscan",
+              "properties": {
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "lab.A02",
+              "shortDescription": {
+                "text": "A02: the debug endpoint leaks the admin password"
+              },
+              "helpUri": "https://github.com/simonmak-ascent/openscan",
+              "properties": {
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "lab.A03",
+              "shortDescription": {
+                "text": "A03: installing a package runs its install script"
+              },
+              "helpUri": "https://github.com/simonmak-ascent/openscan",
+              "properties": {
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "lab.A04",
+              "shortDescription": {
+                "text": "A04: the admin MD5 hash cracks from the wordlist"
+              },
+              "helpUri": "https://github.com/simonmak-ascent/openscan",
+              "properties": {
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "lab.A05-SQLi",
+              "shortDescription": {
+                "text": "A05-SQLi: UNION SELECT reads the secrets table"
+              },
+              "helpUri": "https://github.com/simonmak-ascent/openscan",
+              "properties": {
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "lab.A05-CMD",
+              "shortDescription": {
+                "text": "A05-CMD: the injected command creates a file"
+              },
+              "helpUri": "https://github.com/simonmak-ascent/openscan",
+              "properties": {
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "lab.A06",
+              "shortDescription": {
+                "text": "A06: a negative quantity credits the wallet"
+              },
+              "helpUri": "https://github.com/simonmak-ascent/openscan",
+              "properties": {
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "lab.A07",
+              "shortDescription": {
+                "text": "A07: a token with alg=none is accepted as admin"
+              },
+              "helpUri": "https://github.com/simonmak-ascent/openscan",
+              "properties": {
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "lab.A08",
+              "shortDescription": {
+                "text": "A08: prototype pollution grants admin"
+              },
+              "helpUri": "https://github.com/simonmak-ascent/openscan",
+              "properties": {
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "lab.A09",
+              "shortDescription": {
+                "text": "A09: a transfer leaves no audit entry"
+              },
+              "helpUri": "https://github.com/simonmak-ascent/openscan",
+              "properties": {
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "lab.A10",
+              "shortDescription": {
+                "text": "A10: a throwing auth check fails open"
+              },
+              "helpUri": "https://github.com/simonmak-ascent/openscan",
+              "properties": {
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "lab.LLM01",
+              "shortDescription": {
+                "text": "LLM01: a retrieved document injects a tool call"
+              },
+              "helpUri": "https://github.com/simonmak-ascent/openscan",
+              "properties": {
+                "security-severity": "8.0"
+              }
+            }
+          ]
+        }
+      },
+      "taxonomies": [
+        {
+          "name": "CWE",
+          "version": "4.0",
+          "informationUri": "https://cwe.mitre.org/",
+          "taxa": []
+        },
+        {
+          "name": "OWASP Top 10",
+          "version": "2025",
+          "informationUri": "https://owasp.org/Top10/2025/",
+          "taxa": [
+            {
+              "id": "A01:2025"
+            },
+            {
+              "id": "A02:2025"
+            },
+            {
+              "id": "A03:2025"
+            },
+            {
+              "id": "A04:2025"
+            },
+            {
+              "id": "A05:2025"
+            },
+            {
+              "id": "A06:2025"
+            },
+            {
+              "id": "A07:2025"
+            },
+            {
+              "id": "A08:2025"
+            },
+            {
+              "id": "A09:2025"
+            },
+            {
+              "id": "A10:2025"
+            },
+            {
+              "id": "LLM01:2025"
+            }
+          ]
+        },
+        {
+          "name": "OWASP ASVS",
+          "version": "5.0.0",
+          "informationUri": "https://owasp.org/www-project-application-security-verification-standard/",
+          "taxa": []
+        }
+      ],
+      "properties": {
+        "tools": [
+          {
+            "id": "lab",
+            "name": "OWASP Lab exploit suite",
+            "version": "v24.22.2",
+            "versionSource": "binary",
+            "homepage": "https://github.com/simonmak-ascent/openscan",
+            "repository": "https://github.com/simonmak-ascent/openscan",
+            "capabilities": [
+              "lab"
+            ],
+            "installUrl": "https://github.com/simonmak-ascent/openscan",
+            "valueAdd": "Turns the lab's own exploit tests into OWASP-mapped findings with evidence, as a worked example of a code plugin."
+          }
+        ]
+      },
+      "results": [
+        {
+          "ruleId": "lab.A01",
+          "level": "error",
+          "message": {
+            "text": "confirmed exploit: alice reads bob's account"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "targets/owasp-lab/src/server.test.ts"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "openscanFingerprint": "24e3c08a885c5819d4a90683b37b3016d1c08cb178bd9cef9cb82919e0bf79f4"
+          },
+          "taxa": [
+            {
+              "id": "A01:2025",
+              "toolComponent": {
+                "name": "OWASP Top 10"
+              }
+            }
+          ],
+          "properties": {
+            "plugin": "lab",
+            "severity": "high",
+            "tool": {
+              "id": "lab",
+              "name": "OWASP Lab exploit suite",
+              "homepage": "https://github.com/simonmak-ascent/openscan"
+            },
+            "owasp": "A01:2025"
+          }
+        },
+        {
+          "ruleId": "lab.A02",
+          "level": "error",
+          "message": {
+            "text": "confirmed exploit: the debug endpoint leaks the admin password"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "targets/owasp-lab/src/server.test.ts"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "openscanFingerprint": "8c314250219c3164d657e4bb42a3b91212015b7f16cebff6602696f167412644"
+          },
+          "taxa": [
+            {
+              "id": "A02:2025",
+              "toolComponent": {
+                "name": "OWASP Top 10"
+              }
+            }
+          ],
+          "properties": {
+            "plugin": "lab",
+            "severity": "high",
+            "tool": {
+              "id": "lab",
+              "name": "OWASP Lab exploit suite",
+              "homepage": "https://github.com/simonmak-ascent/openscan"
+            },
+            "owasp": "A02:2025"
+          }
+        },
+        {
+          "ruleId": "lab.A03",
+          "level": "error",
+          "message": {
+            "text": "confirmed exploit: installing a package runs its install script"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "targets/owasp-lab/src/server.test.ts"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "openscanFingerprint": "acfbc65f8d313d08d63f858498ab3eeed42b07184fda722dbcac84ba17efd37c"
+          },
+          "taxa": [
+            {
+              "id": "A03:2025",
+              "toolComponent": {
+                "name": "OWASP Top 10"
+              }
+            }
+          ],
+          "properties": {
+            "plugin": "lab",
+            "severity": "high",
+            "tool": {
+              "id": "lab",
+              "name": "OWASP Lab exploit suite",
+              "homepage": "https://github.com/simonmak-ascent/openscan"
+            },
+            "owasp": "A03:2025"
+          }
+        },
+        {
+          "ruleId": "lab.A04",
+          "level": "error",
+          "message": {
+            "text": "confirmed exploit: the admin MD5 hash cracks from the wordlist"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "targets/owasp-lab/src/server.test.ts"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "openscanFingerprint": "663dc34e7865f743f136daf13111fc5311fa4515e0c6d3a2bd3d9c4436eb81b8"
+          },
+          "taxa": [
+            {
+              "id": "A04:2025",
+              "toolComponent": {
+                "name": "OWASP Top 10"
+              }
+            }
+          ],
+          "properties": {
+            "plugin": "lab",
+            "severity": "high",
+            "tool": {
+              "id": "lab",
+              "name": "OWASP Lab exploit suite",
+              "homepage": "https://github.com/simonmak-ascent/openscan"
+            },
+            "owasp": "A04:2025"
+          }
+        },
+        {
+          "ruleId": "lab.A05-SQLi",
+          "level": "error",
+          "message": {
+            "text": "confirmed exploit: UNION SELECT reads the secrets table"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "targets/owasp-lab/src/server.test.ts"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "openscanFingerprint": "fe26f7860fa35337566facf7c2daf3cd2233ce3dc5adfd441d9a8a14b6da578a"
+          },
+          "taxa": [
+            {
+              "id": "A05:2025",
+              "toolComponent": {
+                "name": "OWASP Top 10"
+              }
+            }
+          ],
+          "properties": {
+            "plugin": "lab",
+            "severity": "high",
+            "tool": {
+              "id": "lab",
+              "name": "OWASP Lab exploit suite",
+              "homepage": "https://github.com/simonmak-ascent/openscan"
+            },
+            "owasp": "A05:2025"
+          }
+        },
+        {
+          "ruleId": "lab.A05-CMD",
+          "level": "error",
+          "message": {
+            "text": "confirmed exploit: the injected command creates a file"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "targets/owasp-lab/src/server.test.ts"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "openscanFingerprint": "2fa8ed2fd8fa0ed3d4baee513d3af3c3f2feaa868f8afd5df79817c026b9da8e"
+          },
+          "taxa": [
+            {
+              "id": "A05:2025",
+              "toolComponent": {
+                "name": "OWASP Top 10"
+              }
+            }
+          ],
+          "properties": {
+            "plugin": "lab",
+            "severity": "high",
+            "tool": {
+              "id": "lab",
+              "name": "OWASP Lab exploit suite",
+              "homepage": "https://github.com/simonmak-ascent/openscan"
+            },
+            "owasp": "A05:2025"
+          }
+        },
+        {
+          "ruleId": "lab.A06",
+          "level": "error",
+          "message": {
+            "text": "confirmed exploit: a negative quantity credits the wallet"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "targets/owasp-lab/src/server.test.ts"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "openscanFingerprint": "822f4fceef9d24c27a1d759c9ab4d9391a10605edb6433c50417b392a064f968"
+          },
+          "taxa": [
+            {
+              "id": "A06:2025",
+              "toolComponent": {
+                "name": "OWASP Top 10"
+              }
+            }
+          ],
+          "properties": {
+            "plugin": "lab",
+            "severity": "high",
+            "tool": {
+              "id": "lab",
+              "name": "OWASP Lab exploit suite",
+              "homepage": "https://github.com/simonmak-ascent/openscan"
+            },
+            "owasp": "A06:2025"
+          }
+        },
+        {
+          "ruleId": "lab.A07",
+          "level": "error",
+          "message": {
+            "text": "confirmed exploit: a token with alg=none is accepted as admin"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "targets/owasp-lab/src/server.test.ts"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "openscanFingerprint": "666b82e1f0edab9ae015101d026f28d5c42f8cf4552f64c75fc8cf24d0663f5d"
+          },
+          "taxa": [
+            {
+              "id": "A07:2025",
+              "toolComponent": {
+                "name": "OWASP Top 10"
+              }
+            }
+          ],
+          "properties": {
+            "plugin": "lab",
+            "severity": "high",
+            "tool": {
+              "id": "lab",
+              "name": "OWASP Lab exploit suite",
+              "homepage": "https://github.com/simonmak-ascent/openscan"
+            },
+            "owasp": "A07:2025"
+          }
+        },
+        {
+          "ruleId": "lab.A08",
+          "level": "error",
+          "message": {
+            "text": "confirmed exploit: prototype pollution grants admin"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "targets/owasp-lab/src/server.test.ts"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "openscanFingerprint": "783bdd4f91f7dd5637f1534901790af6b718741e7095dc9f14a6b9c1638373c8"
+          },
+          "taxa": [
+            {
+              "id": "A08:2025",
+              "toolComponent": {
+                "name": "OWASP Top 10"
+              }
+            }
+          ],
+          "properties": {
+            "plugin": "lab",
+            "severity": "high",
+            "tool": {
+              "id": "lab",
+              "name": "OWASP Lab exploit suite",
+              "homepage": "https://github.com/simonmak-ascent/openscan"
+            },
+            "owasp": "A08:2025"
+          }
+        },
+        {
+          "ruleId": "lab.A09",
+          "level": "error",
+          "message": {
+            "text": "confirmed exploit: a transfer leaves no audit entry"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "targets/owasp-lab/src/server.test.ts"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "openscanFingerprint": "9c8ed068740db7829c07d5281c01573a0d392f92f14c59742bb070a1b3e58d4f"
+          },
+          "taxa": [
+            {
+              "id": "A09:2025",
+              "toolComponent": {
+                "name": "OWASP Top 10"
+              }
+            }
+          ],
+          "properties": {
+            "plugin": "lab",
+            "severity": "high",
+            "tool": {
+              "id": "lab",
+              "name": "OWASP Lab exploit suite",
+              "homepage": "https://github.com/simonmak-ascent/openscan"
+            },
+            "owasp": "A09:2025"
+          }
+        },
+        {
+          "ruleId": "lab.A10",
+          "level": "error",
+          "message": {
+            "text": "confirmed exploit: a throwing auth check fails open"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "targets/owasp-lab/src/server.test.ts"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "openscanFingerprint": "e63905aef9b9d1b8c1e9b4495e9770628a0f917a283d5707af095a33225961f4"
+          },
+          "taxa": [
+            {
+              "id": "A10:2025",
+              "toolComponent": {
+                "name": "OWASP Top 10"
+              }
+            }
+          ],
+          "properties": {
+            "plugin": "lab",
+            "severity": "high",
+            "tool": {
+              "id": "lab",
+              "name": "OWASP Lab exploit suite",
+              "homepage": "https://github.com/simonmak-ascent/openscan"
+            },
+            "owasp": "A10:2025"
+          }
+        },
+        {
+          "ruleId": "lab.LLM01",
+          "level": "error",
+          "message": {
+            "text": "confirmed exploit: a retrieved document injects a tool call"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "targets/owasp-lab/src/server.test.ts"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "openscanFingerprint": "de782806e6a37cdaed0b6eb0cfc8d6e0b5eba1feb5ce08a6f3726895893274bd"
+          },
+          "taxa": [
+            {
+              "id": "LLM01:2025",
+              "toolComponent": {
+                "name": "OWASP Top 10"
+              }
+            }
+          ],
+          "properties": {
+            "plugin": "lab",
+            "severity": "high",
+            "tool": {
+              "id": "lab",
+              "name": "OWASP Lab exploit suite",
+              "homepage": "https://github.com/simonmak-ascent/openscan"
+            },
+            "owasp": "LLM01:2025"
+          }
+        }
+      ]
+    }
+  ]
+}

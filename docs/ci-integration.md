@@ -1,0 +1,55 @@
+---
+layout: default
+title: "CI Integration — OpenScan --fail-on Gate and Exit Codes"
+description: "Gate a pipeline on findings with openscan scan --fail-on: exit 2 at or above the threshold, 0 otherwise, 1 on error. Local SARIF output for code scanning."
+---
+# Security scanning in CI with OpenScan
+
+OpenScan is a local CLI that exits with a code your pipeline can gate on. It uses no hosted
+service, no telemetry and no account. OpenScan maps findings to OWASP Top 10:2025 and is not
+certified against any standard.
+
+## Exit codes
+
+| code | meaning |
+|---|---|
+| 0 | scan completed and no finding met the `--fail-on` threshold |
+| 1 | usage or run error (including a plugin error, timeout or parse failure) |
+| 2 | a finding is at or above the `--fail-on` severity threshold |
+
+`--fail-on <severity>` accepts `critical`, `high`, `medium`, `low` or `info`. `--sort
+relevance|severity` controls the report order; `relevance` is the default (severity, then confidence,
+corroboration, fixable, with `newSinceBaseline` as the last tie-breaker).
+`compare <runA> <runB>` reports new, fixed and unchanged findings by fingerprint.
+
+## Commands
+
+```bash
+node src/cli.ts scan --target targets/owasp-lab --plugin lab --format sarif \
+  --fail-on high --output openscan.sarif
+node src/cli.ts scan --target targets/owasp-lab --preset owasp-l1 --format json \
+  --fail-on medium --output openscan.json
+```
+
+DAST plugins such as `nuclei` and `zap-baseline` send traffic and need `--allow-active`; scanning a
+non-loopback URL needs `--allow-remote`. Only scan targets you are authorised to test. The lab
+target is deliberately vulnerable and must never be deployed.
+
+## Example GitHub Actions step (operator-gated, unverified externally)
+
+The snippet below is an example only; no workflow is committed to this repository and the upload
+path has not been verified against GitHub code scanning from this repository. Copy it into your
+own workflow, pin actions to a commit SHA and supply your own target path.
+
+```yaml
+- name: OpenScan
+  run: node src/cli.ts scan --target targets/owasp-lab --plugin lab --format sarif --fail-on high --output openscan.sarif
+- name: Upload SARIF
+  if: always()
+  uses: github/codeql-action/upload-sarif@<pinned-sha>
+  with:
+    sarif_file: openscan.sarif
+```
+
+See [SARIF report output](sarif-report.html), [architecture](architecture.html) and the
+[tool catalogue](tools.html). For plugin authoring see [plugins](plugins.html).

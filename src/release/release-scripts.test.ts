@@ -15,12 +15,15 @@ describe("release scripts", () => {
     expect(pkg.scripts.build).toBe("node scripts/build.mjs")
     expect(pkg.scripts["test:container"]).toBe("bash scripts/container-smoke.sh")
     expect(pkg.scripts["check:versions"]).toBe("node scripts/check-versions.mjs")
+    expect(pkg.scripts["check:marketing"]).toBe("node scripts/check-marketing-claims.mjs")
     expect(pkg.files).toContain("container/versions.json")
     for (const rel of [
       "src/e2e/release.e2e.ts",
       "src/release/pack-check.ts",
       "scripts/build.mjs",
       "scripts/check-versions.mjs",
+      "scripts/check-marketing-claims.mjs",
+      "scripts/generate-example-reports.mjs",
       "scripts/container-smoke.sh",
       "container/versions.json",
       "docker/zap-x.sh",
