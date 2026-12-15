@@ -108,7 +108,7 @@ try {
     } else {
       if ((fs.statSync(packedCli).mode & 0o111) === 0) fail("packed dist/src/cli.js is not executable")
       // The extracted package has not been installed, so provide its one runtime dependency
-      // (zod) from the repository's store; a real `npm install openscan` installs it normally.
+      // (zod) from the repository's store; a real install of the package installs it normally.
       const zodSource = path.join(root, "node_modules", "zod")
       const zodTarget = path.join(extractDir, "package", "node_modules", "zod")
       if (fs.existsSync(zodSource)) {

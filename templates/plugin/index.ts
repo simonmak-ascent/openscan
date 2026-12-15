@@ -2,7 +2,7 @@
  * A code plugin: the default export is `{ run(ctx) }`; the manifest lives in plugin.json.
  *
  * The structural types below are defined locally so this file is self-contained in any project
- * (an installed OpenScan keeps its own types in the `openscan` package); they mirror
+ * (an installed OpenScan keeps its own types in the `@simonmak-ascent/openscan` package); they mirror
  * `RawFinding`/`RunContext` in the plugin contract.
  *
  * Replace the example with a real check. `ctx` gives the target, a fresh work directory, an

@@ -38,11 +38,13 @@ GitHub (`gh`).
 4. **Version and changelog.** `package.json` `version` is `1.0.0`,
    `src/core/runner.ts` `OPENSCAN_VERSION` matches it and `CHANGELOG.md` has the `## [1.0.0]` entry.
 5. **Tag.** `git tag -a v1.0.0 -m "OpenScan 1.0.0" && git push origin v1.0.0`.
-6. **Publish.** Use `pnpm publish` (pnpm only; never npm) or create a GitHub release with `gh`
-   attached to the tag. Not part of CI; the operator runs it.
+6. **Publish.** Use `pnpm publish --access public` (pnpm only; never npm) or create a GitHub
+   release with `gh` attached to the tag. Not part of CI; the operator runs it. The package is
+   scoped `@simonmak-ascent/openscan` because the unscoped name `openscan` belongs to another
+   publisher; the installed binary is still `openscan`.
 7. **Post-release check.** In a fresh directory:
    ```bash
-   pnpm add -g openscan        # or: npx openscan --help
+   pnpm add -g @simonmak-ascent/openscan
    openscan --help
    openscan doctor --json
    ```

@@ -1,7 +1,7 @@
 # AGENTS.md — OpenScan
 
 **OpenScan 1.0.0** is a local, plugin-driven security scanner over open-source tools
-(`package.json` name `openscan`, MIT licence in `LICENSE`).
+(`package.json` name `@simonmak-ascent/openscan`, MIT licence in `LICENSE`).
 
 ## Status: 1.0.0 release
 

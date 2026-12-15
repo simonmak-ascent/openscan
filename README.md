@@ -31,10 +31,10 @@ node src/cli.ts serve                                         # http://127.0.0.1
 The lab target is deliberately vulnerable and local-only: it binds `127.0.0.1:3000` and must never
 be deployed. Its own README is at `targets/owasp-lab/README.md`.
 
-**Install from a package:** `pnpm add -g openscan` (or `pnpm dlx openscan --help`), then
-`openscan doctor`. Build the tarball locally with `pnpm pack`; `pnpm run check:pack` verifies its
-contents, and `pnpm test:e2e` runs the offline release end-to-end check. The release checklist is
-[`docs/release.md`](docs/release.md).
+**Install from a package:** `pnpm add -g @simonmak-ascent/openscan` (or
+`pnpm dlx @simonmak-ascent/openscan --help`), then `openscan doctor`. Build the tarball locally
+with `pnpm pack`; `pnpm run check:pack` verifies its contents, and `pnpm test:e2e` runs the offline
+release end-to-end check. The release checklist is [`docs/release.md`](docs/release.md).
 
 ## Commands
 
