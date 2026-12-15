@@ -367,24 +367,30 @@ function compareCommand(args: ParsedArgs, root: string): number {
     console.error("compare: two run ids are required (see .openscan/runs/)")
     return 1
   }
-  const readRunFindings = (runId: string): Finding[] | undefined => {
-    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(runId)) return undefined
+  const readRunFindings = (runId: string): { findings: Finding[] } | { error: string } => {
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(runId)) return { error: `invalid run id ${runId}` }
     const file = path.join(root, ".openscan", "runs", runId, "findings.json")
-    if (!fs.existsSync(file)) return undefined
-    const parsed: unknown = JSON.parse(fs.readFileSync(file, "utf8"))
-    return Array.isArray(parsed) ? (parsed as Finding[]) : undefined
+    if (!fs.existsSync(file)) return { error: `no such run ${runId}` }
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(fs.readFileSync(file, "utf8"))
+    } catch {
+      return { error: `run ${runId}: findings.json is not valid JSON` }
+    }
+    if (!Array.isArray(parsed)) return { error: `run ${runId}: findings.json is not an array` }
+    return { findings: parsed as Finding[] }
   }
   const before = readRunFindings(runA)
-  if (before === undefined) {
-    console.error(`compare: no such run ${runA}`)
+  if ("error" in before) {
+    console.error(`compare: ${before.error}`)
     return 1
   }
   const after = readRunFindings(runB)
-  if (after === undefined) {
-    console.error(`compare: no such run ${runB}`)
+  if ("error" in after) {
+    console.error(`compare: ${after.error}`)
     return 1
   }
-  const comparison = compareFindings(before, after)
+  const comparison = compareFindings(before.findings, after.findings)
   if (has(args, "json")) {
     process.stdout.write(`${JSON.stringify({ runA, runB, ...comparison }, null, 2)}\n`)
     return 0

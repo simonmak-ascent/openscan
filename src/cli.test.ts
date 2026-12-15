@@ -417,5 +417,22 @@ describe("compare CLI", () => {
     fs.writeFileSync(path.join(escapeDir, "findings.json"), "[]")
     writeRun(root, "run-b", ["b"])
     await expect(main(["compare", "../escape", "run-b"], root)).resolves.toBe(1)
+    const badDir = path.join(root, ".openscan", "runs", "bad-json")
+    fs.mkdirSync(badDir, { recursive: true })
+    const errors: string[] = []
+    const spy = vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+      errors.push(args.map(String).join(" "))
+    })
+    try {
+      fs.writeFileSync(path.join(badDir, "findings.json"), "{not json")
+      await expect(main(["compare", "bad-json", "run-b"], root)).resolves.toBe(1)
+      expect(errors.join("\n")).toContain("compare: run bad-json: findings.json is not valid JSON")
+      errors.length = 0
+      fs.writeFileSync(path.join(badDir, "findings.json"), "{}")
+      await expect(main(["compare", "run-b", "bad-json"], root)).resolves.toBe(1)
+      expect(errors.join("\n")).toContain("compare: run bad-json: findings.json is not an array")
+    } finally {
+      spy.mockRestore()
+    }
   })
 })
