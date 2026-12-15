@@ -1,3 +1,7 @@
+---
+layout: default
+title: OpenScan tool catalogue
+---
 # OpenScan tool catalogue
 
 Everything OpenScan can run, in one table. Run `node src/cli.ts doctor [--json]` to check which

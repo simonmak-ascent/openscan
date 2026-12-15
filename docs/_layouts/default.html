@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="{{ page.description | default: site.description | escape }}">
+<title>{{ page.title | escape }} — {{ site.title | escape }}</title>
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <p class="wordmark"><a href="index.html">OpenScan</a></p>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="index.html#what">What</a></li>
+        <li><a href="index.html#tools">Tools</a></li>
+        <li><a href="index.html#owasp">OWASP</a></li>
+        <li><a href="index.html#quickstart">Quick start</a></li>
+        <li><a href="index.html#reports">Reports</a></li>
+        <li><a href="index.html#docs">Docs</a></li>
+        <li><a href="https://github.com/simonmak-ascent/openscan">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main" class="wrap docs-main">
+  <article class="docs-body">
+{{ content }}
+  </article>
+</main>
+<footer class="site-footer wrap">
+  <p>OpenScan is released under the MIT licence. It maps findings to OWASP Top 10:2025 and is not certified against any standard. The deliberately vulnerable <code>targets/owasp-lab/</code> target is for learning only and must never be deployed.</p>
+  <p><a href="index.html">Home</a> · <a href="https://github.com/simonmak-ascent/openscan">github.com/simonmak-ascent/openscan</a> · <a href="https://www.npmjs.com/package/@simonmak-ascent/openscan">npm</a></p>
+</footer>
+</body>
+</html>

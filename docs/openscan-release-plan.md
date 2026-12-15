@@ -1,3 +1,7 @@
+---
+layout: default
+title: OpenScan 1.0.0 all-inclusive release plan
+---
 # OpenScan 1.0.0 all-inclusive release plan
 
 **Depth: cross-cutting.** This plan takes OpenScan from 0.1.0 (private, six command adapters plus the

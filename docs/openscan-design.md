@@ -1,3 +1,7 @@
+---
+layout: default
+title: OpenScan design plan
+---
 # OpenScan design plan
 
 **Depth: cross-cutting.** This plan rebrands and restructures the whole repository: the current

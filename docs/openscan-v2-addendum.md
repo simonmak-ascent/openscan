@@ -1,3 +1,7 @@
+---
+layout: default
+title: OpenScan v2 addendum
+---
 # OpenScan v2 addendum — open framework, layman, transparency, back-links, value-add, PDF
 
 **Depth: cross-cutting.** This addendum extends the approved design `docs/openscan-design.md` (686

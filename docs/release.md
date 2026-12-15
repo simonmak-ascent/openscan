@@ -1,3 +1,7 @@
+---
+layout: default
+title: Releasing OpenScan
+---
 # Releasing OpenScan
 
 Publishing credentials are **operator-owned**: no credential is stored in this repository, and the
