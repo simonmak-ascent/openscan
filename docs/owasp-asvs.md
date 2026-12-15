@@ -1,6 +1,7 @@
 ---
 layout: default
 title: OWASP ASVS 5.0 Level 1 and Level 2 coverage
+description: OWASP ASVS 5.0 Level 1 and Level 2 coverage and how OpenScan reports it
 ---
 # OWASP ASVS 5.0 Level 1 and Level 2 coverage
 

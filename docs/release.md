@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Releasing OpenScan
+description: Release checklist for the npm package and the container image
 ---
 # Releasing OpenScan
 

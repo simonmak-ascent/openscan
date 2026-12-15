@@ -1,6 +1,7 @@
 ---
 layout: default
 title: OpenScan container
+description: Container build, run contract and pinned dependency versions
 ---
 # OpenScan container
 

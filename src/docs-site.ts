@@ -13,9 +13,9 @@ export interface DocsSiteInput {
   owasp: ReadonlyArray<readonly [string, string]>
 }
 
-const HTML_BUDGET = 16_384
+const HTML_BUDGET = 20_480
 const CSS_BUDGET = 16_384
-const COMBINED_BUDGET = 32_768
+const COMBINED_BUDGET = 36_864
 
 const TOOL_IDS = [
   "semgrep",
@@ -46,6 +46,18 @@ const DOC_PAGE_LINKS = [
   "openscan-v2-addendum.html",
   "openscan-release-plan.html",
   "release.html",
+  "container.html",
+  "owasp-asvs.html",
+  "threat-model.html",
+] as const
+
+const GUIDE_LINKS = [
+  "guides/Ascent_Partners_Open_Source_Cyber_Security_Guide.html",
+  "guides/Ascent_Partners_API_Security_Guide.html",
+  "guides/Ascent_Partners_AI_Security_Guide.html",
+  "guides/Ascent_Partners_Open_Source_Cyber_Security_Guide.pdf",
+  "guides/Ascent_Partners_API_Security_Guide.pdf",
+  "guides/Ascent_Partners_AI_Security_Guide.pdf",
 ] as const
 
 const OUTBOUND_URLS = [
@@ -195,7 +207,9 @@ export function validateDocsSite(input: DocsSiteInput): string[] {
   for (const tag of ["header", "nav", "main", "footer"]) {
     if (!new RegExp(`<${tag}\\b`, "i").test(html)) issues.push(`V1-structure: <${tag}> landmark is missing`)
   }
-  if (!/<main\b[^>]*\bid="main"/i.test(html)) issues.push('V1-structure: <main id="main"> is missing')
+  const mainTag = /<main\b[^>]*>/i.exec(html)?.[0] ?? ""
+  if (!/id="main"/.test(mainTag)) issues.push('V1-structure: <main id="main"> is missing')
+  if (!/tabindex="-1"/.test(mainTag)) issues.push('V1-structure: <main id="main"> lacks tabindex="-1"')
   const anchors = html.match(/<a\b[^>]*>/gi) ?? []
   if (!anchors.some((tag) => /class="skip-link"/.test(tag) && /href="#main"/.test(tag))) {
     issues.push('V1-structure: skip link to #main is missing')
@@ -205,7 +219,27 @@ export function validateDocsSite(input: DocsSiteInput): string[] {
   }
 
   // V2-no-external
-  if (/<script/i.test(html)) issues.push("V2-no-external: <script> must not appear")
+  const siteScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+  if ((html.match(/<script\b/gi) ?? []).length !== siteScripts.length) {
+    issues.push("V2-no-external: malformed <script> tag")
+  }
+  let ldJsonCount = 0
+  for (const match of siteScripts) {
+    const attrs = match[1] ?? ""
+    const body = match[2] ?? ""
+    const hasSrc = /\bsrc\s*=\s*"[^"]*"/i.test(attrs)
+    if (/type\s*=\s*"application\/ld\+json"/i.test(attrs) && !hasSrc) {
+      ldJsonCount += 1
+      try {
+        JSON.parse(body)
+      } catch {
+        issues.push("V2-no-external: application/ld+json block is not valid JSON")
+      }
+      continue
+    }
+    issues.push("V2-no-external: only one inline application/ld+json script is allowed")
+  }
+  if (ldJsonCount > 1) issues.push("V2-no-external: at most one inline application/ld+json script is allowed")
   for (const tag of html.match(/<(?:img|source|iframe)\b[^>]*>/gi) ?? []) {
     if (/(?:href|src)\s*=\s*"(?:https?:)?\/\//i.test(tag)) {
       issues.push("V2-no-external: external image/embedded asset reference")
@@ -259,6 +293,19 @@ export function validateDocsSite(input: DocsSiteInput): string[] {
   }
   for (const link of DOC_PAGE_LINKS) {
     if (!html.includes(`href="${link}"`)) issues.push(`V4-links: missing local doc link ${link}`)
+  }
+  for (const link of GUIDE_LINKS) {
+    if (!html.includes(`href="${link}"`)) issues.push(`V4-links: missing guide link ${link}`)
+  }
+  for (const [needle, label] of [
+    ['rel="canonical"', "canonical link"],
+    ['property="og:title"', "og:title"],
+    ['name="twitter:card"', "twitter:card"],
+    ['rel="icon"', "favicon link"],
+    ["assets/favicon.svg", "favicon path"],
+    ["application/ld+json", "JSON-LD"],
+  ] as const) {
+    if (!html.includes(needle)) issues.push(`V4-links: missing ${label}`)
   }
 
   // V5-content

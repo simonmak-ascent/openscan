@@ -9,6 +9,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { z } from "zod"
 
+import { compareFindings } from "./core/compare.ts"
 import { ConfigError, loadConfig } from "./core/config.ts"
 import { buildDoctorReport, formatDoctorTable } from "./core/doctor.ts"
 import { RegistryError, registryFromConfig } from "./core/registry.ts"
@@ -24,6 +25,7 @@ import { buildToolInventory } from "./core/tools.ts"
 import { readTrace } from "./core/trace.ts"
 import { PluginManifestSchema } from "./core/schema.ts"
 import { TargetError, assertTargetAllowed, loadTarget, loadTargets } from "./core/target.ts"
+import type { Finding } from "./core/findings.ts"
 import type { Severity, Target } from "./core/plugin.ts"
 import { DEFAULT_PORT, startServer } from "./web/server.ts"
 
@@ -376,6 +378,52 @@ function configValidate(root: string): number {
   return 0
 }
 
+function compareCommand(args: ParsedArgs, root: string): number {
+  const [runA, runB] = args.command.slice(1)
+  if (runA === undefined || runB === undefined) {
+    console.error("compare: two run ids are required (see .openscan/runs/)")
+    return 1
+  }
+  const readRunFindings = (runId: string): { findings: Finding[] } | { error: string } => {
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(runId)) return { error: `invalid run id ${runId}` }
+    const file = path.join(root, ".openscan", "runs", runId, "findings.json")
+    if (!fs.existsSync(file)) return { error: `no such run ${runId}` }
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(fs.readFileSync(file, "utf8"))
+    } catch {
+      return { error: `run ${runId}: findings.json is not valid JSON` }
+    }
+    if (!Array.isArray(parsed)) return { error: `run ${runId}: findings.json is not an array` }
+    return { findings: parsed as Finding[] }
+  }
+  const before = readRunFindings(runA)
+  if ("error" in before) {
+    console.error(`compare: ${before.error}`)
+    return 1
+  }
+  const after = readRunFindings(runB)
+  if ("error" in after) {
+    console.error(`compare: ${after.error}`)
+    return 1
+  }
+  const comparison = compareFindings(before.findings, after.findings)
+  if (has(args, "json")) {
+    process.stdout.write(`${JSON.stringify({ runA, runB, ...comparison }, null, 2)}\n`)
+    return 0
+  }
+  console.log(
+    `compare ${runA} → ${runB}: ${comparison.new.length} new, ${comparison.fixed.length} fixed, ${comparison.unchanged.length} unchanged`,
+  )
+  for (const finding of comparison.new) {
+    console.log(`+ [${finding.severity}] ${finding.title} (${finding.id.slice(0, 8)})`)
+  }
+  for (const finding of comparison.fixed) {
+    console.log(`- [${finding.severity}] ${finding.title} (${finding.id.slice(0, 8)})`)
+  }
+  return 0
+}
+
 function traceCommand(args: ParsedArgs, root: string): number {
   const id = args.command[1]
   if (id === undefined) {
@@ -434,6 +482,7 @@ export function help(): string {
     "  plugins list [--json] | plugins validate <dir> | plugins init <id>",
     "  targets list [--json]",
     "  trace <runId> [--json]    the checkpoints a run recorded",
+    "  compare <runA> <runB> [--json]  new, fixed and unchanged findings between two runs",
     "  doctor [--json]           every tool's availability and version (installs nothing)",
     "  config validate",
     "  serve [--port 3001]",
@@ -465,6 +514,8 @@ export async function main(argv: string[], root: string = process.cwd()): Promis
         break
       case "trace":
         return traceCommand(args, root)
+      case "compare":
+        return compareCommand(args, root)
       case "doctor":
         return doctorCommand(args, root)
       case "serve":

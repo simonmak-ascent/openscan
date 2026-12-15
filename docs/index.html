@@ -7,7 +7,43 @@
 <title>OpenScan — local OWASP Top 10:2025 security scanner</title>
 <meta name="description" content="OpenScan is a local, plugin-driven security scanner over 15 open-source SAST, secrets, dependency, IaC and DAST tools, mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.">
 <link rel="canonical" href="https://simonmak-ascent.github.io/openscan/">
+<meta property="og:title" content="OpenScan — local OWASP Top 10:2025 security scanner">
+<meta property="og:description" content="OpenScan is a local, plugin-driven security scanner over 15 open-source SAST, secrets, dependency, IaC and DAST tools, mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.">
+<meta property="og:url" content="https://simonmak-ascent.github.io/openscan/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OpenScan">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="OpenScan — local OWASP Top 10:2025 security scanner">
+<meta name="twitter:description" content="OpenScan is a local, plugin-driven security scanner over 15 open-source SAST, secrets, dependency, IaC and DAST tools, mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="assets/site.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "OpenScan",
+      "description": "OpenScan is a local, plugin-driven security scanner over 15 open-source SAST, secrets, dependency, IaC and DAST tools, mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.",
+      "url": "https://simonmak-ascent.github.io/openscan/",
+      "applicationCategory": "SecurityApplication",
+      "operatingSystem": "Node.js >= 24, Linux, macOS, Windows",
+      "license": "https://opensource.org/license/mit",
+      "codeRepository": "https://github.com/simonmak-ascent/openscan",
+      "author": {"@type": "Person", "name": "Simon Mak", "affiliation": {"@type": "Organization", "name": "Ascent Partners"}}
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "OpenScan",
+      "description": "OpenScan is a local, plugin-driven security scanner over 15 open-source SAST, secrets, dependency, IaC and DAST tools, mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.",
+      "codeRepository": "https://github.com/simonmak-ascent/openscan",
+      "programmingLanguage": "TypeScript",
+      "license": "https://opensource.org/license/mit",
+      "url": "https://simonmak-ascent.github.io/openscan/"
+    }
+  ]
+}
+</script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -29,7 +65,7 @@
   </div>
 </header>
 
-<main id="main">
+<main id="main" tabindex="-1">
 
   <section class="hero wrap">
     <div class="hero-copy">
@@ -172,6 +208,12 @@ node src/cli.ts serve   # 127.0.0.1:3001</code></pre>
       <li><a href="openscan-v2-addendum.html">V2 addendum</a><span>docs/openscan-v2-addendum.md</span></li>
       <li><a href="openscan-release-plan.html">Release plan</a><span>docs/openscan-release-plan.md</span></li>
       <li><a href="release.html">Release checklist</a><span>docs/release.md</span></li>
+      <li><a href="container.html">Container</a><span>docs/container.md</span></li>
+      <li><a href="owasp-asvs.html">OWASP ASVS coverage</a><span>docs/owasp-asvs.md</span></li>
+      <li><a href="threat-model.html">Threat model</a><span>docs/threat-model.md</span></li>
+      <li><a href="guides/Ascent_Partners_Open_Source_Cyber_Security_Guide.html">Open Source Cyber Security Guide</a><span>Ascent Partners · <a href="guides/Ascent_Partners_Open_Source_Cyber_Security_Guide.pdf">PDF</a></span></li>
+      <li><a href="guides/Ascent_Partners_API_Security_Guide.html">API Security Guide</a><span>Ascent Partners · <a href="guides/Ascent_Partners_API_Security_Guide.pdf">PDF</a></span></li>
+      <li><a href="guides/Ascent_Partners_AI_Security_Guide.html">AI Security Guide</a><span>Ascent Partners · <a href="guides/Ascent_Partners_AI_Security_Guide.pdf">PDF</a></span></li>
       <li><a href="https://github.com/simonmak-ascent/openscan/blob/main/README.md">README</a><span>GitHub</span></li>
       <li><a href="https://github.com/simonmak-ascent/openscan/blob/main/CONTRIBUTING.md">Contributing</a><span>GitHub</span></li>
       <li><a href="https://github.com/simonmak-ascent/openscan/blob/main/SECURITY.md">Security policy</a><span>GitHub</span></li>

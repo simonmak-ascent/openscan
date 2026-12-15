@@ -138,6 +138,22 @@
   overflow-wrap: normal;
 }
 
+.docs-body .mermaid {
+  margin: 0 0 1.25rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--ap-color-border-subtle);
+  border-left: 3px solid var(--ap-color-text-accent);
+  border-radius: var(--ap-radius-card);
+  background: var(--ap-color-surface-raised);
+  overflow-x: auto;
+}
+
+.docs-body .mermaid svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
 .docs-body blockquote {
   margin: 0 0 1.25rem;
   padding: 0.6rem 1.1rem;
@@ -159,6 +175,44 @@
 .docs-body img {
   max-width: 100%;
   height: auto;
+}
+
+.guide-header {
+  margin: 0 0 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--ap-color-border-subtle);
+}
+
+.guide-subtitle {
+  margin: 0.5rem 0;
+  color: var(--ap-color-text-body);
+  font-size: var(--ap-text-lead-size);
+}
+
+.guide-meta {
+  margin: 0.5rem 0 0;
+  color: var(--ap-color-text-light);
+  font-family: var(--ap-font-mono), monospace;
+  font-size: var(--ap-text-meta-size);
+}
+
+.guide-pdf {
+  color: var(--ap-color-text-accent);
+}
+
+.guides-series {
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--ap-color-border-subtle);
+}
+
+.guides-series h2 {
+  font-size: var(--ap-text-h3-size);
+}
+
+.guides-series ul {
+  padding-left: 0;
+  list-style: none;
 }
 
 :focus-visible {

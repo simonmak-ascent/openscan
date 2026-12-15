@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="{{ page.description | default: site.description | escape }}">
+<title>{{ page.title | escape }} — Ascent Partners · {{ site.title | escape }}</title>
+<link rel="canonical" href="{{ page.url | absolute_url }}">
+<meta property="og:title" content="{{ page.title | escape }}">
+<meta property="og:description" content="{{ page.description | default: site.description | escape }}">
+<meta property="og:url" content="{{ page.url | absolute_url }}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="{{ site.title | escape }}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{ page.title | escape }}">
+<meta name="twitter:description" content="{{ page.description | default: site.description | escape }}">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": {{ page.title | jsonify }},
+  "description": {{ page.description | default: site.description | jsonify }},
+  "url": {{ page.url | absolute_url | jsonify }},
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": {{ site.title | jsonify }},
+    "url": {{ "/" | absolute_url | jsonify }}
+  }
+}
+</script>
+{% if content contains '<pre><code class="language-mermaid">' %}
+<script src="../assets/mermaid.min.js" defer></script>
+<script src="../assets/diagrams.js" defer></script>
+{% endif %}
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <p class="wordmark"><a href="../index.html">OpenScan</a></p>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="../index.html#what">What</a></li>
+        <li><a href="../index.html#tools">Tools</a></li>
+        <li><a href="../index.html#owasp">OWASP</a></li>
+        <li><a href="../index.html#quickstart">Quick start</a></li>
+        <li><a href="../index.html#reports">Reports</a></li>
+        <li><a href="../index.html#docs">Docs</a></li>
+        <li><a href="https://github.com/simonmak-ascent/openscan">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main" class="wrap docs-main" tabindex="-1">
+  <article class="docs-body guide-body">
+    <header class="guide-header">
+      <p class="eyebrow">Ascent Partners · Security Guide Series</p>
+      <h1>{{ page.title | escape }}</h1>
+      <p class="guide-subtitle">{{ page.subtitle | escape }}</p>
+      <p class="guide-meta">{{ page.author | escape }} · {{ page.date | escape }} · <a class="guide-pdf" href="{{ page.pdf | escape }}">Download PDF</a></p>
+    </header>
+{{ content }}
+    <nav class="guides-series" aria-label="Security Guide Series">
+      <h2>Security Guide Series</h2>
+      <ul>
+        <li><a href="Ascent_Partners_Open_Source_Cyber_Security_Guide.html">Open Source Cyber Security</a> · <a href="Ascent_Partners_Open_Source_Cyber_Security_Guide.pdf">PDF</a></li>
+        <li><a href="Ascent_Partners_API_Security_Guide.html">API Security</a> · <a href="Ascent_Partners_API_Security_Guide.pdf">PDF</a></li>
+        <li><a href="Ascent_Partners_AI_Security_Guide.html">AI Security</a> · <a href="Ascent_Partners_AI_Security_Guide.pdf">PDF</a></li>
+      </ul>
+    </nav>
+  </article>
+</main>
+<footer class="site-footer wrap">
+  <p>OpenScan is released under the MIT licence. It maps findings to OWASP Top 10:2025 and is not certified against any standard. The deliberately vulnerable <code>targets/owasp-lab/</code> target is for learning only and must never be deployed.</p>
+  <p><a href="../index.html">Home</a> · <a href="https://github.com/simonmak-ascent/openscan">github.com/simonmak-ascent/openscan</a> · <a href="https://www.npmjs.com/package/@simonmak-ascent/openscan">npm</a></p>
+</footer>
+</body>
+</html>

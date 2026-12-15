@@ -156,30 +156,21 @@ Plan: `specs/diagrams-render/plan-fix.md` (reviewed to `ship` round 2, packet `1
 | 12.3 | Full verification gate over the final bytes | `pnpm test --testTimeout=15000` → 56 files, 280 passed, 8 skipped (plain `pnpm test` baseline green this run); `pnpm typecheck` clean; `pnpm --filter owasp-lab test` → 21 passed; `plugins validate` ok; lab scan ok; `pnpm test:e2e` → ok; `pnpm run check:pack` → ok; `docs-site smoke: ok`; `pre-review.py --base origin/main` → PASS; `plan-gate.py specs/diagrams-render/plan-fix.md` → PASS | **done** |
 | 12.4 | Review gate and post-merge production checks | `reviewer` code review over the final packets → `REVIEW-VERDICT: ship`; `plan-state --require-complete` rc=0 after this row; post-merge live curl loop (13 pages: 4 diagram pages with 2 scripts, 9 others with 0, `application/javascript` assets) and the browser render check are run after merge | **done** |
 
-## Work package 2026-12-15 · OpenScan DAST depth, authentication and nuclei controls
-
-Plan: `docs/openscan-dast-plan.md` (T1–T24, reviewed to `ship`).
+## Work package 2026-12-15 · Run-to-run comparison
 
 | # | task | gate that was run | status |
 |---|---|---|---|
-| 13.1 | `plugins.args` config (bounded), `RunContext.args`, configurable `scan.codeTimeoutMs`, runner argv/ctx args + records, CLI validation | `vitest run schema/config/plugin` and `runner -t "appends plugin args"` / `"hands plugin args"` → passed; `cli -t "plugin args"` → passed | **done** |
-| 13.2 | Nuclei bounded defaults (`-rl 10 -c 10 -ni -timeout 10 -retries 1`, 15 min cap) | manifest check `T7_OK`; `vitest run plugins/nuclei` → passed | **done** |
-| 13.3 | Partial results kept and parsed on a command timeout | `vitest run src/core/runner.test.ts -t "partial"` → 4 passed | **done** |
-| 13.4 | Doctor data age for trivy/grype/nuclei (best effort, no spawn) | `vitest run src/core/doctor.test.ts -t "data age"` → 6 passed | **done** |
-| 13.5 | Shared `plugins/_lib/zap-scan.ts`, opt-in `zap-full` code plugin, directory-scanner fixes for `_lib` | `vitest run plugins/_lib plugins/zap-baseline plugins/zap-full` → passed; `vitest run src/core/tools.test.ts` → 5 passed; `pnpm run check:pack` → ok | **done** |
-| 13.6 | Vendored `docker/zap-full-scan.py` (truthful header: no AF branch), Dockerfile install + both `-h` probes, smoke 16 rows + nuclei marker | `docker build -t openscan:test .` → ok; `bash scripts/container-smoke.sh` → ok (labels, uid, /zap/wrk, versions, doctor 16/16, fixture scan, ZAP baseline) | **done** |
-| 13.7 | Scope record in `RunMeta` and `scope-unconfirmed` trace; CLI `--scope-note`/`--scope-owner` | `vitest run runner -t "scope"` → 3 passed; `vitest run cli -t "scope"` → 3 passed | **done** |
-| 13.8 | Docs: container, tools, index, docs-site allowlist, plugins args, README, CHANGELOG, AGENTS, docs-pages registration | `vitest run src/docs-pages.test.ts src/docs-site.test.ts` → 34 passed; presence greps pass | **done** |
-| 13.9 | TASKS rows 13.x recorded | this table | **done** |
-| 13.10 | Final gate over the final bytes | `pnpm test` → 296 passed, 8 skipped (57 files); `pnpm typecheck` clean; lab 21 passed; `pnpm test:e2e` → ok; `pnpm run check:pack` → ok; `pnpm run check:versions` → ok; `pnpm run test:container` → ok; `plan-state --require-complete` → PASS | **done** |
+| 13.1 | `openscan compare <runA> <runB> [--json]` reports new, fixed and unchanged findings by stable fingerprint id, with CLI and unit tests and a README entry | `pnpm exec vitest run src/core/compare.test.ts src/cli.test.ts` → 22 passed; `pnpm test` → 57 files, 285 passed / 8 skipped; `pnpm typecheck` clean; `pre-review.py --base origin/main` → PASS | **done** |
 
-## Work package 2026-12-15 · OpenScan 1.0.1 release parity (npm = GHCR)
+## Work package 2026-12-16 · Site UX, accessibility, technical SEO and AI-SEO
 
-Operator instruction: publish an updated npm version whose version number equals the GHCR image version, make the GHCR package public, and update the local clone. npm already held 1.0.0 (immutable), so 1.0.1 was released on both registries.
+Plan: `specs/site-ux-seo/plan.md` (reviewed to `ship` round 2, packet `ab89289b…`).
 
 | # | task | gate that was run | status |
 |---|---|---|---|
-| 14.1 | Version bump to 1.0.1 in `package.json`, `OPENSCAN_VERSION`, `container/versions.json`, report/e2e assertions, README, `docs/container.md`, `docs/release.md`, `CHANGELOG.md`; the Dockerfile OCI version ARG is enforced by `scripts/check-versions.mjs` | `pnpm test`; `pnpm typecheck`; `pnpm test:e2e` → ok (SARIF 1.0.1); `pnpm run check:pack` → ok; `pnpm run check-versions` → ok (self-test + default) | **done** |
-| 14.2 | Build and push `ghcr.io/simonmak-ascent/openscan:1.0.1` + `:latest`, then make the GHCR package public | `docker push` → `sha256:f9d8a5ea…`; package visibility `public` (set through the signed-in package settings; anonymous pull token 200) | **done** |
-| 14.3 | Publish `@simonmak-ascent/openscan@1.0.1` to npm | `npm view @simonmak-ascent/openscan version` → 1.0.1 | **done** |
-| 14.4 | Update the local clone at `~/git/openscan` | local `main` set to `origin/main`; the checked-out feature branch and its stash were left intact | **done** |
+| 14.1 | Guide pages: new `docs/_layouts/guide.html` (4154 B, dark tokens, `../assets` links, h1 from `page.title`, subtitle/author/date/PDF, series nav, canonical/OG/JSON-LD/favicon, mermaid gate), guide front matter (`layout: guide`, `pdf`, `description`), two `GOVERN` mermaid fences wrapped in Liquid raw guards, guide.css print header contrast `#44505f`, Open Source guide appendix updated, docs.css guide rules | T1 verify → `T1_VERIFY ok`; guide fence counts 4/3/4 = 11 | **done** |
+| 14.2 | Landing + default layout metadata, descriptions, favicon, llms.txt, 404: per-page `description:` on 13 docs + 3 guides, canonical/OG/Twitter/JSON-LD + favicon, `tabindex="-1"` on main, landing lists container/owasp-asvs/threat-model + 3 guides + 3 PDFs, `docs/assets/favicon.svg` (337 B), `docs/llms.txt` (2725 B), `docs/404.html` (1031 B) | T2 verify → `T2_VERIFY ok`; landing HTML 16015 B (budget 20480) | **done** |
+| 14.3 | Mermaid SVG accessibility: `docs/assets/diagrams.js` (4722 B) adds `role="img"`, `aria-label` and `<title>` from nearest preceding heading, keeping fallback/restore behaviour | T3 verify → `T3_VERIFY ok`; `pnpm exec vitest run src/docs-pages.test.ts` → 33 passed | **done** |
+| 14.4 | Validator, tests and smoke extensions: D1 description, D4/D10 Liquid-ref skip + single inline `application/ld+json` JSON check, D9 accessibility tokens, new D10-guides and D11-static-assets, docs-site V1/V2/V4/V8 (20 480/36 864), fixtures (s)–(aa) + docs-site fixture (m), smoke covers guides/PDFs/llms/favicon/404/bogus path | `pnpm exec vitest run src/docs-pages.test.ts` → 33 passed (`-t "rejects the known-bad fixtures"` → 27 passed, 6 skipped); `src/docs-site.test.ts` → 18 passed (negative control 13 passed, 5 skipped); `node scripts/check-docs-site.mjs` → `docs-site smoke: ok`; `pnpm typecheck` clean | **done** |
+| 14.5 | Full verification gate over the final bytes | `pnpm test --testTimeout=15000` → 57 files, 295 passed, 8 skipped (plain `pnpm test` baseline also green); `pnpm typecheck` clean; `pnpm --filter owasp-lab test` → 21 passed; `plugins validate` ok; lab scan ok; `pnpm test:e2e` → ok; `pnpm run check:pack` → ok; `docs-site smoke: ok`; `pre-review.py --base origin/main` → PASS; `plan-gate.py specs/site-ux-seo/plan.md` → PASS | **done** |
+| 14.6 | Review gate and post-merge production checks | `reviewer` code review round 3 over packets `3e92bda4…` (plan) and `25920692…` (31 files) → `REVIEW-VERDICT: ship`; `plan-state --require-complete` rc=0 after this row; post-merge live curl loop (13 docs + 3 guides + PDFs + 404/llms/favicon) and Playwright render check (4/3/4 + 17/7/3/1 SVGs, aria labels, skip-link focus, zero console errors) run after merge | **done** |

@@ -221,6 +221,7 @@ node src/cli.ts doctor [--json]       # every tool's availability, version and i
 node src/cli.ts plugins list [--json] | plugins validate <dir> | plugins init <id>
 node src/cli.ts targets list [--json]
 node src/cli.ts trace <runId> [--json]
+node src/cli.ts compare <runA> <runB> [--json]   # new, fixed and unchanged findings between two runs
 node src/cli.ts config validate
 node src/cli.ts serve [--port 3001]
 ```
