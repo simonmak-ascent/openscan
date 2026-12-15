@@ -24,7 +24,7 @@ the hint, and no process is started.
 | grype | dependencies, container | `grype` | `brew install grype` | `grype-json` | no |
 | checkov | iac | `checkov` | `pipx install checkov` | `checkov-json` | no |
 | hadolint | iac | `hadolint` | `brew install hadolint` | `hadolint-json` | no |
-| zap-baseline | dast | `zap-baseline.py` | Install ZAP's `zap-baseline.py`; needs Docker and `pip install zaproxy`, pulls the ZAP image on first run | `zap-json` | no (needs `--allow-active`) |
+| zap-baseline | dast | `zap-baseline.py` | Host: ZAP's `zap-baseline.py` (needs Docker and `pip install zaproxy`); the container image installs ZAP locally with no Docker daemon (docs/container.md) | `zap-json` | no (needs `--allow-active`) |
 | lab | lab (demo code plugin) | `node`, `pnpm` | `pnpm install` in `targets/owasp-lab` | vitest JSON via the code plugin | via `--plugin lab` |
 
 ```mermaid
@@ -237,6 +237,9 @@ flowchart LR
   F --> E["evidence: lab/vitest.json"]
   F --> N["shared schema + dedupe"]
 ```
+The self-contained container image (`docs/container.md`) bundles all 14 tool adapters (13 command adapters plus `zap-baseline`) with
+pinned versions in `container/versions.json`; `--preset owasp-l1` and `--preset owasp-l2` select
+the OWASP ASVS-oriented tool sets (see `docs/owasp-asvs.md`).
 
 ## Why some tools are not default-enabled
 
@@ -249,8 +252,10 @@ flowchart LR
 - **checkov** policy packs are large and slower on the first run.
 - **hadolint** expects a `Dockerfile` at the target root; a target without one produces a
   `plugin-parse-error` and exit 1.
-- **zap-baseline** is DAST against a live URL and needs Docker, the `zaproxy` Python package and
-  network on first run; like every DAST plugin it also requires `--allow-active`.
+- **zap-baseline** is DAST against a live URL; in the container image ZAP is installed locally
+  (no Docker daemon; see `docs/container.md`), a host install needs ZAP and the `zaproxy` Python
+  package, and network is needed to reach the target (add-ons update on first run). Like every DAST
+  plugin it also requires `--allow-active`.
 
 ## Network and database notes
 

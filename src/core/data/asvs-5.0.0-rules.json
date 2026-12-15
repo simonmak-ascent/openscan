@@ -1,0 +1,11 @@
+{
+  "derived": true,
+  "note": "Small rule-id override map; each entry is cited in src/core/data/README.md. Keys are plugin:rule.",
+  "rules": {
+    "bandit:B608": ["v5.0.0-1.2.4"],
+    "gosec:G201": ["v5.0.0-1.2.4"],
+    "semgrep:python.lang.security.audit.formatted-sql-query.formatted-sql-query": ["v5.0.0-1.2.4"],
+    "bandit:B105": ["v5.0.0-7.2.2", "v5.0.0-13.3.1", "v5.0.0-6.3.2"],
+    "gosec:G101": ["v5.0.0-7.2.2", "v5.0.0-13.3.1", "v5.0.0-6.3.2"]
+  }
+}

@@ -5,10 +5,18 @@
   "version": "0.1.0",
   "description": "Finds vulnerable dependencies, container issues, IaC misconfigurations and secrets; all three result kinds normalise into the shared finding schema with fixed-version hints.",
   "kind": "command",
-  "capabilities": ["dependencies", "container", "iac"],
-  "targets": ["path"],
+  "capabilities": [
+    "dependencies",
+    "container",
+    "iac"
+  ],
+  "targets": [
+    "path"
+  ],
   "requires": {
-    "binaries": ["trivy"]
+    "binaries": [
+      "trivy"
+    ]
   },
   "install": {
     "hint": "brew install trivy (or the apt package)",
@@ -33,7 +41,13 @@
     ],
     "parser": "trivy-json",
     "exitCodes": {
-      "findings": [0]
+      "findings": [
+        0
+      ]
     }
-  }
+  },
+  "env": [
+    "XDG_CACHE_HOME",
+    "TRIVY_CACHE_DIR"
+  ]
 }

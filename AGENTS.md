@@ -13,6 +13,8 @@ pnpm typecheck                 # tsc --noEmit        (no lint/format config, no 
 pnpm --filter owasp-lab test   # the 21 lab tests — unchanged contract
 pnpm test:e2e                  # offline release end-to-end check on targets/owasp-lab
 pnpm run check:pack            # pnpm pack → tarball assertions → runs the packed bin via a symlink
+pnpm run check:versions        # container/versions.json vs Dockerfile/docs/package/installed tools
+pnpm run test:container        # bash scripts/container-smoke.sh (builds and checks the image)
 pnpm run build                 # compile runtime TS to dist/ (also runs via prepack)
 node src/cli.ts doctor [--json]
 node src/cli.ts serve          # read-only loopback UI on 127.0.0.1:3001
@@ -82,7 +84,7 @@ pnpm exec vitest run src/core/runner.test.ts -t "never spawns"   # single file /
   CSP `object-src 'none'` and `nosniff` on every response; static files live in `src/web/public`
   (compiled to `dist/src/web/public`); UI renders with `textContent`. Keep it read-only — a
   state-changing route would need a per-launch token.
-- Adapters: 14 command adapters + `lab` code plugin. Default enable list (`openscan.config.json`):
+- Adapters: 13 command adapters + the `zap-baseline` code plugin + the `lab` code plugin. Default enable list (`openscan.config.json`):
   semgrep, gitleaks, trivy, osv-scanner, pnpm-audit, nuclei, bandit, njsscan. Opt-in ones have real
   reasons: gosec exits non-zero on non-Go targets, hadolint needs a root `Dockerfile`, trufflehog
   is heavy/AGPL, grype/checkov/zap-baseline need network/Docker assets. Adapter tests use a
@@ -98,6 +100,13 @@ pnpm exec vitest run src/core/runner.test.ts -t "never spawns"   # single file /
   operator-owned — never put a token in the repo or transcript (use the `NODE_AUTH_TOKEN` env
   indirection). GitHub tag/release `v1.0.0` are protected/immutable; `main` requires PRs
   (`compliance.json`, deploy kind `none` — local-only tool).
+- Container: `container/versions.json` is the single source of dependency versions; the Dockerfile
+  enforces it via `scripts/check-versions.mjs` and installs all 14 tool adapters plus the lab
+  runtime into a non-root image (`docs/container.md`; smoke: `scripts/container-smoke.sh`,
+  `pnpm run test:container`). OWASP ASVS 5.0 L1/L2 coverage and presets are in
+  `docs/owasp-asvs.md` (`--preset owasp-l1` / `--preset owasp-l2`); the trust model and SSDF
+  mapping are in `docs/threat-model.md`. `src/core/data/` holds the vendored ASVS data (derived
+  crosswalk labelled as such).
 
 ## Lab target — deliberately vulnerable, do not fix
 

@@ -13,6 +13,7 @@ import { ConfigError, loadConfig } from "./core/config.ts"
 import { buildDoctorReport, formatDoctorTable } from "./core/doctor.ts"
 import { RegistryError, registryFromConfig } from "./core/registry.ts"
 import { SEVERITY_RANK, atOrAbove, formatExplain } from "./core/glossary.ts"
+import { PRESETS } from "./core/presets.ts"
 import { sortFindings, type SortMode } from "./core/relevance.ts"
 import { buildReport, renderJson } from "./core/report/json.ts"
 import { buildOverview } from "./core/report/overview.ts"
@@ -103,9 +104,22 @@ async function scan(args: ParsedArgs, root: string): Promise<number> {
   }
 
   const requested = all(args, "plugin")
+  const presetName = last(args, "preset")
+  if (presetName !== undefined && !Object.hasOwn(PRESETS, presetName)) {
+    console.error(`scan: unknown preset ${presetName} (owasp-l1 or owasp-l2)`)
+    return 1
+  }
+  if (presetName !== undefined && requested.length > 0) {
+    console.error("scan: --preset cannot be combined with --plugin")
+    return 1
+  }
   const registry = registryFromConfig(
     loaded,
-    requested.length > 0 ? { enable: requested, disable: [] } : {},
+    presetName !== undefined
+      ? { enable: [...PRESETS[presetName]!], disable: loaded.config.plugins.disable }
+      : requested.length > 0
+        ? { enable: requested, disable: [] }
+        : {},
   )
   for (const id of requested) {
     if (registry.byId(id) === undefined) {
@@ -396,7 +410,8 @@ export function help(): string {
     "  3. UI      node src/cli.ts serve             → http://127.0.0.1:3001",
     "",
     "All commands:",
-    "  scan --target <dir|url> [--plugin <id>]... [--format json|sarif|pdf] [--output <file>]",
+    "  scan --target <dir|url> [--plugin <id>]... [--preset owasp-l1|owasp-l2]",
+    "       [--format json|sarif|pdf] [--output <file>]",
     "       [--sort relevance|severity] [--explain] [--allow-active] [--allow-remote]",
     "  plugins list [--json] | plugins validate <dir> | plugins init <id>",
     "  targets list [--json]",

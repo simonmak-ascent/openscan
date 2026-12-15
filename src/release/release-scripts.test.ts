@@ -5,14 +5,32 @@ import { describe, expect, it } from "vitest"
 const root = path.resolve(import.meta.dirname, "..", "..")
 
 describe("release scripts", () => {
-  it("package.json points test:e2e and check:pack at existing files", () => {
+  it("package.json points test:e2e, check:pack, test:container and check:versions at existing files", () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")) as {
       scripts: Record<string, string>
+      files: string[]
     }
     expect(pkg.scripts["test:e2e"]).toBe("node src/e2e/release.e2e.ts")
     expect(pkg.scripts["check:pack"]).toBe("node src/release/pack-check.ts")
     expect(pkg.scripts.build).toBe("node scripts/build.mjs")
-    for (const rel of ["src/e2e/release.e2e.ts", "src/release/pack-check.ts", "scripts/build.mjs"]) {
+    expect(pkg.scripts["test:container"]).toBe("bash scripts/container-smoke.sh")
+    expect(pkg.scripts["check:versions"]).toBe("node scripts/check-versions.mjs")
+    expect(pkg.files).toContain("container/versions.json")
+    for (const rel of [
+      "src/e2e/release.e2e.ts",
+      "src/release/pack-check.ts",
+      "scripts/build.mjs",
+      "scripts/check-versions.mjs",
+      "scripts/container-smoke.sh",
+      "container/versions.json",
+      "docker/zap-x.sh",
+      "docker/zap-baseline.py",
+      "docker/zap_common.py",
+      "docker/smoke-target/app.py",
+      "docker/smoke-target/app.js",
+      "docker/smoke-target/target.json",
+      "docker/smoke-config.json",
+    ]) {
       expect(fs.existsSync(path.join(root, rel)), rel).toBe(true)
     }
   })

@@ -136,6 +136,33 @@ describe("the PDF writer", () => {
   it("keeps the fixture page list countable", () => {
     expect(buildPdfPages({ report, overview, tools, trace })).toHaveLength(4 + findings.length)
   })
+
+  it("adds one ASVS coverage page only when asvsCoverage is present", () => {
+    const withCoverage = {
+      ...report,
+      asvsCoverage: {
+        standard: "OWASP ASVS 5.0.0" as const,
+        derivedMapping: true,
+        semantics: "reported = mapped finding; not-covered = manual verification required.",
+        requirements: [],
+        chapters: [
+          {
+            chapterId: "V1",
+            chapterName: "Encoding and Sanitization",
+            l1: { reported: 1, checkedNoFinding: 0, notCovered: 2 },
+            l2: { reported: 0, checkedNoFinding: 1, notCovered: 3 },
+          },
+        ],
+      },
+    }
+    const pages = buildPdfPages({ report: withCoverage, overview, tools, trace })
+    expect(pages).toHaveLength(5 + findings.length)
+    const bytes = Buffer.from(
+      renderPdf({ report: withCoverage, overview, tools, trace }),
+    ).toString("latin1")
+    expect(bytes).toContain("OWASP ASVS 5.0 Level 1/2 coverage")
+    expect(bytes.toLowerCase()).not.toContain("compliant")
+  })
 })
 
 describe("wrapping and layout helpers", () => {

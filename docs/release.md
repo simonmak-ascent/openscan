@@ -53,12 +53,32 @@ GitHub (`gh`).
    openscan doctor --json
    ```
 
+## Container image
+
+The container image is a separate artefact from the npm package:
+
+```bash
+pnpm run check:versions
+pnpm run test:container
+docker build -t ghcr.io/simonmak-ascent/openscan:1.0.0 -t ghcr.io/simonmak-ascent/openscan:latest .
+docker login ghcr.io          # operator-owned credentials; never stored in the repo
+docker push ghcr.io/simonmak-ascent/openscan:1.0.0
+docker push ghcr.io/simonmak-ascent/openscan:latest
+```
+
+It bundles 13 command adapters plus the `zap-baseline` code plugin (and the `lab` runtime) with pinned versions in `container/versions.json`; see
+`docs/container.md` for the run contract and ZAP notes. To roll back an image, delete the bad
+`ghcr.io/simonmak-ascent/openscan:1.0.0`/`:latest` package versions in GitHub Packages or re-tag and
+push the previous digest to restore `:latest`.
+
 ## What is not shipped
 
 - `targets/` (the intentionally vulnerable OWASP lab and its evidence) is excluded from the npm
   package on purpose; it stays in the git repository for tests.
 - Tests and `src/e2e` are excluded from the tarball.
-- No tool binaries are bundled: OpenScan never installs or redistributes third-party tools.
+- The npm package bundles no tool binaries: OpenScan never installs or redistributes third-party
+  tools. The **container image** is different — it includes the listed tools under their own
+  licences, with versions documented in `container/versions.json` and `docs/container.md`.
 
 ## Rollback
 

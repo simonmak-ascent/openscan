@@ -47,6 +47,9 @@ for (const entry of fs.readdirSync(pluginsDir, { withFileTypes: true })) {
 // Web UI assets are read relative to the compiled server, so they travel with it.
 copyDir(path.join(root, "src", "web", "public"), path.join(dist, "src", "web", "public"))
 
+// ASVS data files are read relative to the compiled module (dist/src/core/data).
+copyDir(path.join(root, "src", "core", "data"), path.join(dist, "src", "core", "data"))
+
 // `plugins init` copies the template from next to the compiled CLI.
 copyDir(path.join(root, "templates"), path.join(dist, "templates"))
 

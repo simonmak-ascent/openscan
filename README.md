@@ -186,10 +186,34 @@ be deployed. Its own README is at `targets/owasp-lab/README.md`.
 with `pnpm pack`; `pnpm run check:pack` verifies its contents, and `pnpm test:e2e` runs the offline
 release end-to-end check. The release checklist is [`docs/release.md`](docs/release.md).
 
+## Container (all 14 tools bundled)
+
+The self-contained image bundles all 14 tool adapters (13 command adapters plus `zap-baseline`, including nuclei and ZAP 2.17.1) with
+pinned versions in `container/versions.json`:
+
+```bash
+docker pull ghcr.io/simonmak-ascent/openscan:1.0.0
+docker run --rm ghcr.io/simonmak-ascent/openscan:1.0.0 doctor --json
+docker run --rm -v "$PWD/project:/work/project" ghcr.io/simonmak-ascent/openscan:1.0.0 \
+  scan --target /work/project --plugin gitleaks --format json
+```
+
+Use `--user "$(id -u):$(id -g)"` together with a writable work root and `HOME` (e.g. `-w /work -v "$PWD:/work" -e HOME=/tmp`) when bind-mounted output should be owned by your user. See
+[`docs/container.md`](docs/container.md) for build, run contract, cache envs, ZAP notes and the
+pinned versions table.
+
+## OWASP ASVS 5.0 Level 1/2
+
+`scan --preset owasp-l1` / `--preset owasp-l2` selects the ASVS-oriented tool set. Findings carry
+`asvs` requirement ids and reports include a conservative L1/L2 coverage block (`reported`,
+`checked-no-finding`, `not-covered` — never certified or compliant). See
+[`docs/owasp-asvs.md`](docs/owasp-asvs.md); the threat model and SSDF mapping are in
+[`docs/threat-model.md`](docs/threat-model.md).
+
 ## Commands
 
 ```bash
-node src/cli.ts scan --target <dir|url> [--plugin <id>]... [--format json|sarif|pdf]
+node src/cli.ts scan --target <dir|url> [--plugin <id>]... [--preset owasp-l1|owasp-l2] [--format json|sarif|pdf]
      [--output <file>] [--sort relevance|severity] [--explain] [--fail-on <severity>]
      [--allow-active] [--allow-remote]
 node src/cli.ts doctor [--json]       # every tool's availability, version and install hint
@@ -237,7 +261,7 @@ for the pipeline and trace checkpoints. The design is [`docs/openscan-design.md`
 ## The complete tool catalogue
 
 The full catalogue — tool, capability, binary, install hint, parser and default-enabled flag — is
-[`docs/tools.md`](docs/tools.md). The release ships 14 command adapters plus the `lab` code plugin.
+[`docs/tools.md`](docs/tools.md). The release ships 13 command adapters, the `zap-baseline` code plugin and the `lab` demo code plugin.
 
 | tool | what OpenScan adds |
 |---|---|

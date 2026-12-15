@@ -10,7 +10,7 @@ First official release: the all-inclusive OpenScan package.
 
 ### Added
 
-- **Complete tool catalogue** — 14 command adapters over open-source security tools: semgrep,
+- **Complete tool catalogue** — 14 tool adapters (13 command adapters plus the `zap-baseline` code plugin) over open-source security tools: semgrep,
   gitleaks, trivy, osv-scanner, pnpm-audit, nuclei, bandit, gosec, njsscan, trufflehog, grype,
   checkov, hadolint and zap-baseline, plus the `lab` code plugin over `targets/owasp-lab/`.
   Seven new parsers: `bandit-json`, `njsscan-json`, `trufflehog-jsonl`, `grype-json`,
@@ -36,10 +36,24 @@ First official release: the all-inclusive OpenScan package.
   preflight, JSON depth cap, single-pass placeholder substitution, 0600 evidence via
   `O_EXCL`/`O_NOFOLLOW`, secret redaction in findings, code-plugin timeout/abort handling.
 
+- **Self-contained container image** — `Dockerfile` bundling OpenScan 1.0.0 with all 14 tool
+  adapters (13 command adapters plus the `zap-baseline` code plugin: semgrep, bandit, njsscan,
+  gosec, gitleaks, trufflehog, trivy, osv-scanner, pnpm-audit, grype, checkov, hadolint,
+  nuclei + templates, ZAP 2.17.1), pinned in
+  `container/versions.json`, checked by `scripts/check-versions.mjs` (`pnpm run check:versions`)
+  and exercised by `scripts/container-smoke.sh` (`pnpm run test:container`).
+- **OWASP ASVS 5.0.0 Level 1/2 coverage** — vendored ASVS 5.0.0 requirement CSV, derived CWE
+  crosswalk, `asvs` finding tags, conservative L1/L2 coverage in JSON/PDF, SARIF taxonomies and
+  the `--preset owasp-l1` / `--preset owasp-l2` CLI presets; documented in `docs/owasp-asvs.md`.
+- **Threat model** — `docs/threat-model.md` with NIST SSDF (SP 800-218) mapping.
+
 ### Notes
 
 - Published on npm as `@simonmak-ascent/openscan` (the unscoped `openscan` name belongs to another
   publisher); the installed command is `openscan`.
+- The npm package bundles no tool binaries; the container image includes the listed tools under
+  their own licences and documents their versions in `container/versions.json` and
+  `docs/container.md`.
 - OpenScan invokes locally installed binaries and redistributes none of them; see
   `THIRD-PARTY-NOTICES.md`.
 - OpenScan maps findings to OWASP Top 10:2025 and is not certified against any standard.

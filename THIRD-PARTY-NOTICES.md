@@ -1,9 +1,11 @@
 # Third-party notices
 
-OpenScan invokes locally installed open-source tools and **redistributes nothing** from them: no
-binaries, no rule packs, no databases. This file credits the tools the built-in adapters wrap and
-records their licence identifiers (SPDX). The authoritative metadata for each tool is its own
-plugin manifest (`plugins/<id>/plugin.json` `links`).
+The **npm package** invokes locally installed open-source tools and redistributes nothing from them:
+no binaries, no rule packs, no databases. The **container image** (see `docs/container.md`) includes
+the listed tools under their own licences below; their versions are documented in
+`container/versions.json`. This file credits the tools the built-in adapters wrap and records their
+licence identifiers (SPDX). The authoritative metadata for each tool is its own plugin manifest
+(`plugins/<id>/plugin.json` `links`).
 
 OpenScan itself is MIT-licensed under [`LICENSE`](LICENSE).
 
@@ -31,10 +33,15 @@ OpenScan itself is MIT-licensed under [`LICENSE`](LICENSE).
 - **Gitleaks** is MIT; OpenScan always passes `--redact` and keeps raw reports only in evidence.
 - **Trivy** and **OSV-Scanner** may download their vulnerability databases at run time; those
   databases have their own licences.
-- **Nuclei** templates are MIT; OpenScan does not bundle templates.
+- **Nuclei** templates are MIT; the npm package does not bundle templates, while the container
+  image bundles the pinned nuclei-templates tag (documented in `container/versions.json`).
 - **pnpm** is MIT.
 - **TruffleHog** is AGPL-3.0; OpenScan invokes it as a separate local binary and does not link or
   redistribute it.
 - **Hadolint** is GPL-3.0 and **njsscan** is LGPL-3.0; both are invoked as separate local
   binaries.
+- **ZAP** in the container carries two documented local patches in `docs/container.md`: the vendored
+  `zap_common.py` launches ZAP on `127.0.0.1` instead of `0.0.0.0`, and `zap-baseline.py` sets
+  `use_af = False` so the non-AF path honours the absolute `-J <report path>` the OpenScan plugin
+  passes (the AF report job rewrites it under `/zap/wrk/`).
 - Names and links are factual attribution only; no endorsement or trademark right is claimed.

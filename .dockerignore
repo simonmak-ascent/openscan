@@ -1,0 +1,11 @@
+.git
+node_modules
+dist
+.openscan
+evidence
+coverage
+.env
+.env.*
+.playwright-mcp
+.difflens
+*.db

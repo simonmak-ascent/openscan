@@ -258,6 +258,88 @@ describe("scan CLI contracts", () => {
     }
   })
 
+  it("selects the OWASP L1/L2 presets, honours disable/override and rejects --preset with --plugin", async () => {
+    const root = tempDir()
+    const targetDir = path.join(root, "targets", "demo")
+    fs.mkdirSync(targetDir, { recursive: true })
+    fs.writeFileSync(path.join(targetDir, "target.json"), JSON.stringify({ id: "demo", kind: "path", path: "." }))
+    const addPlugin = (dirRel: string, id: string, name = `Tool ${id}`) => {
+      const dir = path.join(root, dirRel, id)
+      fs.mkdirSync(dir, { recursive: true })
+      fs.writeFileSync(
+        path.join(dir, "plugin.json"),
+        JSON.stringify({
+          schemaVersion: 1,
+          id,
+          name,
+          version: "0.1.0",
+          description: "preset fixture",
+          kind: "command",
+          capabilities: ["sast"],
+          targets: ["path"],
+          command: { argv: ["node", "-e", `process.stdout.write(${JSON.stringify(SARIF_ONE_HIGH)})`, "{target}"], parser: "sarif" },
+        }),
+      )
+      return dir
+    }
+    const presetIds = [
+      "semgrep",
+      "gitleaks",
+      "trivy",
+      "osv-scanner",
+      "pnpm-audit",
+      "bandit",
+      "njsscan",
+      "gosec",
+      "trufflehog",
+      "grype",
+      "checkov",
+      "hadolint",
+    ]
+    for (const id of presetIds) addPlugin("plugins", id)
+    addPlugin("custom", "semgrep", "Override Semgrep")
+    const override: Record<string, string> = { semgrep: "./custom/semgrep" }
+    for (const id of presetIds) if (id !== "semgrep") override[id] = `./plugins/${id}`
+    fs.writeFileSync(
+      path.join(root, "openscan.config.json"),
+      JSON.stringify({
+        pluginDirs: ["./plugins", "./custom"],
+        plugins: { enable: [], disable: ["gitleaks"], override },
+      }),
+    )
+    const out = path.join(root, "out.json")
+    await expect(
+      main(["scan", "--target", targetDir, "--preset", "owasp-l1", "--format", "json", "--output", out], root),
+    ).resolves.toBe(0)
+    const l1 = JSON.parse(fs.readFileSync(out, "utf8")) as { tools: { id: string; name: string }[] }
+    const l1Ids = l1.tools.map((tool) => tool.id)
+    expect(l1Ids).toContain("semgrep")
+    expect(l1Ids).toContain("bandit")
+    expect(l1Ids).not.toContain("gitleaks")
+    expect(l1Ids).not.toContain("gosec")
+    expect(l1.tools.find((tool) => tool.id === "semgrep")?.name).toBe("Override Semgrep")
+    await expect(
+      main(["scan", "--target", targetDir, "--preset", "owasp-l2", "--format", "json", "--output", out], root),
+    ).resolves.toBe(0)
+    const l2 = JSON.parse(fs.readFileSync(out, "utf8")) as { tools: { id: string }[] }
+    const l2Ids = l2.tools.map((tool) => tool.id)
+    for (const id of ["gosec", "trufflehog", "grype", "checkov", "hadolint"]) expect(l2Ids).toContain(id)
+    expect(l2Ids).not.toContain("gitleaks")
+    await expect(
+      main(["scan", "--target", targetDir, "--preset", "owasp-l1", "--plugin", "semgrep"], root),
+    ).resolves.toBe(1)
+    const helpLines: string[] = []
+    const helpSpy = vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => {
+      helpLines.push(args.map(String).join(" "))
+    })
+    try {
+      await expect(main([], root)).resolves.toBe(0)
+    } finally {
+      helpSpy.mockRestore()
+    }
+    expect(helpLines.join("\n")).toContain("--preset owasp-l1")
+  })
+
   it("prints trace columns for a run and exits 1 for an unknown run", async () => {
     const { root, targetDir } = workspace()
     await main(["scan", "--target", targetDir, "--plugin", "demo", "--format", "json", "--output", path.join(root, "x.json")], root)
