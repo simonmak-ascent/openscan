@@ -7,7 +7,9 @@
     "pnpm typecheck",
     "pnpm --filter owasp-lab test",
     "node src/cli.ts plugins validate templates/plugin",
-    "node src/cli.ts scan --target targets/owasp-lab --plugin lab --format json --output /tmp/openscan-compliance.json"
+    "node src/cli.ts scan --target targets/owasp-lab --plugin lab --format json --output /tmp/openscan-compliance.json",
+    "pnpm test:e2e",
+    "node src/release/pack-check.ts"
   ],
   "required_checks": [],
   "deploy": {

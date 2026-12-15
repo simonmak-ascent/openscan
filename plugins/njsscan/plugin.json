@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "njsscan",
+  "name": "njsscan",
+  "version": "0.1.0",
+  "description": "Node.js static analysis via njsscan; its nodejs/templates rule maps are flattened into the shared schema with CWE and OWASP Top 10:2025 mapping.",
+  "kind": "command",
+  "capabilities": ["sast"],
+  "targets": ["path"],
+  "requires": {
+    "binaries": ["njsscan"]
+  },
+  "install": {
+    "hint": "pipx install njsscan",
+    "url": "https://github.com/ajinabraham/njsscan"
+  },
+  "links": {
+    "homepage": "https://github.com/ajinabraham/njsscan",
+    "repository": "https://github.com/ajinabraham/njsscan",
+    "license": "LGPL-3.0"
+  },
+  "valueAdd": "Flattens njsscan's rule-keyed result maps into one finding schema and maps their CWE metadata to OWASP Top 10:2025.",
+  "command": {
+    "argv": ["njsscan", "--json", "--", "{target}"],
+    "parser": "njsscan-json",
+    "exitCodes": {
+      "findings": [0, 1]
+    }
+  }
+}

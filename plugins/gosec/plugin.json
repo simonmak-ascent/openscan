@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "gosec",
+  "name": "gosec",
+  "version": "0.1.0",
+  "description": "Go static analysis via gosec, emitted as SARIF and parsed by the shared sarif parser. Runs in the target directory over ./...; a non-Go target exits non-zero, so it is not default-enabled.",
+  "kind": "command",
+  "capabilities": ["sast"],
+  "targets": ["path"],
+  "requires": {
+    "binaries": ["gosec"]
+  },
+  "install": {
+    "hint": "go install github.com/securego/gosec/v2/cmd/gosec@latest",
+    "url": "https://securego.io"
+  },
+  "links": {
+    "homepage": "https://securego.io",
+    "repository": "https://github.com/securego/gosec",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Reuses the shared SARIF parser so Go findings share the same severity scale and OWASP Top 10:2025 mapping as every other adapter.",
+  "command": {
+    "argv": ["gosec", "-fmt=sarif", "./..."],
+    "cwd": "target",
+    "parser": "sarif",
+    "exitCodes": {
+      "findings": [0, 1]
+    }
+  }
+}

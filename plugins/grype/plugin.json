@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "grype",
+  "name": "Grype",
+  "version": "0.1.0",
+  "description": "Vulnerability scanning of dependencies and container images via Grype JSON output; fix versions become the remediation hint. Not default-enabled because Grype downloads and updates its vulnerability database.",
+  "kind": "command",
+  "capabilities": ["dependencies", "container"],
+  "targets": ["path"],
+  "requires": {
+    "binaries": ["grype"]
+  },
+  "install": {
+    "hint": "brew install grype",
+    "url": "https://github.com/anchore/grype"
+  },
+  "links": {
+    "homepage": "https://anchore.com/opensource/",
+    "repository": "https://github.com/anchore/grype",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Maps Grype severities to the shared scale, sets fixable and a fixed-version remediation from advisory data, and maps CWEs to OWASP Top 10:2025. Downloads its vulnerability database on first use.",
+  "command": {
+    "argv": ["grype", "dir:{target}", "-o", "json"],
+    "parser": "grype-json",
+    "exitCodes": {
+      "findings": [0]
+    }
+  }
+}

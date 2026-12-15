@@ -84,6 +84,38 @@ describe("PluginManifestSchema", () => {
     expect(PluginManifestSchema.safeParse({ ...commandManifest, valueAdd: "" }).success).toBe(false)
   })
 
+  it("accepts every documented parser id and rejects an unknown one", () => {
+    for (const parser of [
+      "semgrep-json",
+      "gitleaks-json",
+      "trivy-json",
+      "osv-json",
+      "pnpm-audit-json",
+      "nuclei-jsonl",
+      "sarif",
+      "vitest-json",
+      "bandit-json",
+      "njsscan-json",
+      "trufflehog-jsonl",
+      "grype-json",
+      "checkov-json",
+      "hadolint-json",
+      "zap-json",
+    ]) {
+      const result = PluginManifestSchema.safeParse({
+        ...commandManifest,
+        command: { argv: ["tool", "{target}"], parser },
+      })
+      expect(result.success, parser).toBe(true)
+    }
+    expect(
+      PluginManifestSchema.safeParse({
+        ...commandManifest,
+        command: { argv: ["tool"], parser: "definitely-not-a-parser" },
+      }).success,
+    ).toBe(false)
+  })
+
   it("rejects bad command fields", () => {
     expect(
       PluginManifestSchema.safeParse({

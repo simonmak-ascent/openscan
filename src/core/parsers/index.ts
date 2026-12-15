@@ -5,13 +5,20 @@
  * throws, and the runner records a parse failure as a plugin-error finding.
  */
 import type { ParserId, RawFinding } from "../plugin.ts"
+import { parseBandit } from "./bandit.ts"
+import { parseCheckov } from "./checkov.ts"
 import { parseGitleaks } from "./gitleaks.ts"
+import { parseGrype } from "./grype.ts"
+import { parseHadolint } from "./hadolint.ts"
+import { parseNjsscan } from "./njsscan.ts"
 import { parseNucleiJsonl } from "./nuclei.ts"
 import { parseOsv } from "./osv.ts"
 import { parsePnpmAudit } from "./pnpm-audit.ts"
 import { parseSarif } from "./sarif.ts"
 import { parseSemgrep } from "./semgrep.ts"
 import { parseTrivy } from "./trivy.ts"
+import { parseTrufflehog } from "./trufflehog.ts"
+import { parseZap } from "./zap.ts"
 
 export interface ParseContext {
   plugin: string
@@ -60,6 +67,13 @@ const PARSERS: Partial<Record<ParserId, Parser>> = {
   "osv-json": (text) => parseOsv(text),
   "pnpm-audit-json": (text) => parsePnpmAudit(text),
   "nuclei-jsonl": (text) => parseNucleiJsonl(text),
+  "bandit-json": (text) => parseBandit(text),
+  "njsscan-json": (text) => parseNjsscan(text),
+  "trufflehog-jsonl": (text) => parseTrufflehog(text),
+  "grype-json": (text) => parseGrype(text),
+  "checkov-json": (text) => parseCheckov(text),
+  "hadolint-json": (text) => parseHadolint(text),
+  "zap-json": (text) => parseZap(text),
   // Vitest JSON carries test assertions, not findings; only a code plugin (the lab) maps them.
   // A command manifest declaring this id gets a clear parse error instead of "not registered".
   "vitest-json": () => {

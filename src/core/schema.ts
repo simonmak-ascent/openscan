@@ -28,6 +28,13 @@ export const ParserIdSchema = z.enum([
   "nuclei-jsonl",
   "sarif",
   "vitest-json",
+  "bandit-json",
+  "njsscan-json",
+  "trufflehog-jsonl",
+  "grype-json",
+  "checkov-json",
+  "hadolint-json",
+  "zap-json",
 ])
 
 const PluginIdSchema = z.string().regex(/^[a-z][a-z0-9-]*$/, "must match /^[a-z][a-z0-9-]*$/")

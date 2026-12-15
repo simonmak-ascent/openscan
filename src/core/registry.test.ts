@@ -3,7 +3,15 @@ import os from "node:os"
 import path from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 
-import { RegistryError, binaryAvailable, buildRegistry, discoverManifests } from "./registry.ts"
+import { loadConfig } from "./config.ts"
+import {
+  RegistryError,
+  binaryAvailable,
+  buildRegistry,
+  discoverManifests,
+  registryFromConfig,
+  resolvePluginDirs,
+} from "./registry.ts"
 
 const scratch: string[] = []
 
@@ -128,6 +136,33 @@ describe("buildRegistry", () => {
     )
     expect(plugin?.state).toBe("unavailable")
     expect(plugin?.missingEntry).toMatch(/index\.ts$/)
+  })
+})
+
+describe("resolvePluginDirs", () => {
+  it("treats the compiled dist/plugins and its source sibling as the same bundled plugins", () => {
+    const base = path.join(os.tmpdir(), "ws")
+    expect(resolvePluginDirs([path.join(base, "plugins")], path.join(base, "dist", "plugins"))).toEqual([
+      path.join(base, "plugins"),
+    ])
+    expect(resolvePluginDirs([path.join(base, "plugins")], path.join(base, "plugins"))).toEqual([
+      path.join(base, "plugins"),
+    ])
+    expect(
+      resolvePluginDirs([path.join(base, "proj", "plugins")], path.join(base, "dist", "plugins")),
+    ).toEqual([path.join(base, "dist", "plugins"), path.join(base, "proj", "plugins")])
+  })
+})
+
+describe("registryFromConfig", () => {
+  it("keeps the bundled plugins when a project has its own plugins directory", () => {
+    const root = tempDir()
+    pluginDir(root, "my-plugin", commandManifest("my-plugin"))
+    const loaded = loadConfig(root)
+    loaded.config.plugins.enable = ["semgrep", "my-plugin"]
+    const registry = registryFromConfig(loaded)
+    expect(registry.byId("semgrep")).toBeDefined()
+    expect(registry.byId("my-plugin")?.state).not.toBe("disabled")
   })
 })
 

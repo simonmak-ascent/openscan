@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "trufflehog",
+  "name": "TruffleHog",
+  "version": "0.1.0",
+  "description": "Secret detection over the filesystem with TruffleHog JSONL output. Runs with --no-verification and --fail; raw secret values are never copied into findings and stay only in the raw evidence. Not default-enabled because it is a heavier scan than gitleaks and is AGPL-3.0.",
+  "kind": "command",
+  "capabilities": ["secrets"],
+  "targets": ["path"],
+  "requires": {
+    "binaries": ["trufflehog"]
+  },
+  "install": {
+    "hint": "go install github.com/trufflesecurity/trufflehog/v3@latest",
+    "url": "https://github.com/trufflesecurity/trufflehog"
+  },
+  "links": {
+    "homepage": "https://trufflesecurity.com/trufflehog",
+    "repository": "https://github.com/trufflesecurity/trufflehog",
+    "license": "AGPL-3.0"
+  },
+  "valueAdd": "Secrets are redacted in findings (the raw output is kept only in evidence), detections normalise to the shared scale and repeats are deduped by fingerprint. Not default-enabled (heavier scan; gitleaks already covers secrets). AGPL-3.0: review before redistribution.",
+  "command": {
+    "argv": ["trufflehog", "filesystem", "--json", "--no-verification", "--fail", "{target}"],
+    "parser": "trufflehog-jsonl",
+    "exitCodes": {
+      "findings": [0, 183]
+    }
+  }
+}

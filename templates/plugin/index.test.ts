@@ -2,18 +2,18 @@ import fs from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
 
-import { PluginManifestSchema } from "../../src/core/schema.ts"
 import plugin from "./index.ts"
 
-const manifest = PluginManifestSchema.parse(
-  JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "plugin.json"), "utf8")),
-)
+const manifest = JSON.parse(
+  fs.readFileSync(path.join(import.meta.dirname, "plugin.json"), "utf8"),
+) as { schemaVersion: number; id: string; description: string; kind: string }
 
 describe("my plugin", () => {
   it("has a valid manifest", () => {
     expect(manifest.schemaVersion).toBe(1)
     expect(manifest.id).toMatch(/^[a-z][a-z0-9-]*$/)
     expect(manifest.description.length).toBeGreaterThan(0)
+    expect(["command", "code"]).toContain(manifest.kind)
   })
 
   it("returns raw findings from run(ctx)", async () => {

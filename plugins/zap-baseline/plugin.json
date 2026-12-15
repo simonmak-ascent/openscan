@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "zap-baseline",
+  "name": "ZAP Baseline",
+  "version": "0.1.0",
+  "description": "Passive DAST against a URL target via the ZAP baseline script. Runs alone and is gated by --allow-active like every DAST plugin. Requires a Docker daemon and the zaproxy Python package and pulls the ZAP image on first run.",
+  "kind": "command",
+  "capabilities": ["dast"],
+  "targets": ["url"],
+  "requires": {
+    "binaries": ["zap-baseline.py"]
+  },
+  "install": {
+    "hint": "Install ZAP's zap-baseline.py on PATH; it needs a Docker daemon and the zaproxy Python package (pip install zaproxy) and pulls the ZAP image on first run.",
+    "url": "https://www.zaproxy.org/docs/docker/baseline-scan/"
+  },
+  "links": {
+    "homepage": "https://www.zaproxy.org/",
+    "repository": "https://github.com/zaproxy/zaproxy",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Normalises passive baseline alerts into the shared schema behind the explicit --allow-active guard; needs Docker and network on first run, so it is not default-enabled.",
+  "command": {
+    "argv": ["zap-baseline.py", "-J", "/dev/stdout", "-t{target}"],
+    "parser": "zap-json",
+    "exitCodes": {
+      "findings": [0, 1, 2]
+    }
+  },
+  "exclusive": true
+}

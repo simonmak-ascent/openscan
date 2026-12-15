@@ -1,28 +1,24 @@
 # AGENTS.md — OpenScan
 
-This repo is being built into **OpenScan**, a local plugin-driven security scanner. The current tree is
-still the **OWASP Lab 2025** application (`package.json` name `owasp-lab`): a deliberately vulnerable
-Node app whose 21 tests are its contract.
+**OpenScan 1.0.0** is a local, plugin-driven security scanner over open-source tools
+(`package.json` name `openscan`, MIT licence in `LICENSE`).
 
-## Status: mid-migration
+## Status: 1.0.0 release
 
-- `docs/openscan-design.md` is the approved design, contract and file-by-file plan; `TASKS.md` tracks the
-  work-package rows. Read the design before changing structure. Do not start the migration piecemeal:
-  row 3.2 (review the plan) is `ready` and 3.3+ are blocked on it.
-- `docs/openscan-v2-addendum.md` extends the design for the seven operator objectives and supersedes its
-  duplicated interface snippets where they differ. Its work is 58 atomic tasks: each names `depends on:`
-  edges, the files it touches, an `est:` under 15 minutes, acceptance criteria and a `verify:` command
-  that can fail. Execute them in dependency order, never a milestone as one blob; `TASKS.md row 4.1` is
-  the first of the rows they satisfy, and `TASKS.md` is the only place the current row state lives.
-- Only `src/core/plugin.ts` and `src/core/owasp.ts` exist of the framework so far; their tests exercise
-  the contract, but no runtime module imports them yet. The design doc duplicates the plugin contract —
-  keep the two in sync, and treat the design doc as authoritative on intended shape.
-- The plan moves the lab unchanged to `targets/owasp-lab/`; its 21 tests must stay green through the move.
-  The GitHub repo and local clone are already `openscan`; T20 is the in-tree rename only. Do not create
-  a `cyber-security` repo or move the clone again. Until T8 creates `pnpm-workspace.yaml`, there is no
-  `owasp-lab` workspace package, so run `pnpm test` at the root.
-- `TASKS.md` statuses must use the legend (`done` / `applied` / `ready` / `blocked by <row>` / …):
-  `python3 ~/.config/opencode/bin/plan-state.py --path ./TASKS.md --require-complete`.
+- The framework is implemented and released: `src/core/` (contract, schemas, config, registry,
+  runner, findings, trace, doctor, parsers, reports), `src/cli.ts`, `src/web/`, `plugins/*` (14
+  command adapters plus the `lab` code plugin) and `templates/plugin/`.
+- `docs/tools.md` is the complete tool catalogue; `node src/cli.ts doctor [--json]` reports every
+  tool's availability, version and install hint and never installs anything.
+- `docs/openscan-release-plan.md` is the 1.0.0 release plan (36 atomic tasks, rows 6.1–6.6 in
+  `TASKS.md`); `docs/openscan-design.md` and `docs/openscan-v2-addendum.md` hold the earlier design
+  and v2 addendum. `TASKS.md` is the only place the current row state lives, and its statuses must
+  use the legend: `python3 ~/.config/opencode/bin/plan-state.py --path ./TASKS.md --require-complete`.
+- The OWASP lab lives unchanged in `targets/owasp-lab/` as the deliberately vulnerable demo target
+  (21 tests); it is excluded from the npm package. Never create a `cyber-security` repo or move the
+  clone again.
+- Release checks: `pnpm test`, `pnpm typecheck`, `pnpm --filter owasp-lab test`,
+  `pnpm run check:pack`, `pnpm test:e2e`; the checklist is `docs/release.md`.
 
 ## Safety (the lab is intentionally insecure)
 
@@ -38,22 +34,28 @@ Node app whose 21 tests are its contract.
 
 ## Commands
 
-Requires Node >= 24 (TypeScript is run directly by Node type stripping; there is no build step) and
-pnpm (`packageManager: pnpm@10.30.3`). Never use npm/yarn.
+Requires Node >= 24 and pnpm (`packageManager: pnpm@10.30.3`). Never use npm/yarn. In a checkout
+Node runs the TypeScript directly; the published package is compiled to `dist/` by `pnpm run build`
+(also run automatically by `prepack`) because Node refuses `.ts` inside `node_modules`.
 
 ```bash
 pnpm install
-pnpm start                 # node src/server.ts → http://127.0.0.1:3000
-pnpm test                  # vitest run — 27 tests (21 lab in src/server.test.ts + 6 core)
+pnpm test                  # vitest run — root suite (framework, adapters, web, CLI)
 pnpm typecheck             # tsc --noEmit
-pnpm exec vitest run src/server.test.ts -t "A01"   # single test / pattern
+pnpm --filter owasp-lab test   # the 21 lab tests
+pnpm test:e2e              # offline release end-to-end check against the lab target
+pnpm run check:pack        # pnpm pack + tarball contents + run the packed bin
+pnpm run build             # compile src/ + lab plugin to dist/ (prepack)
+node src/cli.ts doctor     # tool availability, version and install hint
+node src/cli.ts serve      # loopback UI on http://127.0.0.1:3001
+node src/cli.ts scan --target targets/owasp-lab --plugin lab --format json
 ```
 
-There is no lint/format config and no CI workflow yet; verification is `pnpm typecheck && pnpm test`.
-`vitest.config.ts` already excludes `**/targets/**` and `**/.openscan/**` ahead of the framework move.
+There is no lint/format config and no CI workflow yet; verification is `pnpm test && pnpm typecheck`
+plus the lab, e2e and pack checks. `vitest.config.ts` excludes `**/targets/**` and `**/.openscan/**`.
 
-TypeScript settings that bite: `allowImportingTsExtensions` (imports carry `.ts`, e.g.
-`./progress.ts`), `verbatimModuleSyntax` (type-only imports must use `import type`),
+TypeScript settings that bite: `allowImportingTsExtensions` (imports carry `.ts` in source; the
+build rewrites them to `.js`), `verbatimModuleSyntax` (type-only imports must use `import type`),
 `erasableSyntaxOnly` (no enums, namespaces or constructor parameter properties).
 
 ## Lab architecture and gotchas
