@@ -38,6 +38,8 @@ First official release: the all-inclusive OpenScan package.
 
 ### Notes
 
+- Published on npm as `@simonmak-ascent/openscan` (the unscoped `openscan` name belongs to another
+  publisher); the installed command is `openscan`.
 - OpenScan invokes locally installed binaries and redistributes none of them; see
   `THIRD-PARTY-NOTICES.md`.
 - OpenScan maps findings to OWASP Top 10:2025 and is not certified against any standard.
