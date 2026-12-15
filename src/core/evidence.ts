@@ -30,6 +30,8 @@ export interface RunPluginMeta {
   /** SHA-256 of the manifest bytes, so a run names exactly what ran. */
   manifestSha256: string
   state: string
+  /** Extra argv from `plugins.args`, when any were passed to this plugin. */
+  args?: string[]
 }
 
 export interface RunMeta {
@@ -41,6 +43,8 @@ export interface RunMeta {
   plugins: RunPluginMeta[]
   tools: ToolInfo[]
   reportFormats: string[]
+  /** Operator-supplied scan scope (target/owner statement) recorded before active DAST. */
+  scope?: { note: string; owner?: string; recordedAt: string }
   exitCode?: number
 }
 

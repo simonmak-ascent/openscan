@@ -25,6 +25,7 @@ OpenScan itself is MIT-licensed under [`LICENSE`](LICENSE).
 | checkov | Checkov | https://www.checkov.io | Apache-2.0 |
 | hadolint | Hadolint | https://hadolint.github.io/hadolint/ | GPL-3.0 |
 | zap-baseline | ZAP Baseline | https://www.zaproxy.org/ | Apache-2.0 |
+| zap-full | ZAP Full Scan | https://www.zaproxy.org/ | Apache-2.0 |
 
 ## Notes
 

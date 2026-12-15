@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>OpenScan — local OWASP Top 10:2025 security scanner</title>
-<meta name="description" content="OpenScan is a local, plugin-driven security scanner over 14 open-source SAST, secrets, dependency, IaC and DAST tools, mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.">
+<meta name="description" content="OpenScan is a local, plugin-driven security scanner over 15 open-source SAST, secrets, dependency, IaC and DAST tools, mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.">
 <link rel="canonical" href="https://simonmak-ascent.github.io/openscan/">
 <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -35,7 +35,7 @@
     <div class="hero-copy">
       <p class="eyebrow">Local security scanner · OWASP Top 10:2025</p>
       <h1>OpenScan</h1>
-      <p class="lede">One local, plugin-driven scanner over <strong>14 open-source security tools</strong>: one finding schema, traceable runs for every scan, and JSON, SARIF and deterministic PDF reports mapped to <strong>OWASP Top 10:2025</strong>.</p>
+      <p class="lede">One local, plugin-driven scanner over <strong>15 open-source security tools</strong>: one finding schema, traceable runs for every scan, and JSON, SARIF and deterministic PDF reports mapped to <strong>OWASP Top 10:2025</strong>.</p>
       <p class="cta-row">
         <a class="btn-primary" href="#quickstart">Run it locally</a>
         <a class="btn-secondary" href="architecture.html">Read the architecture</a>
@@ -64,7 +64,7 @@
     <ul class="points">
       <li>
         <h3>One framework over open-source tools</h3>
-        <p>semgrep, gitleaks, trivy, osv-scanner, pnpm-audit, nuclei, bandit, gosec, njsscan, trufflehog, grype, checkov, hadolint, zap-baseline and the demo <code>lab</code> plugin are discovered, validated and run from one manifest. OpenScan never installs a tool: a missing binary becomes one <code>plugin-unavailable</code> finding quoting the install hint.</p>
+        <p>semgrep, gitleaks, trivy, osv-scanner, pnpm-audit, nuclei, bandit, gosec, njsscan, trufflehog, grype, checkov, hadolint, zap-baseline, zap-full and the demo <code>lab</code> plugin are discovered, validated and run from one manifest. OpenScan never installs a tool: a missing binary becomes one <code>plugin-unavailable</code> finding quoting the install hint.</p>
       </li>
       <li>
         <h3>One finding schema</h3>
@@ -87,10 +87,10 @@
 
   <section id="tools" class="section wrap">
     <p class="eyebrow">02 · The catalogue</p>
-    <h2>14 tools, one catalogue</h2>
+    <h2>15 tools, one catalogue</h2>
     <p class="note">Run <code>node src/cli.ts doctor [--json]</code> for every tool's availability, version and install hint. DAST plugins only run with <code>--allow-active</code>; non-loopback URLs need <code>--allow-remote</code>.</p>
     <table class="tool-table">
-      <caption>14 command adapters and the demo lab code plugin, grouped by capability</caption>
+      <caption>15 tool adapters and the demo lab code plugin, grouped by capability</caption>
       <thead>
         <tr>
           <th scope="col">Tool</th>
@@ -113,6 +113,7 @@
         <tr><td data-label="Tool">hadolint</td><td data-label="Capability">IaC</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
         <tr><td data-label="Tool">nuclei</td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge badge-active">default · needs --allow-active</span></td></tr>
         <tr><td data-label="Tool">zap-baseline</td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge badge-active">opt-in · needs --allow-active</span></td></tr>
+        <tr><td data-label="Tool">zap-full</td><td data-label="Capability">DAST (active)</td><td data-label="Default"><span class="badge badge-active">opt-in · needs --allow-active</span></td></tr>
         <tr><td data-label="Tool">lab</td><td data-label="Capability">Demo code plugin</td><td data-label="Default"><span class="badge badge-optin">--plugin lab</span></td></tr>
       </tbody>
     </table>
@@ -157,7 +158,7 @@ node src/cli.ts serve   # 127.0.0.1:3001</code></pre>
       <li><strong>trace.jsonl</strong> — one checkpoint per step; <code>node src/cli.ts trace &lt;runId&gt;</code> prints the timeline.</li>
       <li><strong>Local UI</strong> — read-only loopback server on <code>127.0.0.1:3001</code>; every <code>/api/*</code> request requires a loopback Host, same-origin Origin/Sec-Fetch-Site and the <code>x-openscan-request: 1</code> header.</li>
     </ul>
-    <p class="note">CI controls: <code>--fail-on &lt;severity&gt;</code> exits <code>2</code> at or above the threshold, <code>0</code> otherwise, and <code>1</code> for a usage or run error. DAST plugins such as nuclei and zap-baseline require <code>--allow-active</code>.</p>
+    <p class="note">CI controls: <code>--fail-on &lt;severity&gt;</code> exits <code>2</code> at or above the threshold, <code>0</code> otherwise, and <code>1</code> for a usage or run error. DAST plugins such as nuclei, zap-baseline and zap-full require <code>--allow-active</code>.</p>
   </section>
 
   <section id="docs" class="section wrap">

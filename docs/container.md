@@ -4,8 +4,8 @@ title: OpenScan container
 ---
 # OpenScan container
 
-A self-contained image that bundles OpenScan 1.0.1 with all 14 tool adapters (13 command adapters
-plus the `zap-baseline` code plugin) and the
+A self-contained image that bundles OpenScan 1.0.1 with all 15 tool adapters (13 command adapters
+plus the `zap-baseline` and `zap-full` code plugins) and the
 `lab` plugin's Node/pnpm runtime), their versions pinned in `container/versions.json` and enforced
 at build time by `scripts/check-versions.mjs`. The npm package still bundles no tools; the image
 does, under their own licences (`THIRD-PARTY-NOTICES.md`).
@@ -67,7 +67,7 @@ The Dockerfile has seven stages: `versions-check`, `base` (node:24-bookworm-slim
 apt packages, user 10001, pinned pnpm), `binaries` (gitleaks, trivy, osv-scanner, hadolint, nuclei,
 trufflehog, grype, gosec with SHA-256 checks), `python-tools` (venv with semgrep, bandit, checkov,
 zaproxy, pyyaml; a separate venv for njsscan because njsscan pins an older semgrep), `tools`
-(ZAP 2.17.1, `/zap/wrk`, vendored baseline scripts, pinned nuclei-templates v10.5.4, and
+(ZAP 2.17.1, `/zap/wrk`, vendored baseline and full-scan scripts, pinned nuclei-templates v10.5.4, and
 `check-versions --installed`), `builder` (pnpm install/build, dist + production node_modules) and
 `runtime` (`/app` with dist/node_modules/package.json/docs, `/work/openscan.config.json`, smoke
 fixture at `/opt/openscan-smoke`, `USER 10001:10001`). `targets/` (the OWASP lab) is never copied
@@ -79,10 +79,55 @@ not byte-identical. trivy, osv-scanner and grype databases and `pnpm audit` stil
 use; nuclei templates and ZAP are bundled. SBOM, build provenance and cosign signing are optional
 operator steps and are not claimed here (no SLSA level is claimed).
 
+## Authenticated DAST and extra arguments
+
+`plugins.args` passes extra flags to a plugin (see `docs/plugins.md`). For ZAP authentication the
+context and rule files must be visible to ZAP inside the container: it resolves `-n` and `-c`
+under `/zap/wrk`, so mount them there (or use an absolute path inside a bind mount):
+
+```json
+{ "plugins": { "args": { "zap-baseline": ["-n", "/zap/wrk/zap-context.xml", "-U", "scan-user", "-z", "-config api.disablekey=true"] } } }
+```
+
+The session cookie lives **inside the operator-owned context file** (`<authentication>
+<session_management>`), never in an arg: args are recorded in the run metadata and the trace. A
+minimal context snippet:
+
+```xml
+<context>
+  <name>scan</name>
+  <authentication>
+    <type>manual</type>
+  </authentication>
+  <sessionManagement>
+    <type>cookieBasedSessionManagement</type>
+    <sessionTokens>
+      <sessionToken>
+        <type>cookieBasedSessionToken</type>
+        <name>sessionid</name>
+        <value>REPLACE_WITH_SESSION_COOKIE</value>
+      </sessionToken>
+    </sessionTokens>
+  </sessionManagement>
+</context>
+```
+
+`zap-full` is the active scan. Its outer code-plugin budget is the hard cap, so a full scan needs
+`scan.codeTimeoutMs` configured above its exec timeout with margin, e.g.
+`{ "scan": { "codeTimeoutMs": 1500000 } }` (default 300000, range 1000-3600000).
+
+## Scope record
+
+`scan --scope-note "<target/owner>" --scope-owner "<who>"` records the authorisation scope in
+`run.json` (`scope: { note, owner?, recordedAt }`). When active DAST runs without a note, the trace
+records a `scope-unconfirmed` checkpoint; it is never blocked.
+
 ## ZAP in the container
 
-ZAP 2.17.1 is installed under `/zap` and started locally by the vendored `zap-baseline.py`; no
-Docker daemon or Docker socket is needed. Two documented local deviations from zaproxy tag v2.17.1:
+ZAP 2.17.1 is installed under `/zap` and started locally by the vendored `zap-baseline.py` (and
+`zap-full-scan.py` for the active `zap-full` plugin); no Docker daemon or Docker socket is needed.
+Two documented local deviations from zaproxy tag v2.17.1 (the full-scan script needs none: it has
+no Automation Framework branch and writes the absolute report path directly):
 
 - `docker/zap_common.py` launches ZAP on `127.0.0.1` instead of `0.0.0.0`.
 - `docker/zap-baseline.py` sets `use_af = False`, so the baseline scan uses the non-Automation-

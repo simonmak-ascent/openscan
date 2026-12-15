@@ -151,6 +151,12 @@ export interface RunnerOptions {
   skipped?: { plugin: string; reason: string }[]
   /** Override the parser time budget (default 5 s); tests use a tiny value. */
   parseTimeoutMs?: number
+  /** Validated extra argv per plugin id (from `plugins.args`). */
+  pluginArgs?: Record<string, string[]>
+  /** Whether active DAST was allowed; recorded in the scope trace. */
+  allowActive?: boolean
+  /** Operator-supplied scan scope, recorded in run.json. */
+  scope?: { note: string; owner?: string }
   signal?: AbortSignal
   log?: (message: string) => void
 }
@@ -333,6 +339,15 @@ async function runPlugin(
   }
 
   trace.write("plugin-start", pluginId, { kind: plugin.manifest.kind })
+  if (
+    options.allowActive === true &&
+    options.scope === undefined &&
+    plugin.manifest.capabilities.includes("dast")
+  ) {
+    trace.write("scope-unconfirmed", pluginId, {
+      reason: "active DAST without a recorded scope note",
+    })
+  }
 
   if (plugin.state !== "available") {
     trace.write("preflight", pluginId, {
@@ -396,7 +411,9 @@ async function runPlugin(
       }
       const substitute = (value: string): string =>
         value.replace(/\{(target|workDir|evidenceDir)\}/g, (_, key: string) => placeholders[key] ?? "")
-      const argv = withTargetSeparator(spec.argv).map(substitute)
+      // Extra args come last, after the target and any `--`, and are never substituted.
+      const extraArgs = options.pluginArgs?.[pluginId] ?? []
+      const argv = [...withTargetSeparator(spec.argv).map(substitute), ...extraArgs]
       const [command, ...args] = argv
       if (command === undefined) throw new Error("empty argv")
       execResult = await exec(command, args, {
@@ -417,12 +434,46 @@ async function runPlugin(
         timedOut: execResult.timedOut,
         truncated: execResult.truncated,
         durationMs: Date.now() - started,
+        ...(extraArgs.length > 0 ? { args: extraArgs } : {}),
       })
       if (execResult.timedOut) {
         outcome = "timeout"
-        raw = [
-          stubFinding("plugin-timeout", `plugin ${pluginId} timed out; process group killed`, "high"),
-        ]
+        const timeoutFinding = stubFinding(
+          "plugin-timeout",
+          `plugin ${pluginId} timed out; process group killed`,
+          "high",
+        )
+        const context = { plugin: pluginId, evidence: [evidenceRel] }
+        const captured = execResult.stdout
+        let parsed: RawFinding[] | undefined
+        let parseError: unknown
+        try {
+          parsed = parseOutput(spec.parser, captured, context)
+        } catch (error) {
+          parseError = error
+          // A killed process usually leaves one unterminated line: retry once on the complete lines.
+          const lastNewline = captured.lastIndexOf("\n")
+          if (lastNewline >= 0 && !captured.endsWith("\n")) {
+            try {
+              parsed = parseOutput(spec.parser, captured.slice(0, lastNewline + 1), context)
+              parseError = undefined
+            } catch {
+              // keep the first error
+            }
+          }
+        }
+        raw = parsed !== undefined ? [timeoutFinding, ...parsed] : [timeoutFinding]
+        trace.write("parse", pluginId, {
+          parser: spec.parser,
+          partial: true,
+          reason: "command-timeout",
+          ...(parsed !== undefined ? { findings: parsed.length } : { error: String(parseError) }),
+          ...(parseError instanceof ParseDepthError
+            ? { limit: "depth-cap" }
+            : parseError instanceof ParseTimeoutError
+              ? { limit: "timeout" }
+              : {}),
+        })
       } else {
         const codes = spec.exitCodes ?? {}
         const findingsCodes = codes.findings ?? [0]
@@ -511,6 +562,7 @@ async function runPlugin(
         trace: (event, data) => {
           checkpoint(trace, pluginId, event, data)
         },
+        args: options.pluginArgs?.[pluginId] ?? [],
         signal: controller.signal,
         exec: (command, args, execOptions = {}) =>
           exec(command, args, { ...execOptions, signal: execOptions.signal ?? controller.signal }),
@@ -577,6 +629,9 @@ async function runPlugin(
         timedOut: codeTimedOut,
         truncated: false,
         durationMs: Date.now() - started,
+        ...((options.pluginArgs?.[pluginId] ?? []).length > 0
+          ? { args: options.pluginArgs?.[pluginId] }
+          : {}),
       })
     }
   } catch (error) {
@@ -662,6 +717,9 @@ export async function runScan(options: RunnerOptions): Promise<RunResult> {
     version: plugin.manifest.version,
     manifestSha256: sha256File(path.join(plugin.dir, "plugin.json")),
     state: plugin.state,
+    ...((options.pluginArgs?.[plugin.manifest.id] ?? []).length > 0
+      ? { args: options.pluginArgs?.[plugin.manifest.id] }
+      : {}),
   }))
   const tools = buildToolInventory(options.plugins)
   const versionByPlugin = new Map(tools.map((tool) => [tool.id, tool.version]))
@@ -678,6 +736,7 @@ export async function runScan(options: RunnerOptions): Promise<RunResult> {
     plugins: pluginsMeta,
     tools,
     reportFormats: options.reportFormats ?? [],
+    ...(options.scope !== undefined ? { scope: { ...options.scope, recordedAt: startedAt } } : {}),
   }
 
   const trace = new TraceWriter(paths.tracePath)

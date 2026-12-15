@@ -82,13 +82,15 @@ describe("buildToolInventory", () => {
 
 describe("built-in plugin manifests", () => {
   const pluginsDir = path.resolve(import.meta.dirname, "..", "..", "plugins")
+  // `plugins/_lib` is shared code, not a plugin: only directories with a manifest count.
   const dirs = fs
     .readdirSync(pluginsDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
+    .filter((name) => fs.existsSync(path.join(pluginsDir, name, "plugin.json")))
 
-  it("all fifteen built-ins carry an https homepage and a non-empty valueAdd", () => {
-    expect(dirs).toHaveLength(15)
+  it("all sixteen built-ins carry an https homepage and a non-empty valueAdd", () => {
+    expect(dirs).toHaveLength(16)
     for (const dir of dirs) {
       const manifest = PluginManifestSchema.parse(
         JSON.parse(fs.readFileSync(path.join(pluginsDir, dir, "plugin.json"), "utf8")),

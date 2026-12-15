@@ -9,6 +9,7 @@ export const EXPECTED_DOC_PAGES = [
   "openscan-v2-addendum",
   "openscan-release-plan",
   "openscan-container-plan",
+  "openscan-dast-plan",
   "owasp-asvs",
   "container",
   "threat-model",

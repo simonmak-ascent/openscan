@@ -45,6 +45,22 @@ describe("loadConfig", () => {
     expect(loaded.settings.keepRuns).toBe(3)
   })
 
+  it("returns the configured plugins.args map, and {} when absent", () => {
+    const dir = tempDir()
+    writeJson(path.join(dir, "openscan.config.json"), {
+      plugins: { args: { nuclei: ["-tags", "cve"] } },
+    })
+    expect(loadConfig(dir).config.plugins.args).toEqual({ nuclei: ["-tags", "cve"] })
+    expect(loadConfig(tempDir()).config.plugins.args).toEqual({})
+  })
+
+  it("reads scan.codeTimeoutMs, defaulting to 300000", () => {
+    const dir = tempDir()
+    writeJson(path.join(dir, "openscan.config.json"), { scan: { codeTimeoutMs: 960_000 } })
+    expect(loadConfig(dir).settings.codeTimeoutMs).toBe(960_000)
+    expect(loadConfig(tempDir()).settings.codeTimeoutMs).toBe(DEFAULTS.codeTimeoutMs)
+  })
+
   it("rejects an unknown key, naming the file", () => {
     const dir = tempDir()
     writeJson(path.join(dir, "openscan.config.json"), { scans: {} })

@@ -55,7 +55,7 @@ of security.
 `njsscan`. `--preset owasp-l2` adds `gosec`, `trufflehog`, `grype`, `checkov`, `hadolint`. A preset
 replaces the configured `plugins.enable` list while still honouring `plugins.disable` and
 `plugins.override`; combining a preset with `--plugin` is a usage error. DAST tools (`nuclei`,
-`zap-baseline`) remain opt-in and still require `--allow-active`.
+`zap-baseline`, `zap-full`) remain opt-in and still require `--allow-active`.
 
 ```bash
 node src/cli.ts scan --target targets/owasp-lab --preset owasp-l1 --format json
@@ -70,5 +70,5 @@ node src/cli.ts scan --target targets/owasp-lab --preset owasp-l2 --format pdf
 | V6, V13, V14 | secrets (`gitleaks`, `trufflehog`) | hardcoded credentials only |
 | V13, V14, V15 | dependencies / container (`trivy`, `osv-scanner`, `pnpm-audit`, `grype`) | known CVEs; not reachability |
 | V13 | iac (`checkov`, `hadolint`) | configuration/IaC only |
-| V1, V3–V5, V12–V14, V16 | dast (`nuclei`, `zap-baseline`) | passive/default rules, unauthenticated; `--allow-active` required |
+| V1, V3–V5, V12–V14, V16 | dast (`nuclei`, `zap-baseline`, `zap-full`) | passive/default rules by default, active only with `zap-full`; unauthenticated; `--allow-active` required |
 | V1–V17 manual | — | architecture, documentation, auth/session flow design, access-control design, business logic: `not-covered`, manual verification required |

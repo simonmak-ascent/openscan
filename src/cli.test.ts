@@ -340,6 +340,97 @@ describe("scan CLI contracts", () => {
     expect(helpLines.join("\n")).toContain("--preset owasp-l1")
   })
 
+  it("scope: records the note and owner in the run metadata", async () => {
+    const { root, targetDir } = workspace()
+    await expect(
+      main(
+        ["scan", "--target", targetDir, "--plugin", "demo", "--format", "json", "--output", path.join(root, "s.json"), "--scope-note", "owned by ops", "--scope-owner", "ops"],
+        root,
+      ),
+    ).resolves.toBe(0)
+    const runId = fs.readdirSync(path.join(root, ".openscan", "runs")).sort().pop()!
+    const meta = JSON.parse(
+      fs.readFileSync(path.join(root, ".openscan", "runs", runId, "run.json"), "utf8"),
+    ) as { scope?: { note: string; owner?: string } }
+    expect(meta.scope).toMatchObject({ note: "owned by ops", owner: "ops" })
+  })
+
+  it("scope: --scope-owner without --scope-note is a usage error", async () => {
+    const { root, targetDir } = workspace()
+    await expect(
+      main(["scan", "--target", targetDir, "--plugin", "demo", "--scope-owner", "ops"], root),
+    ).resolves.toBe(1)
+  })
+
+  it("scope: a non-DAST run records no scope checkpoint", async () => {
+    const { root, targetDir } = workspace()
+    await expect(
+      main(["scan", "--target", targetDir, "--plugin", "demo", "--format", "json", "--output", path.join(root, "n.json")], root),
+    ).resolves.toBe(0)
+    const runId = fs.readdirSync(path.join(root, ".openscan", "runs")).sort().pop()!
+    const trace = fs.readFileSync(path.join(root, ".openscan", "runs", runId, "trace.jsonl"), "utf8")
+    expect(trace).not.toContain("scope-unconfirmed")
+  })
+
+  it("plugin args: a known id is recorded and an unknown id exits 1", async () => {
+    const { root, targetDir } = workspace()
+    const out = path.join(root, "args.json")
+    fs.writeFileSync(
+      path.join(root, "openscan.config.json"),
+      JSON.stringify({ plugins: { enable: ["demo"], args: { demo: ["--extra", "value"] } } }),
+    )
+    await expect(
+      main(["scan", "--target", targetDir, "--format", "json", "--output", out], root),
+    ).resolves.toBe(0)
+    const runId = fs.readdirSync(path.join(root, ".openscan", "runs")).sort().pop()!
+    const meta = JSON.parse(
+      fs.readFileSync(path.join(root, ".openscan", "runs", runId, "run.json"), "utf8"),
+    ) as { plugins: { id: string; args?: string[] }[] }
+    expect(meta.plugins.find((plugin) => plugin.id === "demo")?.args).toEqual(["--extra", "value"])
+    fs.writeFileSync(
+      path.join(root, "openscan.config.json"),
+      JSON.stringify({ plugins: { enable: ["demo"], args: { "no-such-plugin": ["x"] } } }),
+    )
+    await expect(
+      main(["scan", "--target", targetDir, "--format", "json", "--output", out], root),
+    ).resolves.toBe(1)
+  })
+
+  it("data age: doctor --json reports a numeric day count, then null for an empty dir", async () => {
+    const { root } = workspace()
+    const dataDir = tempDir()
+    const file = path.join(dataDir, "db", "metadata.json")
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, "{}")
+    const twoDaysAgo = new Date(Date.now() - 2 * 86_400_000)
+    fs.utimesSync(file, twoDaysAgo, twoDaysAgo)
+    const saved = {
+      TRIVY_CACHE_DIR: process.env.TRIVY_CACHE_DIR,
+      GRYPE_DB_CACHE_DIR: process.env.GRYPE_DB_CACHE_DIR,
+      NUCLEI_TEMPLATES_DIR: process.env.NUCLEI_TEMPLATES_DIR,
+      PATH: process.env.PATH,
+    }
+    // No binaries on PATH: doctor must not spend its time probing installed tools here.
+    process.env.PATH = tempDir()
+    process.env.TRIVY_CACHE_DIR = dataDir
+    process.env.GRYPE_DB_CACHE_DIR = dataDir
+    process.env.NUCLEI_TEMPLATES_DIR = dataDir
+    try {
+      const json = await captureStdout(() => main(["doctor", "--json"], root))
+      const rows = JSON.parse(json.out) as { id: string; dataAge?: { days: number } | null }[]
+      expect(rows.find((row) => row.id === "trivy")?.dataAge?.days).toBe(2)
+      process.env.TRIVY_CACHE_DIR = tempDir()
+      const empty = await captureStdout(() => main(["doctor", "--json"], root))
+      const emptyRows = JSON.parse(empty.out) as { id: string; dataAge?: { days: number } | null }[]
+      expect(emptyRows.find((row) => row.id === "trivy")?.dataAge).toBeNull()
+    } finally {
+      for (const [key, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[key]
+        else process.env[key] = value
+      }
+    }
+  })
+
   it("prints trace columns for a run and exits 1 for an unknown run", async () => {
     const { root, targetDir } = workspace()
     await main(["scan", "--target", targetDir, "--plugin", "demo", "--format", "json", "--output", path.join(root, "x.json")], root)

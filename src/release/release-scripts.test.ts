@@ -34,4 +34,10 @@ describe("release scripts", () => {
       expect(fs.existsSync(path.join(root, rel)), rel).toBe(true)
     }
   })
+
+  it("the release checklist names both ZAP code plugins", () => {
+    const checklist = fs.readFileSync(path.join(root, "docs", "release.md"), "utf8")
+    expect(checklist).toContain("zap-baseline")
+    expect(checklist).toContain("zap-full")
+  })
 })

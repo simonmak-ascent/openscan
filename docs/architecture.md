@@ -196,6 +196,7 @@ events as a run timeline. The PDF's **What was not checked** section is derived 
 | checkov | IaC via `checkov-json`: failed checks flattened (object or array results) |
 | hadolint | Dockerfile lint via `hadolint-json` in the target root (`cwd: target`) |
 | zap-baseline | passive DAST via `zap-json`: string `riskcode`/`cweid` coerced, progress lines tolerated, behind `--allow-active` |
+| zap-full | active DAST (opt-in) over the shared ZAP scan module, behind `--allow-active`, budget capped by `scan.codeTimeoutMs` |
 | doctor | `openscan doctor [--json]`: availability, version and install hint for every catalogued tool; never installs or probes an absent binary |
 | lab | the lab's exploit suite reported as OWASP-mapped findings with evidence |
 

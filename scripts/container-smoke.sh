@@ -39,18 +39,19 @@ docker run --rm --entrypoint sh "$IMAGE" -c '
   test "$(stat -c %u:%g /work)" = "10001:10001"
   test "$(stat -c %u:%g /home/openscan/.cache)" = "10001:10001"
   test -d /zap/wrk && test "$(stat -c %u /zap/wrk)" = "10001" && test -w /zap/wrk
+  test -s /home/openscan/nuclei-templates/.openscan-template-version
 ' || fail "image content/permission assertions failed"
 
 # Installed versions against container/versions.json (includes pnpm and /app/package.json).
 docker run --rm --entrypoint node "$IMAGE" /opt/openscan/scripts/check-versions.mjs --installed --package /app/package.json \
   || fail "check-versions --installed failed"
 
-# Doctor with all 15 plugins enabled from the mounted smoke config (cwd must be /tmp/cfg).
+# Doctor with all 16 plugins enabled from the mounted smoke config (cwd must be /tmp/cfg).
 docker run --rm -v "$ROOT/docker/smoke-config.json:/tmp/cfg/openscan.config.json:ro" -w /tmp/cfg "$IMAGE" doctor --json > "$TMP/doctor.json"
 node -e '
   const fs = require("node:fs");
   const rows = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-  if (!Array.isArray(rows) || rows.length !== 15) { console.error("doctor rows", rows.length); process.exit(1); }
+  if (!Array.isArray(rows) || rows.length !== 16) { console.error("doctor rows", rows.length); process.exit(1); }
   for (const row of rows) {
     if (row.state !== "available" || (row.missingBinaries && row.missingBinaries.length > 0)) {
       console.error("unavailable", row.id, row.state, row.missingBinaries); process.exit(1);
@@ -69,8 +70,9 @@ node -e '
   if (report.findings.some((f) => f.rule === "plugin-parse-error" || f.rule === "plugin-error")) process.exit(1);
 ' "$TMP/smoke.json" || fail "fixture scan assertion failed"
 
-# Baseline script help exits 0.
+# Baseline and full-scan script help exit 0.
 docker run --rm --entrypoint zap-baseline.py "$IMAGE" -h >/dev/null || fail "zap-baseline -h failed"
+docker run --rm --entrypoint zap-full-scan.py "$IMAGE" -h >/dev/null || fail "zap-full-scan -h failed"
 
 # The vendored launcher really pins loopback (the documented patch).
 docker run --rm --entrypoint python3 "$IMAGE" -c '
@@ -118,4 +120,4 @@ docker run --rm --entrypoint /bin/bash "$IMAGE" -c '
   " || exit 1
 ' || fail "ZAP baseline scan failed"
 
-echo "container-smoke: ok (labels, uid, /zap/wrk, versions, doctor 15/15, fixture scan, ZAP baseline)"
+echo "container-smoke: ok (labels, uid, /zap/wrk, versions, doctor 16/16, fixture scan, ZAP baseline)"

@@ -9,3 +9,5 @@ coverage/
 evidence/
 *.db
 .playwright-mcp/
+__pycache__/
+*.pyc

@@ -51,10 +51,12 @@ try {
     const entrySet = new Set(entries)
 
     const pluginsDir = path.join(root, "plugins")
+    // `plugins/_lib` is shared code without a manifest; only plugin directories carry one.
     const pluginDirs = fs
       .readdirSync(pluginsDir, { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
+      .filter((name) => fs.existsSync(path.join(pluginsDir, name, "plugin.json")))
 
     const required = [
       "LICENSE",
@@ -81,6 +83,7 @@ try {
       "templates/plugin/README.md",
       ...listFiles(path.join(root, "docs")).map((rel) => `docs/${rel}`),
       ...pluginDirs.map((id) => `dist/plugins/${id}/plugin.json`),
+      "dist/plugins/_lib/zap-scan.js",
       "dist/plugins/lab/index.js",
     ]
     for (const name of required) {

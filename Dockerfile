@@ -1,4 +1,4 @@
-# OpenScan self-contained container: all 14 tool adapters (13 command + zap-baseline code plugin) + the lab plugin runtime.
+# OpenScan self-contained container: all 15 tool adapters (13 command adapters plus the zap-baseline and zap-full code plugins) + the lab plugin runtime.
 # Dependency versions are pinned here and mirrored in container/versions.json; the
 # versions-check stage fails if they drift. See docs/container.md.
 ARG PNPM_VERSION=10.30.3
@@ -104,17 +104,17 @@ ARG NUCLEI_TEMPLATES_VERSION=v10.5.4
 ARG ZAP_VERSION=2.17.1
 ENV HOME=/home/openscan
 COPY --from=binaries /usr/local/bin/gitleaks /usr/local/bin/trivy /usr/local/bin/osv-scanner /usr/local/bin/hadolint /usr/local/bin/nuclei /usr/local/bin/trufflehog /usr/local/bin/grype /usr/local/bin/gosec /usr/local/bin/
-COPY docker/zap-baseline.py docker/zap_common.py /usr/local/bin/
+COPY docker/zap-baseline.py docker/zap-full-scan.py docker/zap_common.py /usr/local/bin/
 COPY docker/zap-x.sh /zap/zap-x.sh
 RUN set -eux; \
     curl -fsSL --retry 12 --retry-delay 3 --retry-all-errors -o /tmp/zap.tar.gz "https://github.com/zaproxy/zaproxy/releases/download/v${ZAP_VERSION}/ZAP_${ZAP_VERSION}_Linux.tar.gz"; \
     echo "422ef5424c291a6ed7154894e83df3f4e6fbad511465c0ceaf0fc47b0eb24a58  /tmp/zap.tar.gz" | sha256sum -c -; \
     mkdir -p /zap; tar -xzf /tmp/zap.tar.gz -C /zap; mv /zap/ZAP*/* /zap/; rm -rf /zap/ZAP* /tmp/zap.tar.gz; \
     mkdir -p /zap/wrk /home/openscan/nuclei-templates /home/openscan/.cache; \
-    chmod 0755 /usr/local/bin/zap-baseline.py /usr/local/bin/zap_common.py /zap/zap-x.sh; \
+    chmod 0755 /usr/local/bin/zap-baseline.py /usr/local/bin/zap-full-scan.py /usr/local/bin/zap_common.py /zap/zap-x.sh; \
     chown -R 10001:10001 /zap /home/openscan; \
     /zap/zap.sh -version | grep -q "${ZAP_VERSION}"; \
-    zap-baseline.py -h >/dev/null
+    zap-baseline.py -h >/dev/null; zap-full-scan.py -h >/dev/null
 RUN set -eux; \
     curl -fsSL --retry 12 --retry-delay 3 --retry-all-errors -o /tmp/templates.tar.gz "https://github.com/projectdiscovery/nuclei-templates/archive/refs/tags/${NUCLEI_TEMPLATES_VERSION}.tar.gz"; \
     tar -xzf /tmp/templates.tar.gz --strip-components=1 -C /home/openscan/nuclei-templates; \
