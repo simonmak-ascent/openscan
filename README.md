@@ -250,6 +250,8 @@ node src/cli.ts plugins list [--json] | plugins validate <dir> | plugins init <i
 node src/cli.ts targets list [--json]
 node src/cli.ts trace <runId> [--json]
 node src/cli.ts compare <runA> <runB> [--json]   # new, fixed and unchanged findings between two runs
+node src/cli.ts ai explain <runId> [--json] [--base-url <url>] [--model <name>] [--api-key-env <NAME>]
+     [--allow-egress] [--max-findings <n>]        # advisory AI triage of a finished run (opt-in)
 node src/cli.ts config validate
 node src/cli.ts serve [--port 3001]
 ```
@@ -263,6 +265,11 @@ node src/cli.ts serve [--port 3001]
   dependency-free.
 - `--allow-active` is required before any DAST plugin (like `nuclei`, `zap-baseline` or `zap-full`) will run.
 - `doctor [--json]` checks every catalogued tool and never installs anything.
+- `ai explain <runId>` sends a redacted finding projection to an explicitly configured
+  OpenAI-compatible endpoint and writes `.openscan/runs/<runId>/ai/annotations.json` plus
+  `summary.md`. It is advisory: it cannot change a finding, a baseline or an exit code. A
+  non-loopback endpoint needs `--allow-egress` and `https`; the key is named by `--api-key-env`, never stored.
+  See [docs/ai-assistance.md](docs/ai-assistance.md).
 
 ## Severity in plain words
 

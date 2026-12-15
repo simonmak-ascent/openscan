@@ -9,6 +9,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { z } from "zod"
 
+import { runAiExplain } from "./core/ai/annotate.ts"
 import { compareFindings } from "./core/compare.ts"
 import { ConfigError, loadConfig } from "./core/config.ts"
 import { buildDoctorReport, formatDoctorTable } from "./core/doctor.ts"
@@ -23,7 +24,7 @@ import { renderSarif } from "./core/report/sarif.ts"
 import { runScan } from "./core/runner.ts"
 import { buildToolInventory } from "./core/tools.ts"
 import { readTrace } from "./core/trace.ts"
-import { PluginManifestSchema } from "./core/schema.ts"
+import { AiBaseUrlSchema, PluginManifestSchema } from "./core/schema.ts"
 import { TargetError, assertTargetAllowed, loadTarget, loadTargets } from "./core/target.ts"
 import type { Finding } from "./core/findings.ts"
 import type { Severity, Target } from "./core/plugin.ts"
@@ -465,6 +466,71 @@ async function serve(args: ParsedArgs, root: string): Promise<number> {
   return 0
 }
 
+async function aiCommand(args: ParsedArgs, root: string): Promise<number> {
+  const sub = args.command[1]
+  if (sub !== "explain") {
+    console.error("ai: expected `ai explain <runId>`")
+    return 1
+  }
+  const runId = args.command[2]
+  if (runId === undefined) {
+    console.error("ai explain: a run id is required (see .openscan/runs/)")
+    return 1
+  }
+  const loaded = loadConfig(root)
+  const ai = loaded.config.ai
+  const rawBaseUrl = last(args, "base-url") ?? ai?.baseUrl
+  const model = (last(args, "model") ?? ai?.model)?.trim()
+  if (rawBaseUrl === undefined) {
+    console.error("ai explain: no endpoint configured (--base-url or ai.baseUrl)")
+    return 1
+  }
+  const checkedUrl = AiBaseUrlSchema.safeParse(rawBaseUrl)
+  if (!checkedUrl.success) {
+    console.error(
+      `ai explain: invalid --base-url (${checkedUrl.error.issues.map((issue) => issue.message).join("; ")})`,
+    )
+    return 1
+  }
+  const baseUrl = checkedUrl.data
+  if (model === undefined || model === "") {
+    console.error("ai explain: no model configured (--model or ai.model)")
+    return 1
+  }
+  const apiKeyEnv = last(args, "api-key-env") ?? ai?.apiKeyEnv
+  const apiKey = apiKeyEnv === undefined ? undefined : process.env[apiKeyEnv]
+  if (apiKeyEnv !== undefined && (apiKey === undefined || apiKey === "")) {
+    console.error(`ai explain: ${apiKeyEnv} is not set`)
+    return 1
+  }
+  const maxRaw = last(args, "max-findings") ?? ai?.maxFindings?.toString()
+  let maxFindings: number | undefined
+  if (maxRaw !== undefined) {
+    const parsed = Number(maxRaw)
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 200) {
+      console.error("ai explain: --max-findings needs an integer 1..200")
+      return 1
+    }
+    maxFindings = parsed
+  }
+  const allowEgress = has(args, "allow-egress") || loaded.config.safety.allowEgress
+  const result = await runAiExplain({
+    root,
+    runId,
+    baseUrl,
+    model,
+    ...(apiKey === undefined ? {} : { apiKey }),
+    allowEgress,
+    ...(maxFindings === undefined ? {} : { maxFindings }),
+  })
+  if (has(args, "json")) {
+    process.stdout.write(fs.readFileSync(result.annotationsPath, "utf8"))
+  } else {
+    process.stdout.write(fs.readFileSync(result.summaryPath, "utf8"))
+  }
+  return 0
+}
+
 export function help(): string {
   return [
     "OpenScan — a local, plugin-driven security scanner",
@@ -483,6 +549,8 @@ export function help(): string {
     "  targets list [--json]",
     "  trace <runId> [--json]    the checkpoints a run recorded",
     "  compare <runA> <runB> [--json]  new, fixed and unchanged findings between two runs",
+    "  ai explain <runId> [--json] [--base-url <url>] [--model <name>] [--api-key-env <NAME>]",
+    "       [--allow-egress] [--max-findings <n>]   advisory AI triage of a finished run (opt-in)",
     "  doctor [--json]           every tool's availability and version (installs nothing)",
     "  config validate",
     "  serve [--port 3001]",
@@ -516,6 +584,8 @@ export async function main(argv: string[], root: string = process.cwd()): Promis
         return traceCommand(args, root)
       case "compare":
         return compareCommand(args, root)
+      case "ai":
+        return await aiCommand(args, root)
       case "doctor":
         return doctorCommand(args, root)
       case "serve":

@@ -67,6 +67,34 @@ function wireDownload(runId) {
   }
 }
 
+
+async function loadAi(runId) {
+  const box = document.getElementById("ai")
+  box.replaceChildren()
+  let doc
+  try {
+    doc = await api(`/api/runs/${runId}/ai`)
+  } catch {
+    box.append(el("p", "No AI review for this run. Run: openscan ai explain <runId>", "muted"))
+    return
+  }
+  box.append(el("p", "Advisory only: AI output never changes findings, severities or exit codes.", "muted"))
+  box.append(el("p", doc.summary))
+  for (const annotation of doc.annotations) {
+    const row = el("div", undefined, "finding")
+    row.append(el("span", annotation.verdict, "badge"))
+    row.append(el("strong", annotation.findingId))
+    row.append(el("p", annotation.rationale))
+    if (annotation.remediationDraft) {
+      row.append(el("p", `Draft fix: ${annotation.remediationDraft}`, "muted"))
+    }
+    box.append(row)
+  }
+  for (const correlation of doc.correlations) {
+    box.append(el("p", `${correlation.findingIds.join(", ")}: ${correlation.note}`, "muted"))
+  }
+}
+
 async function openRun(runId) {
   selectedRun = runId
   wireDownload(runId)
@@ -97,6 +125,7 @@ async function openRun(runId) {
   }
 
   await loadFindings(runId)
+  await loadAi(runId)
 }
 
 async function main() {

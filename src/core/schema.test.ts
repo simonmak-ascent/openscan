@@ -62,8 +62,9 @@ describe("PluginManifestSchema", () => {
     expect(withoutEntry.success).toBe(false)
   })
 
-  it("rejects a bad id, an unknown schemaVersion and an unknown key", () => {
+  it("rejects a bad id, a reserved id, an unknown schemaVersion and an unknown key", () => {
     expect(PluginManifestSchema.safeParse({ ...commandManifest, id: "Bad_Id" }).success).toBe(false)
+    expect(PluginManifestSchema.safeParse({ ...commandManifest, id: "ai" }).success).toBe(false)
     expect(
       PluginManifestSchema.safeParse({ ...commandManifest, schemaVersion: 2 }).success,
     ).toBe(false)
@@ -142,7 +143,47 @@ describe("OpenscanConfigSchema", () => {
     expect(parsed.data.pluginDirs).toEqual(["./plugins"])
     expect(parsed.data.plugins).toEqual({ enable: [], disable: [], override: {}, args: {} })
     expect(parsed.data.scan).toEqual({})
-    expect(parsed.data.safety).toEqual({ allowActive: false, allowRemote: false })
+    expect(parsed.data.safety).toEqual({ allowActive: false, allowRemote: false, allowEgress: false })
+    expect(parsed.data.ai).toBeUndefined()
+  })
+
+  it("accepts a full ai block", () => {
+    const parsed = OpenscanConfigSchema.safeParse({
+      ai: {
+        baseUrl: "http://127.0.0.1:11434/v1",
+        model: "llama3.1",
+        apiKeyEnv: "OPENSCAN_AI_KEY",
+        maxFindings: 40,
+      },
+    })
+    expect(parsed.success).toBe(true)
+    if (parsed.success) expect(parsed.data.ai?.model).toBe("llama3.1")
+  })
+
+  it("rejects credentials or a query in the ai base URL", () => {
+    expect(
+      OpenscanConfigSchema.safeParse({ ai: { baseUrl: "https://user:token@example.com/v1" } }).success,
+    ).toBe(false)
+    expect(
+      OpenscanConfigSchema.safeParse({ ai: { baseUrl: "https://example.com/v1?api-key=x" } }).success,
+    ).toBe(false)
+    expect(
+      OpenscanConfigSchema.safeParse({ ai: { baseUrl: "https://example.com/v1#chat" } }).success,
+    ).toBe(false)
+    expect(
+      OpenscanConfigSchema.safeParse({ ai: { baseUrl: "http://127.0.0.1:11434/v1" } }).success,
+    ).toBe(true)
+  })
+
+  it("rejects an unknown key inside ai", () => {
+    expect(OpenscanConfigSchema.safeParse({ ai: { model: "m", surprise: true } }).success).toBe(false)
+  })
+
+  it("bounds maxFindings to integers 1..200", () => {
+    for (const maxFindings of [0, 201, 1.5]) {
+      expect(OpenscanConfigSchema.safeParse({ ai: { maxFindings } }).success).toBe(false)
+    }
+    expect(OpenscanConfigSchema.safeParse({ ai: { maxFindings: 200 } }).success).toBe(true)
   })
 
   it("rejects an unknown key", () => {
@@ -188,6 +229,10 @@ describe("OpenscanConfigSchema", () => {
 })
 
 describe("TargetDescriptorSchema", () => {
+  it("keeps the base identifier rule for target ids (only plugin ids reserve `ai`)", () => {
+    expect(TargetDescriptorSchema.safeParse({ id: "ai", kind: "path", path: "." }).success).toBe(true)
+  })
+
   it("accepts a path target and a url target", () => {
     expect(TargetDescriptorSchema.safeParse({ id: "lab", kind: "path", path: "." }).success).toBe(
       true,

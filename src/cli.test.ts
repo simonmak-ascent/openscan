@@ -1,4 +1,6 @@
 import fs from "node:fs"
+import http from "node:http"
+import type { AddressInfo } from "node:net"
 import os from "node:os"
 import path from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -524,6 +526,213 @@ describe("compare CLI", () => {
       expect(errors.join("\n")).toContain("compare: run bad-json: findings.json is not an array")
     } finally {
       spy.mockRestore()
+    }
+  })
+})
+
+function seedAiRun(root: string): string {
+  const runId = "20261215T000000Z-abcdef"
+  const runDir = path.join(root, ".openscan", "runs", runId)
+  fs.mkdirSync(runDir, { recursive: true })
+  fs.writeFileSync(
+    path.join(runDir, "findings.json"),
+    JSON.stringify([
+      {
+        id: "f1",
+        plugin: "semgrep",
+        rule: "r",
+        title: "t",
+        severity: "high",
+        message: "m",
+        location: { file: "a.ts", line: 1 },
+        cwe: [],
+        evidence: [],
+        corroboration: 1,
+      },
+    ]),
+  )
+  return runId
+}
+
+async function captureIo(
+  run: () => Promise<number>,
+): Promise<{ code: number; out: string; err: string }> {
+  const out: string[] = []
+  const err: string[] = []
+  const outSpy = vi.spyOn(process.stdout, "write").mockImplementation(((chunk: unknown) => {
+    out.push(String(chunk))
+    return true
+  }) as typeof process.stdout.write)
+  const errSpy = vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+    err.push(args.map(String).join(" "))
+  })
+  try {
+    const code = await run()
+    return { code, out: out.join(""), err: err.join("\n") }
+  } finally {
+    outSpy.mockRestore()
+    errSpy.mockRestore()
+  }
+}
+
+describe("ai explain", () => {
+  it("requires a run id", async () => {
+    const { code, err } = await captureIo(() => main(["ai", "explain"], tempDir()))
+    expect(code).toBe(1)
+    expect(err).toMatch(/run id is required/)
+  })
+
+  it("rejects an unknown run", async () => {
+    const { code, err } = await captureIo(() =>
+      main(["ai", "explain", "nope", "--base-url", "http://127.0.0.1:9/v1", "--model", "m"], tempDir()),
+    )
+    expect(code).toBe(1)
+    expect(err).toMatch(/no such run nope/)
+  })
+
+  it("requires an endpoint and a model", async () => {
+    const root = tempDir()
+    const runId = seedAiRun(root)
+    const noEndpoint = await captureIo(() => main(["ai", "explain", runId], root))
+    expect(noEndpoint.code).toBe(1)
+    expect(noEndpoint.err).toMatch(/no endpoint configured/)
+    const noModel = await captureIo(() =>
+      main(["ai", "explain", runId, "--base-url", "http://127.0.0.1:9/v1"], root),
+    )
+    expect(noModel.code).toBe(1)
+    expect(noModel.err).toMatch(/no model configured/)
+    const emptyModel = await captureIo(() =>
+      main(["ai", "explain", runId, "--base-url", "http://127.0.0.1:9/v1", "--model", ""], root),
+    )
+    expect(emptyModel.code).toBe(1)
+    expect(emptyModel.err).toMatch(/no model configured/)
+    const blankModel = await captureIo(() =>
+      main(["ai", "explain", runId, "--base-url", "http://127.0.0.1:9/v1", "--model", "   "], root),
+    )
+    expect(blankModel.code).toBe(1)
+    expect(blankModel.err).toMatch(/no model configured/)
+  })
+
+  it("rejects a base URL carrying credentials", async () => {
+    const root = tempDir()
+    const runId = seedAiRun(root)
+    const { code, err } = await captureIo(() =>
+      main(
+        ["ai", "explain", runId, "--base-url", "http://user:token@127.0.0.1:9/v1", "--model", "m"],
+        root,
+      ),
+    )
+    expect(code).toBe(1)
+    expect(err).toMatch(/base-url/)
+  })
+
+  it("treats an empty API key variable as unset", async () => {
+    const root = tempDir()
+    const runId = seedAiRun(root)
+    process.env.OPENSCAN_EMPTY_KEY = ""
+    try {
+      const { code, err } = await captureIo(() =>
+        main(
+          ["ai", "explain", runId, "--base-url", "http://127.0.0.1:9/v1", "--model", "m", "--api-key-env", "OPENSCAN_EMPTY_KEY"],
+          root,
+        ),
+      )
+      expect(code).toBe(1)
+      expect(err).toMatch(/OPENSCAN_EMPTY_KEY is not set/)
+    } finally {
+      delete process.env.OPENSCAN_EMPTY_KEY
+    }
+  })
+
+  it("refuses a non-loopback endpoint without consent", async () => {
+    const root = tempDir()
+    const runId = seedAiRun(root)
+    const { code, err } = await captureIo(() =>
+      main(
+        ["ai", "explain", runId, "--base-url", "https://api.example.com/v1", "--model", "m"],
+        root,
+      ),
+    )
+    expect(code).toBe(1)
+    expect(err).toMatch(/allow-egress/)
+  })
+
+  it("rejects an out-of-range --max-findings", async () => {
+    const root = tempDir()
+    const runId = seedAiRun(root)
+    for (const value of ["201", "0", "-1", "1.5", "abc"]) {
+      const { code, err } = await captureIo(() =>
+        main(
+          [
+            "ai",
+            "explain",
+            runId,
+            "--base-url",
+            "http://127.0.0.1:9/v1",
+            "--model",
+            "m",
+            "--max-findings",
+            value,
+          ],
+          root,
+        ),
+      )
+      expect(code, value).toBe(1)
+      expect(err, value).toMatch(/--max-findings/)
+    }
+  })
+
+  it("writes and prints the annotations with --json against a loopback provider", async () => {
+    const root = tempDir()
+    const runId = seedAiRun(root)
+    const server = http.createServer((req, res) => {
+      req.resume()
+      res.setHeader("content-type", "application/json")
+      res.end(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  summary: "ok",
+                  annotations: [
+                    { findingId: "f1", verdict: "needs-review", rationale: "r", confidence: 0.5 },
+                  ],
+                  correlations: [],
+                }),
+              },
+              finish_reason: "stop",
+            },
+          ],
+        }),
+      )
+    })
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+    const port = (server.address() as AddressInfo).port
+    try {
+      const { code, out } = await captureIo(() =>
+        main(
+          [
+            "ai",
+            "explain",
+            runId,
+            "--base-url",
+            `http://127.0.0.1:${port}/v1`,
+            "--model",
+            "m",
+            "--json",
+          ],
+          root,
+        ),
+      )
+      expect(code).toBe(0)
+      const doc = JSON.parse(out) as { advisory: boolean; annotations: { findingId: string }[] }
+      expect(doc.advisory).toBe(true)
+      expect(doc.annotations[0]?.findingId).toBe("f1")
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      )
     }
   })
 })

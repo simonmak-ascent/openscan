@@ -37,7 +37,11 @@ export const ParserIdSchema = z.enum([
   "zap-json",
 ])
 
-const PluginIdSchema = z.string().regex(/^[a-z][a-z0-9-]*$/, "must match /^[a-z][a-z0-9-]*$/")
+const IdentifierSchema = z.string().regex(/^[a-z][a-z0-9-]*$/, "must match /^[a-z][a-z0-9-]*$/")
+
+const PluginIdSchema = IdentifierSchema
+  // The run store keeps AI review sidecars in <runDir>/ai/, so a plugin may not claim that name.
+  .refine((id) => id !== "ai", "`ai` is reserved for the AI review sidecars")
 
 export const MAX_PLUGIN_ARGS = 32
 export const MAX_PLUGIN_ARG_LENGTH = 500
@@ -101,8 +105,36 @@ export const PluginManifestSchema = z.discriminatedUnion("kind", [
   ManifestCommon.extend({ kind: z.literal("code"), entry: z.string().min(1) }).strict(),
 ])
 
+/** An endpoint root: http(s), and never a place to smuggle a credential or query token. */
+export const AiBaseUrlSchema = z
+  .string()
+  .regex(/^https?:\/\//, "must be an http(s) URL")
+  .refine((value) => {
+    try {
+      const url = new URL(value)
+      return url.username === "" && url.password === "" && url.search === "" && url.hash === ""
+    } catch {
+      return false
+    }
+  }, "must not carry credentials, query parameters or a fragment")
+
+const AiConfigSchema = z
+  .object({
+    /** OpenAI-compatible endpoint root, e.g. `http://127.0.0.1:11434/v1`. No implicit default. */
+    baseUrl: AiBaseUrlSchema.optional(),
+    model: z.string().min(1).optional(),
+    /** The NAME of the environment variable holding the key, never the key itself. */
+    apiKeyEnv: z.string().regex(/^[A-Z_][A-Z0-9_]*$/, "must be an environment variable NAME").optional(),
+    maxFindings: z.number().int().min(1).max(200).optional(),
+  })
+  .strict()
+
+export type AiConfig = z.infer<typeof AiConfigSchema>
+
 export const OpenscanConfigSchema = z
   .object({
+    /** Optional AI review settings; absent means the `ai` command has nothing configured. */
+    ai: AiConfigSchema.optional(),
     pluginDirs: z.array(z.string().min(1)).default(["./plugins"]),
     plugins: z
       .object({
@@ -130,15 +162,17 @@ export const OpenscanConfigSchema = z
       .object({
         allowActive: z.boolean().default(false),
         allowRemote: z.boolean().default(false),
+        /** Sending target-derived data to a non-loopback AI endpoint needs this. */
+        allowEgress: z.boolean().default(false),
       })
       .strict()
-      .default({ allowActive: false, allowRemote: false }),
+      .default({ allowActive: false, allowRemote: false, allowEgress: false }),
   })
   .strict()
 
 export const TargetDescriptorSchema = z
   .object({
-    id: PluginIdSchema,
+    id: IdentifierSchema,
     kind: TargetKindSchema,
     path: z.string().min(1).optional(),
     url: z.string().url().optional(),
