@@ -1,0 +1,61 @@
+name: Bug report
+description: Report a bug in the OpenScan CLI, a plugin, a parser, a report or the local UI.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Do **not** report security vulnerabilities
+        here — use the [security policy](https://github.com/simonmak-ascent/openscan/blob/main/SECURITY.md)
+        or open a private advisory.
+
+        Run `node src/cli.ts doctor` first if a tool could not be found; it reports availability and
+        install hints without installing anything.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: The exact command(s) and the smallest target or fixture that shows the bug.
+      placeholder: |
+        1. Run `node src/cli.ts scan --target <path> --plugin <id> --format json`
+        2. Observe ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: OpenScan version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Node version, pnpm version, and the plugin or tool involved.
+      placeholder: "Ubuntu 24.04, Node 24, pnpm 10, semgrep 1.x"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output or evidence
+      description: >-
+        Paste only the relevant output. Secrets found by scanners are redacted in findings but
+        remain in `.openscan/` evidence, so never paste a raw secret.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and Discussions before opening this report.
+          required: true
+        - label: This is not a deliberately vulnerable `targets/owasp-lab/` weakness and not a security disclosure.
+          required: true

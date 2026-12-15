@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question or start a discussion
+    url: https://github.com/simonmak-ascent/openscan/discussions
+    about: Questions about scans, plugins or reports, and show-and-tell, belong in GitHub Discussions.
+  - name: Report a security vulnerability
+    url: https://github.com/simonmak-ascent/openscan/security/advisories/new
+    about: Report vulnerabilities privately through GitHub Security Advisories, not a public issue.

@@ -1,0 +1,11 @@
+title: OpenScan
+description: >-
+  OpenScan is a local, plugin-driven security scanner over 14 open-source SAST,
+  secrets, dependency, IaC and DAST tools, mapped to OWASP Top 10:2025 with
+  traceable runs and SARIF/PDF reports.
+url: https://simonmak-ascent.github.io
+baseurl: /openscan
+lang: en
+theme: jekyll-theme-cayman
+plugins:
+  - jekyll-sitemap

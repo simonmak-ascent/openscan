@@ -1,0 +1,51 @@
+name: Feature or plugin request
+description: Suggest a new feature, a tool adapter/plugin, a parser, or a report improvement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        OpenScan prefers a plugin over core changes: a new tool belongs in `plugins/<id>/` with a
+        `plugin.json` manifest. See `docs/plugins.md` and `templates/plugin/` for the contract.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: The scan, report or workflow that is awkward or missing today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: A new plugin/adapter, parser, CLI flag or report field — and which OWASP Top 10:2025 category it helps map.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - New tool plugin / adapter
+        - New or improved output parser
+        - CLI / configuration
+        - Findings, relevance or OWASP mapping
+        - Reports (JSON, SARIF, PDF)
+        - Local web UI
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing tools, plugins or flags you tried instead.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and Discussions for a similar request.
+          required: true

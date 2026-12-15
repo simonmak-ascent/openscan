@@ -1,9 +1,18 @@
 # OpenScan
 
-A local, plugin-driven security scanner: one open framework over open-source security tools, one
-finding schema, and a traceable run for every scan. OpenScan maps to OWASP Top 10:2025
-([top10.owasp.org](https://owasp.org/Top10/2025/)) — it is not certified against any standard and
-does not claim to be one.
+[![npm version](https://img.shields.io/npm/v/@simonmak-ascent/openscan?label=npm)](https://www.npmjs.com/package/@simonmak-ascent/openscan)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+[![Node.js >= 24](https://img.shields.io/badge/node-%3E%3D24-green.svg)](package.json)
+[![OWASP Top 10:2025](https://img.shields.io/badge/OWASP-Top%2010%3A2025-blueviolet)](https://owasp.org/Top10/2025/)
+
+A local, plugin-driven **security scanner** and **OWASP Top 10:2025** reporting tool: one open
+framework over open-source security tools, one finding schema, and a traceable run for every scan.
+OpenScan maps findings to OWASP Top 10:2025 ([top10.owasp.org](https://owasp.org/Top10/2025/)) — it
+is not certified against any standard and does not claim to be one.
+
+**Documentation site:** <https://simonmak-ascent.github.io/openscan/> ·
+**npm:** [`@simonmak-ascent/openscan`](https://www.npmjs.com/package/@simonmak-ascent/openscan) ·
+**Discussions:** <https://github.com/simonmak-ascent/openscan/discussions>
 
 ## What it does (in plain words)
 
