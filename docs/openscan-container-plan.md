@@ -1,3 +1,7 @@
+---
+layout: default
+title: OpenScan container deliverable plan
+---
 # OpenScan container deliverable — plan
 
 Depth: **cross-cutting** (container build, dependency pinning, packaging, tests and docs).
@@ -314,7 +318,7 @@ docker run --rm --entrypoint node openscan:test /opt/openscan/scripts/check-vers
 bash -n scripts/container-smoke.sh
 pnpm run test:container
 docker run --rm --entrypoint sh openscan:test -c 'python3 -m http.server 8099 --bind 127.0.0.1 >/dev/null 2>&1 & pid=$!; trap "kill $pid 2>/dev/null || true" EXIT; timeout 180 openscan scan --target http://127.0.0.1:8099/ --plugin zap-baseline --allow-active --format json --output /tmp/zap.json && test -s /tmp/zap.json'
-docker image inspect openscan:test --format '{{.Config.User}} {{json .Config.Labels}}'
+docker image inspect openscan:test --format '{% raw %}{{.Config.User}}{% endraw %} {% raw %}{{json .Config.Labels}}{% endraw %}'
 
 # ASVS data, coverage, SARIF and presets
 pnpm exec vitest run src/core/asvs.test.ts src/core/report/asvs.test.ts src/core/findings.test.ts src/core/report/report.test.ts src/core/report/pdf.test.ts src/web/server.test.ts src/cli.test.ts
@@ -538,7 +542,7 @@ form, and become `done` with the gate output quoted as each row's verify passes.
 
 41. **T41 · Ship ASVS data in dist and the npm tarball with assertions.** depends on: T40. files: `scripts/build.mjs`, `src/release/pack-check.ts`, `src/release/release-scripts.test.ts`. est: 10m — acceptance: `scripts/build.mjs` copies `src/core/data` to dist/src/core/data alongside the existing copies (`scripts/build.mjs:48-51`); `src/release/pack-check.ts` requires the compiled asvs.js and dist/src/core/data/asvs-5.0.0.csv, asvs-5.0.0-cwe.json and asvs-5.0.0-rules.json in the tarball (`src/release/pack-check.ts:59-80`); release-scripts tests pass and `pnpm run check:pack` passes. verify: `node src/release/pack-check.ts && pnpm exec vitest run src/release/release-scripts.test.ts`
 
-42. **T42 · Apply OCI labels, numeric user, chown and cache envs in Dockerfile.** depends on: T16. files: `Dockerfile`, `container/versions.json`. est: 14m — acceptance: the runtime stage sets the full reserved OCI labels (title, description, source from `package.json:13`, version from `package.json:3`, revision from a build ARG/commit, licenses MIT, and base.digest equal to the base image manifest digest in `container/versions.json`), uses numeric `USER 10001:10001`, uses `COPY --chown=openscan:openscan` for copied files, uses no `ADD` of URLs, and sets `TRIVY_CACHE_DIR=/home/openscan/.cache/trivy`, `GRYPE_DB_CACHE_DIR=/home/openscan/.cache/grype`, `XDG_CACHE_HOME=/home/openscan/.cache` and `NUCLEI_TEMPLATES_DIR=/home/openscan/nuclei-templates`; labels/version/revision are derived from package metadata and the commit. verify: `docker build -t openscan:test . && docker image inspect openscan:test --format '{{.Config.User}}' | grep -q '^10001:10001$' && docker image inspect openscan:test --format '{{json .Config.Labels}}' | grep -q 'org.opencontainers.image.revision' && docker image inspect openscan:test --format '{{json .Config.Labels}}' | grep -q 'org.opencontainers.image.base.digest' && node scripts/check-versions.mjs --dockerfile Dockerfile`
+42. **T42 · Apply OCI labels, numeric user, chown and cache envs in Dockerfile.** depends on: T16. files: `Dockerfile`, `container/versions.json`. est: 14m — acceptance: the runtime stage sets the full reserved OCI labels (title, description, source from `package.json:13`, version from `package.json:3`, revision from a build ARG/commit, licenses MIT, and base.digest equal to the base image manifest digest in `container/versions.json`), uses numeric `USER 10001:10001`, uses `COPY --chown=openscan:openscan` for copied files, uses no `ADD` of URLs, and sets `TRIVY_CACHE_DIR=/home/openscan/.cache/trivy`, `GRYPE_DB_CACHE_DIR=/home/openscan/.cache/grype`, `XDG_CACHE_HOME=/home/openscan/.cache` and `NUCLEI_TEMPLATES_DIR=/home/openscan/nuclei-templates`; labels/version/revision are derived from package metadata and the commit. verify: `docker build -t openscan:test . && docker image inspect openscan:test --format '{% raw %}{{.Config.User}}{% endraw %}' | grep -q '^10001:10001$' && docker image inspect openscan:test --format '{% raw %}{{json .Config.Labels}}{% endraw %}' | grep -q 'org.opencontainers.image.revision' && docker image inspect openscan:test --format '{% raw %}{{json .Config.Labels}}{% endraw %}' | grep -q 'org.opencontainers.image.base.digest' && node scripts/check-versions.mjs --dockerfile Dockerfile`
 
 43. **T43 · Patch the vendored ZAP launch host to 127.0.0.1.** depends on: T4. files: `docker/zap_common.py`. est: 5m — acceptance: `docker/zap_common.py` launches ZAP on host `127.0.0.1` instead of upstream's `0.0.0.0` and no non-comment `0.0.0.0` launch host remains; the file is documented as a deviation from zaproxy tag v2.17.1 in a header comment; `python3 -m py_compile` passes. verify: `python3 -m py_compile docker/zap_common.py && grep -q '127.0.0.1' docker/zap_common.py && ! grep -qE '^[^#]*0\.0\.0\.0' docker/zap_common.py`
 

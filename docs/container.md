@@ -1,3 +1,7 @@
+---
+layout: default
+title: OpenScan container
+---
 # OpenScan container
 
 A self-contained image that bundles OpenScan 1.0.0 with all 14 tool adapters (13 command adapters

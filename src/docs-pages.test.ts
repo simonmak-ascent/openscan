@@ -51,10 +51,19 @@ describe("the docs pages", () => {
     }
   })
 
-  it("the plan page has no unwrapped Liquid delimiters", () => {
-    const plan = pages.get("plan-docs-pages") ?? ""
-    expect(plan.includes("{{")).toBe(false)
-    expect(plan.includes("{%")).toBe(false)
+  it("every page has no unwrapped Liquid delimiters", () => {
+    for (const stem of EXPECTED_DOC_PAGES) {
+      const source = pages.get(stem) ?? ""
+      const withoutRaw = source.replace(/\{%\s*raw\s*%\}([\s\S]*?)\{%\s*endraw\s*%\}/g, "")
+      expect(withoutRaw.includes("{{"), stem).toBe(false)
+      expect(withoutRaw.includes("{%"), stem).toBe(false)
+    }
+  })
+
+  it("rejects an unwrapped Liquid delimiter on any page", () => {
+    const issues = withPage("architecture", (source) => `${source}\n\`{{.Config.User}}\`\n`)
+    expect(has(issues, "D1-frontmatter")).toBe(true)
+    expect(issues.some((issue) => issue.includes("architecture"))).toBe(true)
   })
 
   it("passes the static-serve smoke script", () => {

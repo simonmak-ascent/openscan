@@ -8,6 +8,10 @@ export const EXPECTED_DOC_PAGES = [
   "openscan-design",
   "openscan-v2-addendum",
   "openscan-release-plan",
+  "openscan-container-plan",
+  "owasp-asvs",
+  "container",
+  "threat-model",
   "plan-github-pages",
   "plan-docs-pages",
 ] as const
@@ -80,11 +84,14 @@ export function validateDocsPages(input: DocsPagesInput): string[] {
       issues.push(`D1-frontmatter: docs/${stem}.md front matter is not followed by its # heading`)
     }
   }
-  const planPage = input.pages.get("plan-docs-pages")
-  if (planPage !== undefined) {
-    const withoutRaw = planPage.replace(/\{%\s*raw\s*%\}([\s\S]*?)\{%\s*endraw\s*%\}/g, "")
+  // Every rendered page, not just the one that first hit this: Jekyll runs Liquid over the whole
+  // body before Markdown, so `{{`/`{%` in a code span is evaluated too unless wrapped in raw.
+  for (const stem of expected) {
+    const page = input.pages.get(stem)
+    if (page === undefined) continue
+    const withoutRaw = page.replace(/\{%\s*raw\s*%\}([\s\S]*?)\{%\s*endraw\s*%\}/g, "")
     if (withoutRaw.includes("{{") || withoutRaw.includes("{%")) {
-      issues.push("D1-frontmatter: docs/plan-docs-pages.md contains an unwrapped Liquid delimiter")
+      issues.push(`D1-frontmatter: docs/${stem}.md contains an unwrapped Liquid delimiter`)
     }
   }
 

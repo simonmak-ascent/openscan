@@ -1,3 +1,7 @@
+---
+layout: default
+title: OWASP ASVS 5.0 Level 1 and Level 2 coverage
+---
 # OWASP ASVS 5.0 Level 1 and Level 2 coverage
 
 OpenScan maps findings to **OWASP ASVS 5.0.0** requirements and reports Level 1/2 coverage

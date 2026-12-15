@@ -1,3 +1,7 @@
+---
+layout: default
+title: OpenScan threat model
+---
 # OpenScan threat model
 
 A short, honest model of what OpenScan trusts, what it controls, and what remains. Mapped to
