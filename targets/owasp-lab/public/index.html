@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OWASP Top 10:2025 Lab</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="site-head">
+      <h1>OWASP Top 10:2025 Lab</h1>
+      <p class="subtitle">A deliberately vulnerable web, API and LLM application. Every exploit leaves evidence.</p>
+      <p class="warning">Local use only. This app is meant to be attacked; never expose it beyond 127.0.0.1.</p>
+    </header>
+
+    <main>
+      <section class="panel progress-panel">
+        <h2>Progress</h2>
+        <div class="progress-bar"><div id="progress-fill"></div></div>
+        <p id="progress-text" class="muted">0 / 0 captured</p>
+      </section>
+
+      <section id="challenges" class="cards" aria-label="Challenges"></section>
+
+      <section class="panel evidence-panel">
+        <h2>Evidence</h2>
+        <p class="muted">Files written by exploits into <code>evidence/</code>. Captured flags are recorded there as JSON.</p>
+        <div id="evidence"></div>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,152 @@
+import { describe, expect, it } from "vitest"
+
+import type { Finding } from "../findings.ts"
+import type { RunResult } from "../runner.ts"
+import type { ToolInfo } from "../tools.ts"
+import { buildReport, renderJson } from "./json.ts"
+import { OPENSCAN_REPO, buildSarif, sarifLevel } from "./sarif.ts"
+
+const findings: Finding[] = [
+  {
+    id: "a".repeat(64),
+    plugin: "lab",
+    rule: "A01",
+    title: "A01",
+    severity: "high",
+    message: "confirmed exploit",
+    location: { file: "src/server.test.ts", line: 10 },
+    owasp: "A01:2025",
+    cwe: [],
+    evidence: [],
+    corroboration: 1,
+  },
+  {
+    id: "b".repeat(64),
+    plugin: "semgrep",
+    rule: "r2",
+    title: "R2",
+    severity: "low",
+    message: "minor",
+    location: {},
+    cwe: ["CWE-79"],
+    evidence: [],
+    corroboration: 1,
+  },
+]
+
+const result = {
+  runId: "20261215T000000Z-abcdef",
+  paths: {} as RunResult["paths"],
+  target: { id: "owasp-lab", kind: "path" as const, path: "/repo/targets/owasp-lab" },
+  plugins: [
+    {
+      plugin: "lab",
+      outcome: "findings" as const,
+      exitCode: 0,
+      signal: null,
+      durationMs: 5,
+      timedOut: false,
+      truncated: false,
+      findings,
+    },
+  ],
+  findings,
+}
+
+const tools: ToolInfo[] = [
+  {
+    id: "semgrep",
+    name: "Semgrep",
+    version: "1.185.0",
+    versionSource: "binary",
+    homepage: "https://semgrep.dev",
+    repository: "https://github.com/semgrep/semgrep",
+    license: "LGPL-2.1-only",
+    capabilities: ["sast"],
+    valueAdd: "normalises CWE metadata",
+  },
+  {
+    id: "lab",
+    name: "Lab",
+    version: "0.1.0",
+    versionSource: "manifest",
+    capabilities: ["lab"],
+  },
+]
+
+describe("buildReport", () => {
+  it("derives the summary from the findings", () => {
+    const report = buildReport(result, tools)
+    expect(report.summary.total).toBe(2)
+    expect(report.summary.bySeverity.high).toBe(1)
+    expect(report.summary.bySeverity.low).toBe(1)
+    expect(report.summary.byOwasp).toEqual({ "A01:2025": 1 })
+    expect(report.summary.unmapped).toBe(1)
+    expect(report.plugins[0]?.findings).toBe(2)
+    expect(report.summary.headline).toContain("2 finding(s)")
+    expect(report.summary.topActions.length).toBeGreaterThan(0)
+    const parsed = JSON.parse(renderJson(report)) as { runId: string; tools: unknown[] }
+    expect(parsed.runId).toBe(result.runId)
+    expect(parsed.tools).toHaveLength(2)
+  })
+
+  it("puts tools[] in JSON with optional tool fields omitted, never empty", () => {
+    const report = buildReport(result, tools)
+    const serialised = JSON.parse(renderJson(report)) as {
+      tools: { id: string; homepage?: string; license?: string; valueAdd?: string }[]
+    }
+    const lab = serialised.tools.find((tool) => tool.id === "lab")
+    expect(lab?.homepage).toBeUndefined()
+    expect(lab?.license).toBeUndefined()
+    expect(serialised.tools.find((tool) => tool.id === "semgrep")?.homepage).toBe("https://semgrep.dev")
+  })
+
+  it("sorts findings by the relevance order in the report", () => {
+    const report = buildReport(result, tools)
+    expect(report.findings[0]?.severity).toBe("high")
+  })
+})
+
+describe("buildSarif", () => {
+  it("emits SARIF 2.1.0 with one rule per plugin+rule and one result per finding", () => {
+    const sarif = buildSarif(buildReport(result, tools)) as {
+      version: string
+      runs: {
+        tool: { driver: { name: string; informationUri: string; rules: { id: string; helpUri?: string }[] } }
+        properties: { tools: { id: string }[] }
+        results: {
+          ruleId: string
+          level: string
+          partialFingerprints: Record<string, string>
+          properties: { tool?: { id: string; homepage?: string } }
+        }[]
+      }[]
+    }
+    expect(sarif.version).toBe("2.1.0")
+    expect(sarif.runs[0]?.tool.driver.name).toBe("OpenScan")
+    expect(sarif.runs[0]?.tool.driver.informationUri).toBe(OPENSCAN_REPO)
+    expect(sarif.runs[0]?.tool.driver.rules.map((rule) => rule.id)).toEqual(["lab.A01", "semgrep.r2"])
+    expect(sarif.runs[0]?.tool.driver.rules.find((rule) => rule.id === "semgrep.r2")?.helpUri).toBe(
+      "https://semgrep.dev",
+    )
+    expect(sarif.runs[0]?.properties.tools.map((tool) => tool.id)).toEqual(["semgrep", "lab"])
+    expect(sarif.runs[0]?.results).toHaveLength(2)
+    expect(sarif.runs[0]?.results[0]?.level).toBe("error")
+    expect(sarif.runs[0]?.results[0]?.partialFingerprints.openscanFingerprint).toBe("a".repeat(64))
+    expect(sarif.runs[0]?.results[1]?.properties.tool).toEqual({
+      id: "semgrep",
+      name: "Semgrep",
+      homepage: "https://semgrep.dev",
+    })
+  })
+
+  it("maps every severity to a SARIF level", () => {
+    expect(["critical", "high", "medium", "low", "info"].map((severity) => sarifLevel(severity as Finding["severity"]))).toEqual([
+      "error",
+      "error",
+      "warning",
+      "note",
+      "note",
+    ])
+  })
+})

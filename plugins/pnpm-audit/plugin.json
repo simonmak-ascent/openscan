@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "pnpm-audit",
+  "name": "pnpm audit",
+  "version": "0.1.0",
+  "description": "Runs pnpm's own advisory audit against the target workspace; needs no extra binary and maps advisories to the shared scale.",
+  "kind": "command",
+  "capabilities": ["dependencies"],
+  "targets": ["path"],
+  "requires": {
+    "binaries": ["pnpm"]
+  },
+  "install": {
+    "hint": "pnpm is already required by OpenScan",
+    "url": "https://pnpm.io/cli/audit"
+  },
+  "links": {
+    "homepage": "https://pnpm.io/cli/audit",
+    "repository": "https://github.com/pnpm/pnpm",
+    "license": "MIT"
+  },
+  "valueAdd": "Runs inside the target workspace with no new binary and maps pnpm's advisories to the shared severity scale and schema.",
+  "command": {
+    "argv": ["pnpm", "audit", "--json"],
+    "cwd": "target",
+    "parser": "pnpm-audit-json",
+    "exitCodes": {
+      "findings": [0, 1]
+    }
+  }
+}

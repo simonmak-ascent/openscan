@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest"
+
+import type { PluginManifest } from "./plugin.ts"
+import {
+  OpenscanConfigSchema,
+  PluginManifestSchema,
+  TargetDescriptorSchema,
+} from "./schema.ts"
+
+const commandManifest = {
+  schemaVersion: 1,
+  id: "demo-tool",
+  name: "Demo tool",
+  version: "1.2.3",
+  description: "A command adapter fixture.",
+  kind: "command",
+  capabilities: ["sast"],
+  targets: ["path"],
+  command: { argv: ["demo-tool", "--json", "{target}"], parser: "sarif" },
+}
+
+const codeManifest = {
+  ...commandManifest,
+  id: "demo-code",
+  kind: "code",
+  entry: "./index.ts",
+  command: undefined,
+}
+
+describe("PluginManifestSchema", () => {
+  it("accepts the documented command and code shapes", () => {
+    const command = PluginManifestSchema.safeParse(commandManifest)
+    expect(command.success).toBe(true)
+    const code = PluginManifestSchema.safeParse({
+      schemaVersion: 1,
+      id: "demo-code",
+      name: "Demo code",
+      version: "0.0.1",
+      description: "A code plugin fixture.",
+      kind: "code",
+      capabilities: ["lab"],
+      targets: ["path"],
+      entry: "./index.ts",
+    })
+    expect(code.success).toBe(true)
+    if (code.success) {
+      // The schema's output is the hand-written contract type, not a parallel shape.
+      const manifest: PluginManifest = code.data
+      expect(manifest.kind).toBe("code")
+    }
+  })
+
+  it("rejects a command manifest without command and a code manifest without entry", () => {
+    const { command: _command, ...noCommand } = commandManifest
+    void _command
+    expect(PluginManifestSchema.safeParse(noCommand).success).toBe(false)
+    const { entry: _entry, ...noEntry } = codeManifest
+    void _entry
+    const withoutEntry = PluginManifestSchema.safeParse(noEntry)
+    expect(withoutEntry.success).toBe(false)
+  })
+
+  it("rejects a bad id, an unknown schemaVersion and an unknown key", () => {
+    expect(PluginManifestSchema.safeParse({ ...commandManifest, id: "Bad_Id" }).success).toBe(false)
+    expect(
+      PluginManifestSchema.safeParse({ ...commandManifest, schemaVersion: 2 }).success,
+    ).toBe(false)
+    expect(
+      PluginManifestSchema.safeParse({ ...commandManifest, surprise: true }).success,
+    ).toBe(false)
+  })
+
+  it("accepts optional links/valueAdd and rejects a non-https homepage", () => {
+    const withLinks = PluginManifestSchema.safeParse({
+      ...commandManifest,
+      links: { homepage: "https://example.test", repository: "https://example.test/repo", license: "MIT" },
+      valueAdd: "normalises output",
+    })
+    expect(withLinks.success).toBe(true)
+    expect(
+      PluginManifestSchema.safeParse({ ...commandManifest, links: { homepage: "http://insecure.test" } })
+        .success,
+    ).toBe(false)
+    expect(PluginManifestSchema.safeParse({ ...commandManifest, valueAdd: "" }).success).toBe(false)
+  })
+
+  it("rejects bad command fields", () => {
+    expect(
+      PluginManifestSchema.safeParse({
+        ...commandManifest,
+        command: { argv: [], parser: "sarif" },
+      }).success,
+    ).toBe(false)
+    expect(
+      PluginManifestSchema.safeParse({
+        ...commandManifest,
+        command: { argv: ["x"], parser: "not-a-parser" },
+      }).success,
+    ).toBe(false)
+  })
+})
+
+describe("OpenscanConfigSchema", () => {
+  it("fills every default", () => {
+    const parsed = OpenscanConfigSchema.safeParse({})
+    expect(parsed.success).toBe(true)
+    if (!parsed.success) return
+    expect(parsed.data.pluginDirs).toEqual(["./plugins"])
+    expect(parsed.data.plugins).toEqual({ enable: [], disable: [], override: {} })
+    expect(parsed.data.scan).toEqual({})
+    expect(parsed.data.safety).toEqual({ allowActive: false, allowRemote: false })
+  })
+
+  it("rejects an unknown key", () => {
+    expect(OpenscanConfigSchema.safeParse({ scans: {} }).success).toBe(false)
+  })
+
+  it("rejects an out-of-range concurrency", () => {
+    expect(OpenscanConfigSchema.safeParse({ scan: { concurrency: 17 } }).success).toBe(false)
+  })
+})
+
+describe("TargetDescriptorSchema", () => {
+  it("accepts a path target and a url target", () => {
+    expect(TargetDescriptorSchema.safeParse({ id: "lab", kind: "path", path: "." }).success).toBe(
+      true,
+    )
+    expect(
+      TargetDescriptorSchema.safeParse({ id: "site", kind: "url", url: "http://127.0.0.1:3000" })
+        .success,
+    ).toBe(true)
+  })
+
+  it("rejects a kind without its locator and a malformed url", () => {
+    expect(TargetDescriptorSchema.safeParse({ id: "lab", kind: "path" }).success).toBe(false)
+    expect(TargetDescriptorSchema.safeParse({ id: "lab", kind: "url" }).success).toBe(false)
+    expect(
+      TargetDescriptorSchema.safeParse({ id: "site", kind: "url", url: "not a url" }).success,
+    ).toBe(false)
+  })
+})

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "osv-scanner",
+  "name": "OSV-Scanner",
+  "version": "0.1.0",
+  "description": "Matches locked dependencies against OSV advisories; CVSS/database severity is converted to the shared scale and advisory ids are carried as rules.",
+  "kind": "command",
+  "capabilities": ["dependencies"],
+  "targets": ["path"],
+  "requires": {
+    "binaries": ["osv-scanner"]
+  },
+  "install": {
+    "hint": "go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest",
+    "url": "https://google.github.io/osv-scanner/"
+  },
+  "links": {
+    "homepage": "https://google.github.io/osv-scanner/",
+    "repository": "https://github.com/google/osv-scanner",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Converts advisory severity to the shared scale, carries advisory ids as rules, and maps CVEs to OWASP Top 10:2025.",
+  "command": {
+    "argv": ["osv-scanner", "--format", "json", "-r", "--", "{target}"],
+    "parser": "osv-json",
+    "exitCodes": {
+      "findings": [0, 1]
+    }
+  }
+}

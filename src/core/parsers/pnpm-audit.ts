@@ -1,0 +1,76 @@
+/**
+ * `pnpm audit --json` → raw findings. Two shapes exist in the wild: the npm v6-style
+ * `advisories{}` map and the newer `vulnerabilities{}` map; both are accepted.
+ */
+import { severityFromPnpmAudit } from "../findings.ts"
+import type { RawFinding } from "../plugin.ts"
+
+interface AuditAdvisory {
+  module_name?: string
+  severity?: string
+  title?: string
+  url?: string
+  cwe?: string[]
+  patched_versions?: string
+  vulnerable_versions?: string
+}
+
+interface AuditVulnerability {
+  name?: string
+  severity?: string
+  via?: (string | { title?: string; url?: string })[]
+  fixAvailable?: boolean | { name?: string; version?: string }
+}
+
+interface AuditJson {
+  advisories?: Record<string, AuditAdvisory>
+  vulnerabilities?: Record<string, AuditVulnerability>
+}
+
+function cweList(values: string[] | undefined): string[] {
+  return (values ?? []).map((value) => (/^CWE-\d+$/i.test(value) ? value.toUpperCase() : `CWE-${value}`))
+}
+
+export function parsePnpmAudit(text: string): RawFinding[] {
+  let doc: AuditJson
+  try {
+    doc = JSON.parse(text) as AuditJson
+  } catch (error) {
+    throw new Error(`pnpm-audit-json: output is not JSON`)
+  }
+  const findings: RawFinding[] = []
+  if (doc.advisories !== undefined) {
+    for (const [id, advisory] of Object.entries(doc.advisories)) {
+      const cwe = cweList(advisory.cwe)
+      findings.push({
+        rule: advisory.title !== undefined ? `npm-audit-${id}` : id,
+        title: advisory.title,
+        severity: severityFromPnpmAudit(advisory.severity ?? "info"),
+        message: `${advisory.module_name ?? "package"}: ${advisory.title ?? "advisory"}${
+          advisory.patched_versions !== undefined ? ` (patched: ${advisory.patched_versions})` : ""
+        }`,
+        ...(advisory.url !== undefined ? { url: advisory.url } : {}),
+        ...(cwe.length > 0 ? { cwe } : {}),
+      })
+    }
+    return findings
+  }
+  if (doc.vulnerabilities !== undefined) {
+    for (const [name, vulnerability] of Object.entries(doc.vulnerabilities)) {
+      const via = (vulnerability.via ?? []).find((entry) => typeof entry === "object")
+      const title = typeof via === "object" ? via.title : undefined
+      const url = typeof via === "object" ? via.url : undefined
+      findings.push({
+        rule: name,
+        title,
+        severity: severityFromPnpmAudit(vulnerability.severity ?? "info"),
+        message: `${name}: ${title ?? "advisory"}${
+          vulnerability.fixAvailable === false ? " (no fix available)" : ""
+        }`,
+        ...(url !== undefined ? { url } : {}),
+      })
+    }
+    return findings
+  }
+  throw new Error("pnpm-audit-json: no advisories{} or vulnerabilities{}")
+}

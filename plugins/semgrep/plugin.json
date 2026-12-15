@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "semgrep",
+  "name": "Semgrep",
+  "version": "0.1.0",
+  "description": "Static analysis for many languages via Semgrep rules; findings are normalised to the shared schema and mapped to OWASP Top 10:2025 through their CWE metadata.",
+  "kind": "command",
+  "capabilities": ["sast"],
+  "targets": ["path"],
+  "requires": {
+    "binaries": ["semgrep"]
+  },
+  "install": {
+    "hint": "pipx install semgrep",
+    "url": "https://semgrep.dev/docs/getting-started/"
+  },
+  "links": {
+    "homepage": "https://semgrep.dev",
+    "repository": "https://github.com/semgrep/semgrep",
+    "license": "LGPL-2.1-only"
+  },
+  "valueAdd": "Normalises Semgrep's CWE metadata into one schema and the OWASP Top 10:2025 mapping; the registry rules are under the Semgrep Rules License, so review it before commercial use.",
+  "command": {
+    "argv": ["semgrep", "--json", "--config", "auto", "--", "{target}"],
+    "parser": "semgrep-json",
+    "exitCodes": {
+      "findings": [0, 1]
+    }
+  }
+}

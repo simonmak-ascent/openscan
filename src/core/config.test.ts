@@ -1,0 +1,104 @@
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import { afterEach, describe, expect, it } from "vitest"
+
+import { ConfigError, DEFAULTS, loadConfig } from "./config.ts"
+import { TargetError, loadTarget } from "./target.ts"
+
+const scratch: string[] = []
+
+function tempDir(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "openscan-config-"))
+  scratch.push(dir)
+  return dir
+}
+
+afterEach(() => {
+  for (const dir of scratch.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
+})
+
+function writeJson(file: string, value: unknown): string {
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, JSON.stringify(value))
+  return file
+}
+
+describe("loadConfig", () => {
+  it("returns the documented defaults when the file is absent", () => {
+    const loaded = loadConfig(tempDir())
+    expect(loaded.config.pluginDirs).toEqual(["./plugins"])
+    expect(loaded.settings.concurrency).toBe(DEFAULTS.concurrency)
+    expect(loaded.settings.keepRuns).toBe(10)
+    expect(loaded.settings.commandTimeoutMs).toBe(120_000)
+  })
+
+  it("loads a valid config and lets it override a default", () => {
+    const dir = tempDir()
+    writeJson(path.join(dir, "openscan.config.json"), {
+      pluginDirs: ["./plugins", "./more"],
+      scan: { concurrency: 2, keepRuns: 3 },
+    })
+    const loaded = loadConfig(dir)
+    expect(loaded.config.pluginDirs).toEqual(["./plugins", "./more"])
+    expect(loaded.settings.concurrency).toBe(2)
+    expect(loaded.settings.keepRuns).toBe(3)
+  })
+
+  it("rejects an unknown key, naming the file", () => {
+    const dir = tempDir()
+    writeJson(path.join(dir, "openscan.config.json"), { scans: {} })
+    expect(() => loadConfig(dir)).toThrow(ConfigError)
+    expect(() => loadConfig(dir)).toThrow(/openscan\.config\.json/)
+  })
+
+  it("rejects malformed JSON", () => {
+    const dir = tempDir()
+    fs.writeFileSync(path.join(dir, "openscan.config.json"), "{not json")
+    expect(() => loadConfig(dir)).toThrow(ConfigError)
+  })
+})
+
+describe("loadTarget", () => {
+  it("resolves a path target to its absolute realpath", () => {
+    const dir = tempDir()
+    writeJson(path.join(dir, "target.json"), { id: "demo", kind: "path", path: "." })
+    const target = loadTarget(dir)
+    expect(target.id).toBe("demo")
+    expect(target.kind).toBe("path")
+    expect(target.path).toBe(fs.realpathSync(dir))
+  })
+
+  it("rejects an unknown kind", () => {
+    const dir = tempDir()
+    writeJson(path.join(dir, "target.json"), { id: "demo", kind: "host", url: "http://x" })
+    expect(() => loadTarget(dir)).toThrow(TargetError)
+  })
+
+  it("accepts loopback URLs and refuses a non-loopback one without allow-remote", () => {
+    const dir = tempDir()
+    writeJson(path.join(dir, "target.json"), {
+      id: "site",
+      kind: "url",
+      url: "http://127.0.0.1:3000",
+    })
+    expect(loadTarget(dir).url).toBe("http://127.0.0.1:3000")
+    writeJson(path.join(dir, "target.json"), {
+      id: "site",
+      kind: "url",
+      url: "https://example.com",
+    })
+    expect(() => loadTarget(dir)).toThrow(/allow-remote/)
+    expect(loadTarget(dir, { allowRemote: true }).url).toBe("https://example.com")
+  })
+
+  it("refuses a non-http(s) URL scheme", () => {
+    const dir = tempDir()
+    writeJson(path.join(dir, "target.json"), {
+      id: "site",
+      kind: "url",
+      url: "ftp://127.0.0.1/file",
+    })
+    expect(() => loadTarget(dir, { allowRemote: true })).toThrow(/http\(s\)/)
+  })
+})

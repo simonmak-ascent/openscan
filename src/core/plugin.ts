@@ -1,0 +1,137 @@
+/** The plugin contract: what a plugin declares, and what core hands it in return. */
+
+export type Severity = "critical" | "high" | "medium" | "low" | "info"
+export type Capability = "sast" | "secrets" | "dependencies" | "container" | "iac" | "dast" | "lab"
+export type TargetKind = "path" | "url"
+
+export interface Target {
+  id: string
+  kind: TargetKind
+  /** Absolute realpath; required when kind is "path". */
+  path?: string
+  /** http(s) URL; required when kind is "url". */
+  url?: string
+}
+
+export interface InstallHint {
+  /** Shown to the user. Never executed by OpenScan. */
+  hint: string
+  url?: string
+}
+
+/** Where a plugin's upstream tool lives, so every report can link back to it. */
+export interface PluginLinks {
+  /** Absolute https URL of the tool. */
+  homepage: string
+  /** Absolute https URL of its source repository. */
+  repository?: string
+  /** SPDX identifier, e.g. `MIT` or `Apache-2.0`. */
+  license?: string
+}
+
+export type ParserId =
+  | "semgrep-json"
+  | "gitleaks-json"
+  | "trivy-json"
+  | "osv-json"
+  | "pnpm-audit-json"
+  | "nuclei-jsonl"
+  | "sarif"
+  | "vitest-json"
+
+export interface CommandSpec {
+  /** `{target}`, `{workDir}`, `{evidenceDir}` are substituted before spawn. */
+  argv: string[]
+  /** Default "work". */
+  cwd?: "target" | "work"
+  parser: ParserId
+  /** Default { findings: [0] }. */
+  exitCodes?: { findings?: number[]; fatal?: number[] }
+  timeoutMs?: number
+  maxStdoutBytes?: number
+}
+
+export interface PluginManifest {
+  /** Contract version; core supports exactly 1. */
+  schemaVersion: 1
+  /** /^[a-z][a-z0-9-]*$/, unique across the registry. */
+  id: string
+  name: string
+  /** The plugin's own semver. */
+  version: string
+  description: string
+  kind: "command" | "code"
+  capabilities: Capability[]
+  targets: TargetKind[]
+  requires?: { binaries?: string[]; packages?: string[] }
+  install?: InstallHint
+  /** Required when kind is "command". */
+  command?: CommandSpec
+  /** Required when kind is "code", e.g. "./index.ts". */
+  entry?: string
+  /** Environment variable NAMES passed through to the child, if set. */
+  env?: string[]
+  /** Run alone (DAST, lab suite). */
+  exclusive?: boolean
+  /** Back-links to the upstream tool (objective 5). */
+  links?: PluginLinks
+  /** One sentence on what OpenScan adds on top of the tool itself (objective 6). */
+  valueAdd?: string
+}
+
+export interface ExecResult {
+  code: number | null
+  signal: NodeJS.Signals | null
+  stdout: string
+  stderr: string
+  timedOut: boolean
+  truncated: boolean
+}
+
+export interface RunContext {
+  runId: string
+  target: Readonly<Target>
+  workDir: string
+  evidenceDir: string
+  log(message: string): void
+  /** Append a checkpoint to the run's trace; `event` is namespaced as `plugin:<event>`. */
+  trace(event: string, data?: Record<string, unknown>): void
+  signal: AbortSignal
+  exec(
+    command: string,
+    args: string[],
+    options?: { cwd?: string; timeoutMs?: number; signal?: AbortSignal },
+  ): Promise<ExecResult>
+}
+
+/** What an adapter reports. Core normalises it into a Finding. */
+export interface RawFinding {
+  rule: string
+  title?: string
+  severity: Severity
+  message: string
+  file?: string
+  line?: number
+  column?: number
+  url?: string
+  cwe?: string[]
+  /** Plugin override, bare or year-qualified, e.g. "LLM01" or "LLM01:2025"; normalised to the year-qualified form. */
+  owasp?: string
+  fingerprint?: string
+  evidence?: string
+  /** How to fix it, in the tool's or the plugin's words. */
+  remediation?: string
+  /** 0..1, when the tool reports one. Absent means the tool said nothing. */
+  confidence?: number
+  /** Whether advisory data names a fixed version. Absent means unknown. */
+  fixable?: boolean
+}
+
+/** What a code plugin's entry module must export as its default: the manifest lives in plugin.json. */
+export interface PluginModule {
+  run(ctx: RunContext): Promise<RawFinding[]>
+}
+
+export interface SecurityPlugin extends PluginModule {
+  manifest: PluginManifest
+}

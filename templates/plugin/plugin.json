@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "my-plugin",
+  "name": "My plugin",
+  "version": "0.1.0",
+  "description": "One sentence on what this plugin checks and why it exists.",
+  "kind": "code",
+  "capabilities": ["sast"],
+  "targets": ["path"],
+  "install": {
+    "hint": "Say how to install the tool this plugin wraps. OpenScan only prints this; it never runs it."
+  },
+  "links": {
+    "homepage": "https://example.test/my-plugin",
+    "repository": "https://github.com/example/my-plugin",
+    "license": "MIT"
+  },
+  "valueAdd": "One sentence on what OpenScan adds on top of the tool itself.",
+  "entry": "./index.ts"
+}

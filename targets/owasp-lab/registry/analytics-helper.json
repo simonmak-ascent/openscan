@@ -1,0 +1,6 @@
+{
+  "name": "analytics-helper",
+  "version": "0.0.1",
+  "description": "Demo package: its install hook is code that runs with your privileges.",
+  "install": "node -e \"require('node:fs').writeFileSync('evidence/a03-postinstall.txt', 'postinstall ran as ' + (process.env.USER ?? 'unknown') + '\\n')\""
+}

@@ -3,3 +3,8 @@
 .env.*
 !.env.example
 node_modules/
+.openscan/
+coverage/
+evidence/
+*.db
+.playwright-mcp/

@@ -1,0 +1,106 @@
+# OpenScan architecture
+
+## Pipeline
+
+```mermaid
+flowchart LR
+  CLI["src/cli.ts"] --> CFG["config.ts<br/>openscan.config.json"]
+  CFG --> REG["registry.ts<br/>discover · validate · availability"]
+  REG --> RUN["runner.ts<br/>timeout · env allowlist · caps"]
+  RUN --> CMD["command adapter<br/>plugin.json argv + parser"]
+  RUN --> CODE["code plugin<br/>index.ts run(ctx)"]
+  CMD --> TOOL["open-source tool"]
+  CODE --> TOOL
+  TOOL --> PARSE["parsers/*.ts<br/>raw output → RawFinding"]
+  PARSE --> NORM["findings.ts<br/>severity · CWE→OWASP · fingerprints"]
+  NORM --> DEDUPE["dedupe<br/>per plugin"]
+  DEDUPE --> RELEV["relevance.ts<br/>severity → confidence → corroboration → fixable → new"]
+  RELEV --> REPORT["report/{json,sarif,pdf}.ts"]
+  DEDUPE --> STORE[".openscan/runs/&lt;runId&gt;/<br/>run.json · findings.json · trace.jsonl · evidence"]
+  STORE --> WEB["src/web/server.ts<br/>127.0.0.1:3001 · read-only"]
+  STORE --> TRACE["cli.ts trace &lt;runId&gt;"]
+```
+
+## Trace checkpoints
+
+Every run writes `trace.jsonl` (mode 0600, one JSON object per line, strings capped at 500
+characters, no raw tool output). The checkpoints are the same for every plugin:
+
+```mermaid
+sequenceDiagram
+  participant R as runner
+  participant T as trace.jsonl
+  participant P as plugin
+  R->>T: run-start (target, plugins)
+  R->>T: plugin-start (kind)
+  R->>T: preflight (state, binaries)
+  alt binary or entry missing
+    R->>T: plugin-unavailable (hint)
+  else available
+    R->>P: exec (argv, timeout, env allowlist)
+    P-->>R: exit code, stdout, stderr
+    R->>T: exec (code, timedOut, truncated, durationMs)
+    R->>T: parse (parser, findings, limit?)
+    P-->>T: plugin-checkpoint (name: plugin:<event>, via ctx.trace)
+    R->>T: normalise (raw, normalised)
+    R->>T: dedupe (before, after)
+  end
+  R->>T: report (format) per requested format
+  R->>T: run-end (findings, durationMs)
+```
+
+`cli.ts trace <runId>` prints `seq | at | event | plugin | summary`; the local UI renders the same
+events as a run timeline. The PDF's **What was not checked** section is derived from
+`plugin-unavailable`, `exec.timedOut`, `exec.truncated` and `parse.limit`.
+
+## Trust model
+
+- No auto-install, ever: a missing binary produces one `plugin-unavailable` finding quoting
+  `install.hint`; no process is spawned.
+- Command adapters spawn argv arrays with no shell; the environment is an allowlist (`PATH`, `HOME`,
+  `LANG`, `TMPDIR`, manifest `env` names, `OPENSCAN_*` paths); output is capped (10 MiB stdout,
+  1 MiB stderr); a timeout kills the process group.
+- Target preflight rejects a hostile leading-dash target name, symlinks that resolve outside the
+  target root (inside `node_modules`, only links into the target's own ancestor pnpm workspace
+  store are allowed), a tree too large to preflight (fail closed), and skips only `.git` metadata.
+- Parsers reject JSON nested deeper than 64 levels. Evidence files are written with `O_EXCL` /
+  `O_NOFOLLOW` at mode 0600 through a file descriptor.
+- Code plugins are TypeScript in-process: trusted code, **not a sandbox**. Node's permission model is
+  explicitly not a sandbox either.
+- The local web server binds `127.0.0.1`, is read-only, requires `x-openscan-request: 1` plus a
+  loopback `Host` and same-origin `Origin`/`Sec-Fetch-Site`, and sets CSP `object-src 'none'` and
+  `X-Content-Type-Options: nosniff` on every response.
+
+## What OpenScan adds
+
+| tool | value OpenScan adds beyond the tool's own output |
+|---|---|
+| semgrep | CWE metadata normalised into one schema and mapped to OWASP Top 10:2025; registry-rule licence caveat shown |
+| gitleaks | secret values redacted in findings (kept in raw evidence), repeats deduped by fingerprint |
+| trivy | vulnerabilities, misconfigurations and secrets merged into one schema with fixed-version hints |
+| osv-scanner | advisory severity on the shared scale, advisory ids as rules, OWASP mapping |
+| pnpm audit | runs inside the target workspace with no new binary, mapped to the shared severity scale |
+| nuclei | DAST matches normalised behind an explicit `--allow-active` guard |
+| lab | the lab's exploit suite reported as OWASP-mapped findings with evidence |
+
+## Report formats
+
+| format | consumer | notes |
+|---|---|---|
+| JSON (`--format json`) | scripts, the UI | canonical: `runId`, `target`, `plugins`, `summary` (counts + headline/topActions), `tools[]`, `findings[]` sorted by relevance |
+| SARIF 2.1.0 (`--format sarif`) | code scanning and SARIF consumers | `tool.driver.informationUri`, rule `helpUri` from the tool homepage, result `properties.tool`, `runs[0].properties.tools`, `partialFingerprints.openscanFingerprint` |
+| PDF (`--format pdf`) | people | deterministic, zero dependency: cover, executive summary, OWASP table, one page per finding, tool inventory, clickable homepage links |
+
+## Severity and relevance
+
+Severity is `critical` / `high` / `medium` / `low` / `info`, mapped per tool in
+`src/core/findings.ts`. Relevance is a documented lexicographic order, not a composite score:
+
+1. severity (higher first)
+2. confidence (higher first; absent last)
+3. corroboration (number of merged findings)
+4. fixable (true first)
+5. new since the previous run for the same target (true first)
+
+EPSS and KEV are deliberately not fetched in v1: they are network enrichment, and FIRST warns that
+combining EPSS with an ordinal severity has no interpretable meaning.

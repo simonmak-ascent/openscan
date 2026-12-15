@@ -1,0 +1,153 @@
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import type { AddressInfo } from "node:net"
+import type http from "node:http"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
+
+import { createWebServer } from "./server.ts"
+
+let server: http.Server
+let base: string
+let root: string
+
+beforeAll(async () => {
+  root = fs.mkdtempSync(path.join(os.tmpdir(), "openscan-web-"))
+  const runDir = path.join(root, ".openscan", "runs", "20261215T000000Z-abcdef")
+  fs.mkdirSync(path.join(runDir, "lab"), { recursive: true })
+  fs.writeFileSync(
+    path.join(runDir, "run.json"),
+    JSON.stringify({
+      runId: "20261215T000000Z-abcdef",
+      target: { id: "owasp-lab", kind: "path", path: "/repo/targets/owasp-lab" },
+      plugins: [{ id: "lab", version: "0.1.0", manifestSha256: "x", state: "available" }],
+    }),
+  )
+  fs.writeFileSync(
+    path.join(runDir, "findings.json"),
+    JSON.stringify([
+      {
+        id: "f1",
+        plugin: "lab",
+        rule: "A01",
+        title: "A01",
+        severity: "high",
+        message: "confirmed exploit",
+        location: { file: "src/server.test.ts", line: 10 },
+        owasp: "A01:2025",
+        cwe: [],
+        evidence: [],
+        corroboration: 1,
+      },
+    ]),
+  )
+  fs.writeFileSync(path.join(runDir, "lab", "stdout.log"), "raw output")
+  fs.writeFileSync(
+    path.join(runDir, "trace.jsonl"),
+    `${JSON.stringify({ seq: 1, at: "2026-12-15T00:00:00.000Z", event: "run-start", plugin: null, data: {} })}\n`,
+  )
+  server = createWebServer({ root })
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+})
+
+afterAll(async () => {
+  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())))
+  fs.rmSync(root, { recursive: true, force: true })
+})
+
+async function get(requestPath: string, headers: Record<string, string> = {}): Promise<Response> {
+  return fetch(base + requestPath, { headers })
+}
+
+describe("the local web server", () => {
+  it("serves the UI without the API header", async () => {
+    const response = await get("/")
+    expect(response.status).toBe(200)
+    expect(await response.text()).toContain("<title>OpenScan</title>")
+    expect((await get("/api/runs")).status).toBe(403)
+  })
+
+  it("sets the CSP and nosniff headers on every response", async () => {
+    for (const requestPath of ["/", "/api/runs"]) {
+      const response = await get(requestPath)
+      expect(response.headers.get("content-security-policy")).toContain("object-src 'none'")
+      expect(response.headers.get("x-content-type-options")).toBe("nosniff")
+    }
+  })
+
+  it("returns a run's trace events under the guard", async () => {
+    const runId = "20261215T000000Z-abcdef"
+    expect((await get(`/api/runs/${runId}/trace`)).status).toBe(403)
+    const response = await get(`/api/runs/${runId}/trace`, { "x-openscan-request": "1" })
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as { events: { event: string }[] }
+    expect(body.events[0]?.event).toBe("run-start")
+  })
+
+  it("requires x-openscan-request: 1 on every API route", async () => {
+    const denied = await get("/api/runs")
+    expect(denied.status).toBe(403)
+    expect(((await denied.json()) as { error: string }).error).toContain("x-openscan-request")
+    const allowed = await get("/api/runs", { "x-openscan-request": "1" })
+    expect(allowed.status).toBe(200)
+    const body = (await allowed.json()) as { runs: { runId: string; findings: number }[] }
+    expect(body.runs[0]?.runId).toBe("20261215T000000Z-abcdef")
+    expect(body.runs[0]?.findings).toBe(1)
+  })
+
+  it("refuses a cross-origin caller even with the header", async () => {
+    const response = await get("/api/runs", {
+      "x-openscan-request": "1",
+      origin: "https://evil.example",
+    })
+    expect(response.status).toBe(403)
+    expect(((await response.json()) as { error: string }).error).toContain("cross-origin")
+  })
+
+  it("returns a run's findings and evidence listing", async () => {
+    const runId = "20261215T000000Z-abcdef"
+    const findings = await get(`/api/runs/${runId}/findings`, { "x-openscan-request": "1" })
+    expect(((await findings.json()) as { findings: unknown[] }).findings).toHaveLength(1)
+    const evidence = await get(`/api/runs/${runId}/evidence`, { "x-openscan-request": "1" })
+    expect(((await evidence.json()) as { evidence: { plugin: string }[] }).evidence[0]?.plugin).toBe(
+      "lab",
+    )
+    expect((await get("/api/runs/nope", { "x-openscan-request": "1" })).status).toBe(404)
+  })
+
+  it("serves an overview and a sortable findings list", async () => {
+    const runId = "20261215T000000Z-abcdef"
+    const overview = await get(`/api/runs/${runId}/overview`, { "x-openscan-request": "1" })
+    expect(overview.status).toBe(200)
+    expect(((await overview.json()) as { headline: string }).headline).toContain("1 finding")
+    expect(
+      (await get(`/api/runs/${runId}/findings?sort=severity`, { "x-openscan-request": "1" })).status,
+    ).toBe(200)
+    expect(
+      (await get(`/api/runs/${runId}/findings?sort=bogus`, { "x-openscan-request": "1" })).status,
+    ).toBe(400)
+  })
+
+  it("serves the PDF report under the guard with its content type and filename", async () => {
+    const runId = "20261215T000000Z-abcdef"
+    expect((await get(`/api/runs/${runId}/report.pdf`)).status).toBe(403)
+    const response = await get(`/api/runs/${runId}/report.pdf`, { "x-openscan-request": "1" })
+    expect(response.status).toBe(200)
+    expect(response.headers.get("content-type")).toBe("application/pdf")
+    expect(response.headers.get("content-disposition")).toContain(`openscan-${runId}.pdf`)
+    const bytes = Buffer.from(await response.arrayBuffer()).toString("latin1")
+    expect(bytes.startsWith("%PDF-1.4")).toBe(true)
+    expect(bytes).toContain("OpenScan 1 plugin")
+  })
+
+  it("lists plugins and rejects a write", async () => {
+    const plugins = await get("/api/plugins", { "x-openscan-request": "1" })
+    expect(plugins.status).toBe(200)
+    const write = await fetch(`${base}/api/runs`, {
+      method: "POST",
+      headers: { "x-openscan-request": "1" },
+    })
+    expect(write.status).toBe(405)
+  })
+})
