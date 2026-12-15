@@ -168,7 +168,7 @@ export function validateDocsPages(input: DocsPagesInput): string[] {
   if (scriptOpenCount !== scriptTags.length) {
     issues.push("D4-no-external: malformed <script> tag in the layout")
   }
-  const conditionalMatch = /\{%-?\s*if\s+content\s+contains\s+"language-mermaid"\s*-?%\}([\s\S]*?)\{%-?\s*endif\s*-?%\}/.exec(layoutHtml)
+  const conditionalMatch = /\{%-?\s*if\s+content\s+contains\s+'<pre><code class="language-mermaid">'\s*-?%\}([\s\S]*?)\{%-?\s*endif\s*-?%\}/.exec(layoutHtml)
   const conditionalBody = conditionalMatch?.[1] ?? ""
   const scriptCounts = new Map<string, number>()
   for (const match of scriptTags) {

@@ -49,7 +49,7 @@ Why this and not the alternatives:
    stay untouched and zero-JS.
 5. **Load only where needed.** In the `<head>` of `docs/_layouts/default.html`, after the two
    stylesheets, wrap both script tags in a Liquid conditional on the rendered content containing a
-   mermaid block: a Liquid if tag testing `content contains "language-mermaid"` containing
+   mermaid block: a Liquid if tag testing `content contains '<pre><code class="language-mermaid">'` containing
    `<script src="assets/mermaid.min.js" defer></script>` and
    `<script src="assets/diagrams.js" defer></script>`, closed by the matching Liquid endif tag. Kramdown emits
    `class="language-mermaid"` for each fence, so the 4 diagram pages load exactly two scripts and
@@ -108,7 +108,7 @@ Why this and not the alternatives:
    <https://www.npmjs.com/package/mermaid/v/11.17.2>). T1 records these pinned values in
    `THIRD-PARTY-NOTICES.md`; the T1 verify command and D9 compute the vendored file's sha256 and
    size and compare both to the pinned constants/notice.
-2. **Does Jekyll's Liquid render `content contains "language-mermaid"` inside the layout `<head>`
+2. **Does Jekyll's Liquid render `content contains '<pre><code class="language-mermaid">'` inside the layout `<head>`
    as intended?** Evidence for the gating predicate: the live tools page rendered the fence as
    `<pre><code class="language-mermaid">` (observed 2026-12-15 at
    <https://simonmak-ascent.github.io/openscan/tools.html>), and the layout already renders the
@@ -166,12 +166,12 @@ Why this and not the alternatives:
 |---|---|---|---|
 | `docs/assets/mermaid.min.js` | new | vendored pinned Mermaid 11.17.2 browser bundle copied from the npm registry tarball's package dist member (file name mermaid.min.js), unmodified; 3 572 661 bytes, sha256 `581ed7d74bd9048d0e3a91363927d72ef22942d7722546b27f7cc29e35390eb8`; recorded in `THIRD-PARTY-NOTICES.md`; not hand-edited | self-hosted renderer, no CDN |
 | `docs/assets/diagrams.js` | new | ≤ 8 192 bytes, strict IIFE, no raw hex (`#[0-9a-f]{3,8}`), no `http`/`https`/`url(`, reads `--ap-*` tokens via `getComputedStyle(document.documentElement).getPropertyValue(...)`, builds Mermaid `themeVariables`, initialises with `mermaid.initialize({ startOnLoad: false, theme: "base", securityLevel: "strict", themeVariables, fontFamily, useMaxWidth: true })`, selects `pre > code.language-mermaid`, creates `.mermaid` render containers while hiding the original `<pre>`, calls `mermaid.run({ nodes: [...] })`, wraps init and each render in `try`/`catch` and restores the original `<pre>` on failure; no page-breaking uncaught error | token-themed progressive enhancement |
-| `docs/_layouts/default.html` | modify | insert after the `assets/docs.css` link in `<head>`: a Liquid if block testing `content contains "language-mermaid"` containing `<script src="assets/mermaid.min.js" defer></script>` and `<script src="assets/diagrams.js" defer></script>`, closed by the matching Liquid endif tag; no other script, no inline script, no other layout changes | load scripts only on the 4 diagram pages |
+| `docs/_layouts/default.html` | modify | insert after the `assets/docs.css` link in `<head>`: a Liquid if block testing `content contains '<pre><code class="language-mermaid">'` containing `<script src="assets/mermaid.min.js" defer></script>` and `<script src="assets/diagrams.js" defer></script>`, closed by the matching Liquid endif tag; no other script, no inline script, no other layout changes | load scripts only on the 4 diagram pages |
 | `docs/assets/docs.css` | modify | add `.docs-body .mermaid` panel rule (surface-raised background, subtle border, accent left rule, padding/margin, `overflow-x: auto`) and `.docs-body .mermaid svg` (`display: block; max-width: 100%; height: auto;`), using `var(--ap-...)` only; keep all existing rules and budget ≤ 12 288 bytes | rendered diagram container and 360 px overflow |
 | `THIRD-PARTY-NOTICES.md` | modify | amend the npm-package `redistributes nothing` wording (`THIRD-PARTY-NOTICES.md:3-8`) with the Mermaid docs-bundle exception; add a Mermaid notice under Notes: project URL, version `11.17.2`, licence `MIT`, local path `docs/assets/mermaid.min.js`, byte size as contiguous digits `3572661` (human-readable form optional), sha256 `581ed7d74bd9048d0e3a91363927d72ef22942d7722546b27f7cc29e35390eb8` | supply-chain attribution and pin |
-| `src/docs-pages.ts` | modify | extend `DocsPagesInput` with `mermaidJs`, `diagramsJs`, `thirdPartyNotices`; add pinned constants `MERMAID_VERSION = "11.17.2"`, `MERMAID_BYTES = 3_572_661`, `MERMAID_SHA256`; add sha256 helper (`node:crypto`); `D4-no-external` (currently `src/docs-pages.ts:131`) now parses every `<script>` tag: only the two relative deferred assets, at most once each, inside the `content contains "language-mermaid"` Liquid conditional; only `src` and `defer` attributes allowed, inline scripts, other local scripts, root-absolute/protocol-relative/external srcs rejected; layout script refs stay subject to relative-ref checks; `D6-css-prose` adds `.mermaid` container + `.mermaid svg` max-width/overflow rules; new `D9-mermaid-assets`: extracts the `- **Mermaid**` notice bullet section (`mermaidNoticeSection`) and checks the notice fields there only (missing section fails D9); `docs/assets/mermaid.min.js` exists, byte length equals 3 572 661, sha256 equals the pinned constant and the notice section's recorded sha256, and the notice section names version `11.17.2`, MIT, project URL, local path and size; `docs/assets/diagrams.js` exists, ≤ 8 192 bytes, no raw hex, no `http`, contains `getComputedStyle`, `--ap-`, `language-mermaid`, `mermaid.initialize`, `mermaid.run`, `try` and `catch`; keep D1–D8 codes and D8 layout/docs.css budgets | validator contract |
+| `src/docs-pages.ts` | modify | extend `DocsPagesInput` with `mermaidJs`, `diagramsJs`, `thirdPartyNotices`; add pinned constants `MERMAID_VERSION = "11.17.2"`, `MERMAID_BYTES = 3_572_661`, `MERMAID_SHA256`; add sha256 helper (`node:crypto`); `D4-no-external` (currently `src/docs-pages.ts:131`) now parses every `<script>` tag: only the two relative deferred assets, at most once each, inside the `content contains '<pre><code class="language-mermaid">'` Liquid conditional; only `src` and `defer` attributes allowed, inline scripts, other local scripts, root-absolute/protocol-relative/external srcs rejected; layout script refs stay subject to relative-ref checks; `D6-css-prose` adds `.mermaid` container + `.mermaid svg` max-width/overflow rules; new `D9-mermaid-assets`: extracts the `- **Mermaid**` notice bullet section (`mermaidNoticeSection`) and checks the notice fields there only (missing section fails D9); `docs/assets/mermaid.min.js` exists, byte length equals 3 572 661, sha256 equals the pinned constant and the notice section's recorded sha256, and the notice section names version `11.17.2`, MIT, project URL, local path and size; `docs/assets/diagrams.js` exists, ≤ 8 192 bytes, no raw hex, no `http`, contains `getComputedStyle`, `--ap-`, `language-mermaid`, `mermaid.initialize`, `mermaid.run`, `try` and `catch`; keep D1–D8 codes and D8 layout/docs.css budgets | validator contract |
 | `src/docs-pages.test.ts` | modify | read `docs/assets/mermaid.min.js`, `docs/assets/diagrams.js` and `THIRD-PARTY-NOTICES.md` into the input; real-page test (over the 13 real `docs/*.md` pages) stays zero issues; new test asserts fence counts per page (`tools` 17, `architecture` 7, `plugins` 3, `openscan-design` 1, total 28 on 4 pages; other 9 pages 0); new fixtures (m)–(r) with the same `describe("rejects the known-bad fixtures", …)` wrapper and one test per fixture label | failing proof + fixture coverage |
-| `scripts/check-docs-site.mjs` | modify | add `".js": "text/javascript; charset=utf-8"` to `CONTENT_TYPES` (lines 15-19); the existing layout-ref loop fetches `assets/mermaid.min.js` and `assets/diagrams.js` under `/openscan/` and must assert 200 + `text/javascript` for `.js`; add explicit fetches of both script assets (200, JS content type, non-empty); keep landing, docs.css and all 13 doc page checks and `docs-site smoke: ok` | local static-serve smoke covers the new assets |
+| `scripts/check-docs-site.mjs` | modify | add `".js": "application/javascript; charset=utf-8"` to `CONTENT_TYPES` (lines 15-19); the existing layout-ref loop fetches `assets/mermaid.min.js` and `assets/diagrams.js` under `/openscan/` and must assert 200 + `application/javascript` for `.js`; add explicit fetches of both script assets (200, JS content type, non-empty); keep landing, docs.css and all 13 doc page checks and `docs-site smoke: ok` | local static-serve smoke covers the new assets |
 | `TASKS.md` | modify | append a new work package with rows **11.1–11.5** using the legend at `TASKS.md:5` (rows 9.x container and 10.x ASVS are already done), gate outputs recorded, no `ready` row at ship | state tracking |
 | `specs/diagrams-render/plan.md` | new | this plan | artefact |
 
@@ -191,7 +191,7 @@ Explicitly not changed: `docs/*.md` (bodies and fences), `docs/index.html`,
   `assets/mermaid.min.js` or `assets/diagrams.js`, any root-absolute `/...` or protocol-relative
   `//...` or `http(s)://...` source, any query/fragment on the source, duplicate copies, or any
   allowed script located outside the Liquid conditional that checks
-  `content contains "language-mermaid"`. Reject any unexpected attribute on an allowed script tag
+  `content contains '<pre><code class="language-mermaid">'`. Reject any unexpected attribute on an allowed script tag
   (only `src` and `defer` are allowed; an `onload` or any other attribute fails D4). Require both
   allowed script tags to be present exactly
   once, each with `defer`, and inside the conditional. Keep the existing no-external checks for
@@ -242,8 +242,8 @@ untouched and its smoke invocation (`src/docs-site.test.ts:57-60`) runs the exte
 
 **Smoke (`scripts/check-docs-site.mjs`).** `CONTENT_TYPES` adds `.js`; every layout local ref
 (now including `assets/mermaid.min.js` and `assets/diagrams.js` inside the Liquid conditional)
-must resolve under `/openscan/` with 200 and the right content type (`text/javascript` for
-`.js`); explicit fetches of both assets must be 200, `text/javascript`, non-empty; the existing
+must resolve under `/openscan/` with 200 and the right content type (`application/javascript` for
+`.js`); explicit fetches of both assets must be 200, `application/javascript`, non-empty; the existing
 landing, docs.css and 13-page checks stay.
 
 **Real-page and post-merge checks.** The test asserts fence counts per page (17/7/3/1 = 28 on 4
@@ -274,7 +274,7 @@ and every loaded script URL same-origin and one of the two local script assets; 
 | 12 | `python3 ~/.config/opencode/bin/plan-gate.py specs/diagrams-render/plan.md` | `PASS` on this plan |
 | 13 | `python3 ~/.config/opencode/bin/pre-review.py --base origin/main` | `PASS`, no findings |
 | 14 | `python3 ~/.config/opencode/bin/plan-state.py --path ./TASKS.md --require-complete` | run at **T6**, after row 11.5 is marked done with the reviewer verdict recorded: exit 0 |
-| 15 | `gh api repos/simonmak-ascent/openscan/pages/builds/latest --jq .status` plus the live curl loops below | build `built`; all 13 doc pages 200, exactly one `<h1>`, both stylesheets; 4 diagram pages carry `docs/assets/mermaid.min.js` + `docs/assets/diagrams.js`; 9 non-diagram pages carry neither; both script assets 200 `text/javascript` |
+| 15 | `gh api repos/simonmak-ascent/openscan/pages/builds/latest --jq .status` plus the live curl loops below | build `built`; all 13 doc pages 200, exactly one `<h1>`, both stylesheets; 4 diagram pages carry `docs/assets/mermaid.min.js` + `docs/assets/diagrams.js`; 9 non-diagram pages carry neither; both script assets 200 `application/javascript` |
 | 16 | browser render check (Playwright/browser tooling, after merge) | 4 diagram pages: `.mermaid svg` counts 17/7/3/1, zero console errors, loaded scripts same-origin only (`docs/assets/mermaid.min.js`, `docs/assets/diagrams.js`); all 9 non-diagram pages: zero script elements and zero `.mermaid svg` |
 
 **Final gate — T5 command (baseline plain `pnpm test` run separately first for the record; green
@@ -309,8 +309,8 @@ for p in container openscan-container-plan openscan-release-plan openscan-v2-add
   printf '%s' "$body" | grep -q 'assets/mermaid.min.js' && exit 1
   printf '%s' "$body" | grep -q 'assets/diagrams.js' && exit 1
 done
-curl -fsSI https://simonmak-ascent.github.io/openscan/assets/mermaid.min.js | grep -qi 'content-type: text/javascript'
-curl -fsSI https://simonmak-ascent.github.io/openscan/assets/diagrams.js | grep -qi 'content-type: text/javascript'
+curl -fsSI https://simonmak-ascent.github.io/openscan/assets/mermaid.min.js | grep -qi 'content-type: application/javascript'
+curl -fsSI https://simonmak-ascent.github.io/openscan/assets/diagrams.js | grep -qi 'content-type: application/javascript'
 ```
 
 **Browser render check (after merge, estate Playwright/browser tooling).** Open
@@ -330,7 +330,7 @@ console errors and assert none; assert every script resource URL is same-origin 
 | Vendored bundle is tampered with or the wrong version ships | pin Mermaid 11.17.2 from the npm registry tarball (3 572 661 bytes, sha256 `581ed7d74bd9048d0e3a91363927d72ef22942d7722546b27f7cc29e35390eb8`); record the same in `THIRD-PARTY-NOTICES.md`; D9 computes the file's size/sha256 and compares to the pinned constants and notice; fixture (p) proves mismatch fails | restore the file from the pinned tarball and re-run `pnpm exec vitest run src/docs-pages.test.ts` |
 | Mermaid JS errors or an unsupported diagram kind breaks the page | `docs/assets/diagrams.js` uses `startOnLoad: false`, `securityLevel: "strict"`, wraps initialisation and each render in `try`/`catch`, and restores the original `<pre>` on failure; progressive enhancement keeps the source readable without JS | remove the per-diagram try/catch issue or revert the commit; the original fenced text is still the source of truth |
 | Token drift: diagrams look light or off-palette when `docs/assets/site.css` changes | `docs/assets/diagrams.js` reads `--ap-*` at runtime via `getComputedStyle` (no palette literals, no raw hex); D9 asserts token use; D5 keeps `docs/assets/site.css` as the sole token source | update the mapping in `docs/assets/diagrams.js` or revert |
-| Scripts load on pages without diagrams, or fail to load on the 4 diagram pages | layout gates both script tags with Liquid `content contains "language-mermaid"`; D4 requires the conditional; post-merge curl loops check 2 scripts on the 4 diagram pages and 0 on the 9 non-diagram pages; browser check counts SVGs and checks all 13 pages | fix the conditional or script paths; revert the commit if the build breaks |
+| Scripts load on pages without diagrams, or fail to load on the 4 diagram pages | layout gates both script tags with Liquid `content contains '<pre><code class="language-mermaid">'`; D4 requires the conditional; post-merge curl loops check 2 scripts on the 4 diagram pages and 0 on the 9 non-diagram pages; browser check counts SVGs and checks all 13 pages | fix the conditional or script paths; revert the commit if the build breaks |
 | Big vendored file bloats the npm tarball (3 572 661 bytes) or breaks `check:pack` | accepted trade-off for self-hosted/offline diagrams; `docs/` ships in the tarball (`package.json:25`), `pack-check` lists docs dynamically (`src/release/pack-check.ts:82`); T1 records measured size and T5 runs `pnpm run check:pack`; scripts load only on 4 pages | if the size is unacceptable, revert the commit (restores raw blocks); do not switch to a CDN |
 | Liquid conditional fails to render or Jekyll build breaks | local smoke fetches layout refs and both assets; the post-merge `gh api` build status + curl loops over all 13 pages + browser check are the production test | revert the commit; `docs/_layouts/default.html` returns to the no-script layout and all pages render as before |
 | Review gate ordering / baseline semgrep timeout | run plain `pnpm test` FIRST for the record; keep `pnpm test --testTimeout=15000` LAST in the final gate; `TASKS.md` is not in the review packet file set (the packet carries the plan path `specs/diagrams-render/plan.md`) | rerun the final gate ending in `pnpm test --testTimeout=15000`; omit `TASKS.md` from packet arguments |
@@ -350,10 +350,10 @@ console errors and assert none; assert every script resource URL is same-origin 
    `mermaid.initialize` with `startOnLoad: false`, `theme: "base"`, `securityLevel: "strict"`,
    token `themeVariables` and calls `mermaid.run`, with try/catch fallback to the original `<pre>`;
    layout has only the two local `defer` script tags, both inside the Liquid
-   `content contains "language-mermaid"` conditional; docs.css has the `.mermaid` panel/overflow
+   `content contains '<pre><code class="language-mermaid">'` conditional; docs.css has the `.mermaid` panel/overflow
    and `.mermaid svg` max-width rules on tokens; existing `docs/index.html`,
    `docs/assets/site.css` and all 13 `docs/*.md` unchanged.
-   verify: `node -e 'const fs=require("fs");const crypto=require("crypto");const lay=fs.readFileSync("docs/_layouts/default.html","utf8");const css=fs.readFileSync("docs/assets/docs.css","utf8");const js=fs.readFileSync("docs/assets/diagrams.js","utf8");const m=fs.readFileSync("docs/assets/mermaid.min.js");const n=fs.readFileSync("THIRD-PARTY-NOTICES.md","utf8");const sha=crypto.createHash("sha256").update(m).digest("hex");const noticeHash=(/sha256[^0-9a-f]{0,12}([0-9a-f]{64})/i.exec(n)||[])[1];const ok=m.length===3572661&&sha==="581ed7d74bd9048d0e3a91363927d72ef22942d7722546b27f7cc29e35390eb8"&&noticeHash===sha&&n.includes("11.17.2")&&n.includes("MIT")&&n.includes("docs/assets/mermaid.min.js")&&n.includes("3572661")&&(n.includes("mermaid.js.org")||n.includes("github.com/mermaid-js/mermaid"))&&Buffer.byteLength(js)<=8192&&!/(#[0-9a-fA-F]{3,8}\b)/.test(js.replace(/\/\*[\s\S]*?\*\//g,""))&&!js.includes("http")&&["getComputedStyle","--ap-","language-mermaid","mermaid.initialize","mermaid.run","try","catch"].every(s=>js.includes(s))&&lay.includes("assets/mermaid.min.js")&&lay.includes("assets/diagrams.js")&&lay.includes("content contains \"language-mermaid\"")&&(lay.match(/<script\b/gi)||[]).length===2&&!/<script(?![^>]*\bsrc=)[^>]*>/i.test(lay)&&css.includes(".mermaid")&&/\.mermaid[^{]*\{[^}]*overflow-x\s*:\s*auto/i.test(css)&&/\.mermaid[^{]*svg[^{]*\{[^}]*max-width\s*:\s*100%/i.test(css);process.exit(ok?0:1)'`
+   verify: `node -e 'const fs=require("fs");const crypto=require("crypto");const lay=fs.readFileSync("docs/_layouts/default.html","utf8");const css=fs.readFileSync("docs/assets/docs.css","utf8");const js=fs.readFileSync("docs/assets/diagrams.js","utf8");const m=fs.readFileSync("docs/assets/mermaid.min.js");const n=fs.readFileSync("THIRD-PARTY-NOTICES.md","utf8");const sha=crypto.createHash("sha256").update(m).digest("hex");const noticeHash=(/sha256[^0-9a-f]{0,12}([0-9a-f]{64})/i.exec(n)||[])[1];const ok=m.length===3572661&&sha==="581ed7d74bd9048d0e3a91363927d72ef22942d7722546b27f7cc29e35390eb8"&&noticeHash===sha&&n.includes("11.17.2")&&n.includes("MIT")&&n.includes("docs/assets/mermaid.min.js")&&n.includes("3572661")&&(n.includes("mermaid.js.org")||n.includes("github.com/mermaid-js/mermaid"))&&Buffer.byteLength(js)<=8192&&!/(#[0-9a-fA-F]{3,8}\b)/.test(js.replace(/\/\*[\s\S]*?\*\//g,""))&&!js.includes("http")&&["getComputedStyle","--ap-","language-mermaid","mermaid.initialize","mermaid.run","try","catch"].every(s=>js.includes(s))&&lay.includes("assets/mermaid.min.js")&&lay.includes("assets/diagrams.js")&&lay.includes("content contains \u0027<pre><code class=\"language-mermaid\">\u0027")&&(lay.match(/<script\b/gi)||[]).length===2&&!/<script(?![^>]*\bsrc=)[^>]*>/i.test(lay)&&css.includes(".mermaid")&&/\.mermaid[^{]*\{[^}]*overflow-x\s*:\s*auto/i.test(css)&&/\.mermaid[^{]*svg[^{]*\{[^}]*max-width\s*:\s*100%/i.test(css);process.exit(ok?0:1)'`
 
 2. **T2 — Extend the docs-pages validator and tests for the two scripts and assets.**
    Files: modify `src/docs-pages.ts`, `src/docs-pages.test.ts`.
@@ -372,9 +372,9 @@ console errors and assert none; assert every script resource URL is same-origin 
 
 3. **T3 — Extend the static-serve smoke for JS assets.**
    File: modify `scripts/check-docs-site.mjs`.
-   Acceptance: `CONTENT_TYPES[".js"]` is `text/javascript; charset=utf-8`; layout refs include
+   Acceptance: `CONTENT_TYPES[".js"]` is `application/javascript; charset=utf-8`; layout refs include
    `assets/mermaid.min.js` and `assets/diagrams.js`, fetched under `/openscan/` with 200 and
-   `text/javascript`; explicit fetches of both assets are 200, JS content type, non-empty; existing
+   `application/javascript`; explicit fetches of both assets are 200, JS content type, non-empty; existing
    landing, docs.css and 13 doc page checks and the `docs-site smoke: ok` output remain.
    verify: `node scripts/check-docs-site.mjs`
 
