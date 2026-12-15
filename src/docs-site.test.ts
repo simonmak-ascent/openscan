@@ -50,8 +50,9 @@ describe("the GitHub Pages landing page", () => {
   })
 
   it("stays inside the byte budgets", () => {
-    expect(Buffer.byteLength(html, "utf8")).toBeLessThanOrEqual(16_384)
+    expect(Buffer.byteLength(html, "utf8")).toBeLessThanOrEqual(20_480)
     expect(Buffer.byteLength(css, "utf8")).toBeLessThanOrEqual(16_384)
+    expect(Buffer.byteLength(html, "utf8") + Buffer.byteLength(css, "utf8")).toBeLessThanOrEqual(36_864)
   })
 
   it("passes the static-serve smoke script", () => {
@@ -143,6 +144,25 @@ describe("rejects the known-bad fixtures", () => {
       .replace("--ap-color-focus: #5bc8e8;", "--ap-color-focus: #005467;")
       .replace("--ap-color-border-subtle: #3a3a3a;", "--ap-color-border-subtle: #efefef;")
     expect(has(validateDocsSite({ ...input, css: light }), "V6-contrast")).toBe(true)
+  })
+
+  it("(m) rejects a missing main tabindex, bad or extra JSON-LD, missing links and HTML over budget", () => {
+    expect(has(withHtml((s) => s.replace(' tabindex="-1"', "")), "V1-structure")).toBe(true)
+    expect(
+      has(withHtml((s) => s.replace("</head>", '<script type="application/ld+json">{ not json }</script></head>')), "V2-no-external"),
+    ).toBe(true)
+    expect(
+      has(
+        withHtml((s) => s.replace("</head>", '<script type="application/ld+json">{"@type":"Thing"}</script></head>')),
+        "V2-no-external",
+      ),
+    ).toBe(true)
+    expect(has(withHtml((s) => s.replace("</head>", "<script>alert(1)</script></head>")), "V2-no-external")).toBe(true)
+    expect(
+      has(withHtml((s) => s.replace('href="guides/Ascent_Partners_AI_Security_Guide.html"', 'href="missing.html"')), "V4-links"),
+    ).toBe(true)
+    expect(has(withHtml((s) => s.replace('<link rel="canonical" href="https://simonmak-ascent.github.io/openscan/">', "")), "V4-links")).toBe(true)
+    expect(has(withHtml((s) => `${s}${" ".repeat(21_000)}`), "V8-budget")).toBe(true)
   })
 
   it("accepts the canonical link as metadata but rejects external stylesheets", () => {

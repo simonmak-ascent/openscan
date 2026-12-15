@@ -1,6 +1,7 @@
 ---
 layout: default
 title: OpenScan container
+description: "Running OpenScan in the self-contained container image: tools, versions, commands and security model."
 ---
 # OpenScan container
 

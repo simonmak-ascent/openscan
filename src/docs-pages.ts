@@ -1,6 +1,7 @@
 /** Content validator for the Jekyll-rendered docs pages under `docs/`. */
 
 import { createHash } from "node:crypto"
+import { contrastRatio } from "./docs-site.ts"
 
 export const EXPECTED_DOC_PAGES = [
   "architecture",
@@ -37,15 +38,45 @@ export interface DocsPagesInput {
   diagramsJs: string
   /** `THIRD-PARTY-NOTICES.md` source. */
   thirdPartyNotices: string
+  /** `docs/_layouts/guide.html` source. */
+  guideLayoutHtml: string
+  /** Guide stem → `docs/guides/<stem>.md` source. */
+  guides: ReadonlyMap<string, string>
+  /** `docs/guides/assets/guide.css` source. */
+  guideCss: string
+  /** Guide PDF filename → bytes. */
+  guidePdfs: ReadonlyMap<string, Uint8Array>
+  /** `docs/404.html` source. */
+  notFoundHtml: string
+  /** `docs/llms.txt` source. */
+  llmsTxt: string
+  /** `docs/assets/favicon.svg` source. */
+  faviconSvg: string
+}
+
+export const EXPECTED_GUIDES = [
+  "Ascent_Partners_AI_Security_Guide",
+  "Ascent_Partners_API_Security_Guide",
+  "Ascent_Partners_Open_Source_Cyber_Security_Guide",
+] as const
+
+const GUIDE_FENCES: Readonly<Record<string, number>> = {
+  Ascent_Partners_AI_Security_Guide: 4,
+  Ascent_Partners_API_Security_Guide: 3,
+  Ascent_Partners_Open_Source_Cyber_Security_Guide: 4,
 }
 
 const LAYOUT_BUDGET = 8_192
+const GUIDE_LAYOUT_BUDGET = 12_288
 const CSS_BUDGET = 12_288
 const DIAGRAMS_JS_BUDGET = 8_192
+const STATIC_BUDGET = 8_192
+const FAVICON_BUDGET = 2_048
 const MERMAID_VERSION = "11.17.2"
 const MERMAID_BYTES = 3_572_661
 const MERMAID_SHA256 = "581ed7d74bd9048d0e3a91363927d72ef22942d7722546b27f7cc29e35390eb8"
 const ALLOWED_SCRIPTS = ["assets/mermaid.min.js", "assets/diagrams.js"] as const
+const GUIDE_SCRIPTS = ["../assets/mermaid.min.js", "../assets/diagrams.js"] as const
 const DIAGRAMS_JS_TOKENS = [
   "getComputedStyle",
   "--ap-",
@@ -54,6 +85,10 @@ const DIAGRAMS_JS_TOKENS = [
   "mermaid.run",
   "try",
   "catch",
+  "role",
+  "aria-label",
+  "namespaceURI",
+  "createElementNS",
 ] as const
 const ASSET_LINK_RELS = new Set(["stylesheet", "preload", "icon", "manifest", "prefetch"])
 const SECTION_ANCHORS = ["what", "tools", "owasp", "quickstart", "reports", "docs"] as const
@@ -71,8 +106,75 @@ function parseTokenNames(css: string): Set<string> {
   return tokens
 }
 
+function hasUnquotedColon(value: string): boolean {
+  const trimmed = value.trim()
+  if (trimmed.startsWith('"') || trimmed.startsWith("'")) return false
+  return trimmed.includes(": ")
+}
+
 function hasSelector(css: string, selector: string): boolean {
   return new RegExp(`(?:^|[\\s,>+~])${selector}(?=[\\s,{:.\\[])`, "m").test(css)
+}
+
+function scriptIssues(html: string, ruleCode: string, allowedScripts: readonly string[]): string[] {
+  const issues: string[] = []
+  const scriptTags = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+  const openCount = (html.match(/<script\b/gi) ?? []).length
+  if (openCount !== scriptTags.length) issues.push(`${ruleCode}: malformed <script> tag`)
+  const conditional =
+    /\{%-?\s*if\s+content\s+contains\s+'<pre><code class="language-mermaid">'\s*-?%\}([\s\S]*?)\{%-?\s*endif\s*-?%\}/.exec(html)?.[1] ?? ""
+  const counts = new Map<string, number>()
+  let ldCount = 0
+  for (const match of scriptTags) {
+    const attrs = match[1] ?? ""
+    const body = (match[2] ?? "").trim()
+    const src = /\bsrc\s*=\s*"([^"]*)"/i.exec(attrs)?.[1]
+    if (src === undefined) {
+      if (/\btype\s*=\s*"application\/ld\+json"/i.test(attrs)) {
+        ldCount += 1
+        const jsonText = body
+          .replace(/\{\{[\s\S]*?\}\}/g, '"placeholder"')
+          .replace(/\{%[\s\S]*?%\}/g, "")
+        try {
+          JSON.parse(jsonText)
+        } catch {
+          issues.push(`${ruleCode}: inline application/ld+json block is not valid JSON`)
+        }
+        continue
+      }
+      issues.push(`${ruleCode}: inline <script> is not allowed`)
+      continue
+    }
+    if (body !== "") issues.push(`${ruleCode}: inline script body on ${src} is not allowed`)
+    if (/^[a-z][a-z0-9+.-]*:/i.test(src) || src.startsWith("/")) {
+      issues.push(`${ruleCode}: external or root-absolute script source ${src}`)
+      continue
+    }
+    if (src.includes("?") || src.includes("#")) {
+      issues.push(`${ruleCode}: script source ${src} must not carry a query or fragment`)
+      continue
+    }
+    if (!allowedScripts.includes(src)) {
+      issues.push(`${ruleCode}: script source ${src} is not an allowed local script`)
+      continue
+    }
+    if (!/\bdefer\b/i.test(attrs)) issues.push(`${ruleCode}: script ${src} must use defer`)
+    const extraAttrs = attrs
+      .replace(/\bsrc\s*=\s*"[^"]*"/i, "")
+      .replace(/\bdefer\b/i, "")
+      .trim()
+    if (extraAttrs !== "") issues.push(`${ruleCode}: script ${src} has unexpected attributes: ${extraAttrs}`)
+    counts.set(src, (counts.get(src) ?? 0) + 1)
+    if (!conditional.includes(match[0])) {
+      issues.push(`${ruleCode}: script ${src} must sit inside the language-mermaid Liquid conditional`)
+    }
+  }
+  for (const allowed of allowedScripts) {
+    const count = counts.get(allowed) ?? 0
+    if (count !== 1) issues.push(`${ruleCode}: script ${allowed} appears ${count} time(s), expected exactly once`)
+  }
+  if (ldCount > 1) issues.push(`${ruleCode}: at most one inline application/ld+json block is allowed`)
+  return issues
 }
 
 function mermaidNoticeSection(notices: string): string {
@@ -112,8 +214,15 @@ export function validateDocsPages(input: DocsPagesInput): string[] {
     if (!/^layout:\s*default\s*$/m.test(block)) {
       issues.push(`D1-frontmatter: docs/${stem}.md front matter lacks layout: default`)
     }
-    if (!/^title:\s*\S[^\n]*$/m.test(block)) {
+    if (!/^title:[ \t]*\S[^\n]*$/m.test(block)) {
       issues.push(`D1-frontmatter: docs/${stem}.md front matter lacks a non-empty title`)
+    }
+    if (!/^description:[ \t]*\S[^\n]*$/m.test(block)) {
+      issues.push(`D1-frontmatter: docs/${stem}.md front matter lacks a non-empty description`)
+    }
+    const descValue = /^description:[ \t]*([^\n]*)$/m.exec(block)?.[1] ?? ""
+    if (descValue.trim() !== "" && hasUnquotedColon(descValue)) {
+      issues.push(`D1-frontmatter: docs/${stem}.md description containing ": " must be YAML-quoted`)
     }
     if (!rest.startsWith("# ")) {
       issues.push(`D1-frontmatter: docs/${stem}.md front matter is not followed by its # heading`)
@@ -163,52 +272,7 @@ export function validateDocsPages(input: DocsPagesInput): string[] {
   if (/<h1\b/i.test(layoutHtml)) issues.push("D3-layout-structure: layout must not contain an <h1>")
 
   // D4-no-external
-  const scriptTags = [...layoutHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
-  const scriptOpenCount = (layoutHtml.match(/<script\b/gi) ?? []).length
-  if (scriptOpenCount !== scriptTags.length) {
-    issues.push("D4-no-external: malformed <script> tag in the layout")
-  }
-  const conditionalMatch = /\{%-?\s*if\s+content\s+contains\s+'<pre><code class="language-mermaid">'\s*-?%\}([\s\S]*?)\{%-?\s*endif\s*-?%\}/.exec(layoutHtml)
-  const conditionalBody = conditionalMatch?.[1] ?? ""
-  const scriptCounts = new Map<string, number>()
-  for (const match of scriptTags) {
-    const attrs = match[1] ?? ""
-    const body = (match[2] ?? "").trim()
-    const src = /\bsrc\s*=\s*"([^"]*)"/i.exec(attrs)?.[1]
-    if (src === undefined) {
-      issues.push("D4-no-external: inline <script> in the layout is not allowed")
-      continue
-    }
-    if (body !== "") issues.push(`D4-no-external: inline script body on ${src} is not allowed`)
-    if (/^[a-z][a-z0-9+.-]*:/i.test(src) || src.startsWith("/") || src.startsWith("//")) {
-      issues.push(`D4-no-external: external or root-absolute script source ${src}`)
-      continue
-    }
-    if (src.includes("?") || src.includes("#")) {
-      issues.push(`D4-no-external: script source ${src} must not carry a query or fragment`)
-      continue
-    }
-    if (!(ALLOWED_SCRIPTS as readonly string[]).includes(src)) {
-      issues.push(`D4-no-external: script source ${src} is not an allowed local script`)
-      continue
-    }
-    if (!/\bdefer\b/i.test(attrs)) issues.push(`D4-no-external: script ${src} must use defer`)
-    const extraAttrs = attrs
-      .replace(/\bsrc\s*=\s*"[^"]*"/i, "")
-      .replace(/\bdefer\b/i, "")
-      .trim()
-    if (extraAttrs !== "") issues.push(`D4-no-external: script ${src} has unexpected attributes: ${extraAttrs}`)
-    scriptCounts.set(src, (scriptCounts.get(src) ?? 0) + 1)
-    if (!conditionalBody.includes(match[0])) {
-      issues.push(`D4-no-external: script ${src} must sit inside the language-mermaid Liquid conditional`)
-    }
-  }
-  for (const allowed of ALLOWED_SCRIPTS) {
-    const count = scriptCounts.get(allowed) ?? 0
-    if (count !== 1) {
-      issues.push(`D4-no-external: script ${allowed} appears ${count} time(s), expected exactly once`)
-    }
-  }
+  issues.push(...scriptIssues(layoutHtml, "D4-no-external", ALLOWED_SCRIPTS))
   for (const tag of layoutHtml.match(/<(?:img|source|iframe)\b[^>]*>/gi) ?? []) {
     if (/(?:href|src)\s*=\s*"(?:https?:)?\/\//i.test(tag)) {
       issues.push("D4-no-external: external image/embedded asset reference in the layout")
@@ -231,6 +295,7 @@ export function validateDocsPages(input: DocsPagesInput): string[] {
   }
   for (const match of layoutHtml.matchAll(/(?:href|src)\s*=\s*"([^"]*)"/gi)) {
     const raw = match[1] ?? ""
+    if (raw.includes("{{") || raw.includes("{%")) continue
     if (raw.startsWith("#")) {
       if (!ids.has(raw.slice(1))) issues.push(`D4-no-external: fragment ${raw} has no matching id in the layout`)
       continue
@@ -363,6 +428,224 @@ export function validateDocsPages(input: DocsPagesInput): string[] {
         issues.push(`D9-mermaid-assets: docs/assets/diagrams.js is missing "${token}"`)
       }
     }
+  }
+
+  // D10-guides
+  const guideStems = [...input.guides.keys()].sort()
+  const expectedGuides = [...EXPECTED_GUIDES].sort()
+  if (guideStems.join("\n") !== expectedGuides.join("\n")) {
+    issues.push(`D10-guides: guide set is [${guideStems.join(", ")}], expected [${expectedGuides.join(", ")}]`)
+  }
+  for (const stem of EXPECTED_GUIDES) {
+    const source = input.guides.get(stem)
+    if (source === undefined) continue
+    const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(source)
+    if (match === null) {
+      issues.push(`D10-guides: docs/guides/${stem}.md has no leading YAML front matter block`)
+      continue
+    }
+    const block = match[1] ?? ""
+    const rest = match[2] ?? ""
+    if (!/^layout:\s*guide\s*$/m.test(block)) {
+      issues.push(`D10-guides: docs/guides/${stem}.md front matter lacks layout: guide`)
+    }
+    for (const field of ["title", "subtitle", "author", "date", "description", "pdf"]) {
+      const value = new RegExp(`^${field}:[ \\t]*([^\\n]*)$`, "m").exec(block)?.[1] ?? ""
+      if (value.trim() === "") issues.push(`D10-guides: docs/guides/${stem}.md front matter lacks ${field}`)
+      else if (hasUnquotedColon(value)) {
+        issues.push(`D10-guides: docs/guides/${stem}.md ${field} containing ": " must be YAML-quoted`)
+      }
+    }
+    if (!rest.replace(/^\r?\n/, "").startsWith("## ")) {
+      issues.push(`D10-guides: docs/guides/${stem}.md body must start with ## after an optional blank line`)
+    }
+    const pdfName = /^pdf:\s*(\S[^\n]*?)\s*$/m.exec(block)?.[1] ?? ""
+    if (pdfName !== "") {
+      if (!input.docsFiles.has(`guides/${pdfName}`)) {
+        issues.push(`D10-guides: docs/guides/${stem}.md pdf ${pdfName} does not exist under docs/guides/`)
+      }
+      const bytes = input.guidePdfs.get(pdfName)
+      if (bytes === undefined || bytes.length === 0) {
+        issues.push(`D10-guides: docs/guides/${pdfName} is missing or empty`)
+      } else if (Buffer.from(bytes.subarray(0, 5)).toString("utf8") !== "%PDF-") {
+        issues.push(`D10-guides: docs/guides/${pdfName} does not start with %PDF-`)
+      }
+    }
+    const fences = (source.match(/^```mermaid$/gm) ?? []).length
+    if (fences !== GUIDE_FENCES[stem]) {
+      issues.push(`D10-guides: docs/guides/${stem}.md has ${fences} mermaid fences, expected ${GUIDE_FENCES[stem]}`)
+    }
+    const withoutRaw = source.replace(/\{%\s*raw\s*%\}([\s\S]*?)\{%\s*endraw\s*%\}/g, "")
+    if (withoutRaw.includes("{{") || withoutRaw.includes("{%")) {
+      issues.push(`D10-guides: docs/guides/${stem}.md contains an unwrapped Liquid delimiter`)
+    }
+  }
+  const guideLayout = input.guideLayoutHtml
+  if (!/<html\b[^>]*\blang="en"/i.test(guideLayout)) issues.push('D10-guides: guide layout <html lang="en"> is missing')
+  if (!/<meta\b[^>]*\bcharset=/i.test(guideLayout)) issues.push("D10-guides: guide layout meta charset is missing")
+  if (!/<meta\b[^>]*\bname="viewport"/i.test(guideLayout)) issues.push("D10-guides: guide layout meta viewport is missing")
+  if (!/<header\b/i.test(guideLayout)) issues.push("D10-guides: guide layout <header> is missing")
+  if (!/<nav\b[^>]*\baria-label="Primary"/i.test(guideLayout)) issues.push("D10-guides: guide layout primary <nav> is missing")
+  const guideMain = /<main\b[^>]*>/i.exec(guideLayout)?.[0] ?? ""
+  if (!/id="main"/.test(guideMain) || !/tabindex="-1"/.test(guideMain)) {
+    issues.push('D10-guides: guide layout <main id="main" tabindex="-1"> is missing')
+  }
+  if (!/<footer\b/i.test(guideLayout)) issues.push("D10-guides: guide layout <footer> is missing")
+  const guideAnchors = guideLayout.match(/<a\b[^>]*>/gi) ?? []
+  if (!guideAnchors.some((tag) => /class="skip-link"/.test(tag) && /href="#main"/.test(tag))) {
+    issues.push('D10-guides: guide layout skip link class="skip-link" to #main is missing')
+  }
+  if (!/<h1\b[^>]*>[\s\S]*?\{\{\s*page\.title/.test(guideLayout)) {
+    issues.push("D10-guides: guide layout must render the page title as its <h1>")
+  }
+  if ((guideLayout.match(/<h1\b/gi) ?? []).length !== 1) {
+    issues.push("D10-guides: guide layout must contain exactly one <h1>")
+  }
+  for (const field of ["page.subtitle", "page.author", "page.date"]) {
+    if (!guideLayout.includes(`{{ ${field}`)) issues.push(`D10-guides: guide layout is missing {{ ${field} }}`)
+  }
+  if (!/href="\{\{\s*page\.pdf/.test(guideLayout)) issues.push("D10-guides: guide layout PDF link from page.pdf is missing")
+  if (!guideLayout.includes("{{ content }}")) issues.push("D10-guides: guide layout content placeholder is missing")
+  for (const stem of EXPECTED_GUIDES) {
+    if (!guideLayout.includes(`${stem}.html`)) issues.push(`D10-guides: guide layout series nav is missing ${stem}.html`)
+  }
+  if (!guideLayout.includes('rel="canonical"') || !guideLayout.includes("absolute_url")) {
+    issues.push("D10-guides: guide layout canonical link is missing")
+  }
+  if (!guideLayout.includes('property="og:title"')) issues.push("D10-guides: guide layout og:title is missing")
+  if (!guideLayout.includes('name="twitter:card"')) issues.push("D10-guides: guide layout twitter:card is missing")
+  if (!guideLayout.includes('rel="icon"') || !guideLayout.includes("../assets/favicon.svg")) {
+    issues.push("D10-guides: guide layout favicon link is missing")
+  }
+  if (!guideLayout.includes('href="../assets/site.css"') || !guideLayout.includes('href="../assets/docs.css"')) {
+    issues.push("D10-guides: guide layout stylesheet links are missing")
+  }
+  if (!guideLayout.includes("application/ld+json") || !guideLayout.includes('"TechArticle"') || !guideLayout.includes('"WebSite"')) {
+    issues.push("D10-guides: guide layout JSON-LD is missing")
+  }
+  issues.push(...scriptIssues(guideLayout, "D10-guides", GUIDE_SCRIPTS))
+  for (const tag of guideLayout.match(/<(?:img|source|iframe)\b[^>]*>/gi) ?? []) {
+    if (/(?:href|src)\s*=\s*"(?:https?:)?\/\//i.test(tag)) {
+      issues.push("D10-guides: external image/embedded asset reference in the guide layout")
+    }
+  }
+  for (const tag of guideLayout.match(/<link\b[^>]*>/gi) ?? []) {
+    const relTokens = (/\brel="([^"]*)"/i.exec(tag)?.[1] ?? "")
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean)
+    const assetRel = relTokens.find((token) => ASSET_LINK_RELS.has(token))
+    if (assetRel !== undefined && /(?:href|src)\s*=\s*"(?:https?:)?\/\//i.test(tag)) {
+      issues.push(`D10-guides: external <link rel="${assetRel}"> asset reference in the guide layout`)
+    }
+  }
+  const guideIds = new Set<string>()
+  for (const match of guideLayout.matchAll(/\bid="([^"]+)"/g)) {
+    if (match[1] !== undefined) guideIds.add(match[1])
+  }
+  for (const match of guideLayout.matchAll(/(?:href|src)\s*=\s*"([^"]*)"/gi)) {
+    const raw = match[1] ?? ""
+    if (raw.includes("{{") || raw.includes("{%")) continue
+    if (raw.startsWith("#")) {
+      if (!guideIds.has(raw.slice(1))) issues.push(`D10-guides: fragment ${raw} has no matching id in the guide layout`)
+      continue
+    }
+    if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) continue
+    if (raw.startsWith("/")) {
+      issues.push(`D10-guides: root-absolute reference ${raw} in the guide layout`)
+      continue
+    }
+    const target = raw.split("#")[0]?.split("?")[0] ?? ""
+    if (target === "") continue
+    const resolved = target.startsWith("../") ? target.slice(3) : `guides/${target}`
+    if (resolved.endsWith(".html")) {
+      if (!input.docsFiles.has(resolved) && !input.docsFiles.has(resolved.replace(/\.html$/, ".md"))) {
+        issues.push(`D10-guides: ${raw} resolves to no file under docs/`)
+      }
+    } else if (!input.docsFiles.has(resolved)) {
+      issues.push(`D10-guides: ${raw} resolves to no file under docs/`)
+    }
+  }
+  const guideLayoutBytes = Buffer.byteLength(guideLayout, "utf8")
+  if (guideLayoutBytes > GUIDE_LAYOUT_BUDGET) {
+    issues.push(`D10-guides: docs/_layouts/guide.html is ${guideLayoutBytes} bytes, budget ${GUIDE_LAYOUT_BUDGET}`)
+  }
+
+  // D11-static-assets
+  const nf = input.notFoundHtml
+  if (!input.docsFiles.has("404.html") || nf.length === 0) {
+    issues.push("D11-static-assets: docs/404.html is missing")
+  } else {
+    if (!/name="robots"/i.test(nf) || !/noindex/i.test(nf)) {
+      issues.push("D11-static-assets: docs/404.html lacks robots noindex")
+    }
+    if (!/name="color-scheme"[^>]*content="dark"/i.test(nf)) {
+      issues.push("D11-static-assets: docs/404.html lacks a dark color-scheme")
+    }
+    if ((nf.match(/<h1\b/gi) ?? []).length !== 1) {
+      issues.push("D11-static-assets: docs/404.html must have exactly one <h1>")
+    }
+    const nfMain = /<main\b[^>]*>/i.exec(nf)?.[0] ?? ""
+    if (!/id="main"/.test(nfMain) || !/tabindex="-1"/.test(nfMain)) {
+      issues.push('D11-static-assets: docs/404.html <main id="main" tabindex="-1"> is missing')
+    }
+    if (/<script/i.test(nf)) issues.push("D11-static-assets: docs/404.html must not contain <script>")
+    if (!nf.includes('href="/openscan/assets/site.css"')) {
+      issues.push("D11-static-assets: docs/404.html stylesheet link is missing")
+    }
+    if (!nf.includes('href="/openscan/"')) issues.push("D11-static-assets: docs/404.html home link is missing")
+    if (!nf.includes('href="/openscan/index.html#docs"')) {
+      issues.push("D11-static-assets: docs/404.html docs link is missing")
+    }
+    if (!nf.includes('href="/openscan/guides/Ascent_Partners_Open_Source_Cyber_Security_Guide.html"')) {
+      issues.push("D11-static-assets: docs/404.html guides link is missing")
+    }
+    if (Buffer.byteLength(nf, "utf8") > STATIC_BUDGET) {
+      issues.push(`D11-static-assets: docs/404.html is ${Buffer.byteLength(nf, "utf8")} bytes, budget ${STATIC_BUDGET}`)
+    }
+  }
+  const llms = input.llmsTxt
+  if (!input.docsFiles.has("llms.txt") || llms.trim().length === 0) {
+    issues.push("D11-static-assets: docs/llms.txt is missing or empty")
+  } else {
+    if (llms.startsWith("---")) issues.push("D11-static-assets: docs/llms.txt must not start with front matter")
+    for (const needle of [
+      "architecture.html",
+      "tools.html",
+      "guides/Ascent_Partners_AI_Security_Guide.html",
+      "guides/Ascent_Partners_AI_Security_Guide.pdf",
+    ]) {
+      if (!llms.includes(needle)) issues.push(`D11-static-assets: docs/llms.txt is missing ${needle}`)
+    }
+    if (Buffer.byteLength(llms, "utf8") > STATIC_BUDGET) {
+      issues.push(`D11-static-assets: docs/llms.txt is ${Buffer.byteLength(llms, "utf8")} bytes, budget ${STATIC_BUDGET}`)
+    }
+  }
+  const fav = input.faviconSvg
+  if (!input.docsFiles.has("assets/favicon.svg") || fav.length === 0) {
+    issues.push("D11-static-assets: docs/assets/favicon.svg is missing or empty")
+  } else {
+    if (!fav.startsWith("<svg")) issues.push("D11-static-assets: docs/assets/favicon.svg must start with <svg")
+    if (!fav.includes("viewBox")) issues.push("D11-static-assets: docs/assets/favicon.svg lacks viewBox")
+    if (/<script/i.test(fav)) issues.push("D11-static-assets: docs/assets/favicon.svg must not contain <script>")
+    if (Buffer.byteLength(fav, "utf8") > FAVICON_BUDGET) {
+      issues.push(`D11-static-assets: docs/assets/favicon.svg is ${Buffer.byteLength(fav, "utf8")} bytes, budget ${FAVICON_BUDGET}`)
+    }
+  }
+  const guideCss = input.guideCss
+  if (guideCss.length === 0) {
+    issues.push("D11-static-assets: docs/guides/assets/guide.css is missing")
+  } else {
+    const pageBlock = /@page[\s\S]*?\n\}/.exec(guideCss)?.[0] ?? ""
+    const headerColours = [...pageBlock.matchAll(/color:\s*(#[0-9a-fA-F]{6})/g)].map((m) => m[1] ?? "")
+    if (headerColours.length === 0) issues.push("D11-static-assets: guide.css @page header colours are missing")
+    for (const colour of headerColours) {
+      if (contrastRatio(colour, "#ffffff") < 4.5) {
+        issues.push(`D11-static-assets: guide.css print header colour ${colour} is below 4.5:1 on white`)
+      }
+    }
+    if (!guideCss.includes("#44505f")) issues.push("D11-static-assets: guide.css print header colour #44505f is missing")
   }
 
   // D8-budget

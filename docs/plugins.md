@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Writing an OpenScan plugin
+description: "How to write an OpenScan plugin: command adapters, code plugins, the RawFinding schema and the authoring checklist."
 ---
 # Writing an OpenScan plugin
 

@@ -1,6 +1,7 @@
 ---
 layout: default
 title: OpenScan tool catalogue
+description: "OpenScan tool catalogue: 14 open-source adapters plus the lab demo plugin, binary, parser and default-enabled status."
 ---
 # OpenScan tool catalogue
 

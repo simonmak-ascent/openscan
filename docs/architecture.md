@@ -1,6 +1,7 @@
 ---
 layout: default
 title: OpenScan architecture
+description: "OpenScan architecture: plugin pipeline, trace checkpoints, trust model, report formats and severity/relevance rules."
 ---
 # OpenScan architecture
 
