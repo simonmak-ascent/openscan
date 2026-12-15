@@ -1,6 +1,6 @@
 # AGENTS.md — OpenScan
 
-OpenScan 1.0.0 is a local, plugin-driven security scanner over open-source tools
+OpenScan 1.0.1 is a local, plugin-driven security scanner over open-source tools
 (`package.json` name `@simonmak-ascent/openscan`, MIT licence in `LICENSE`). Node >= 24, pnpm only
 (`pnpm@10.30.3`), `zod` is the only runtime dependency. Never use npm/yarn.
 
@@ -98,12 +98,14 @@ pnpm exec vitest run src/core/runner.test.ts -t "never spawns"   # single file /
 - Release: npm package is scoped `@simonmak-ascent/openscan` (the unscoped `openscan` belongs to
   another publisher) while the installed binary stays `openscan`. Publishing credentials are
   operator-owned — never put a token in the repo or transcript (use the `NODE_AUTH_TOKEN` env
-  indirection). GitHub tag/release `v1.0.0` are protected/immutable; `main` requires PRs
+  indirection). GitHub tags/releases `v1.0.0` and `v1.0.1` are protected/immutable; `main` requires PRs
   (`compliance.json`, deploy kind `none` — local-only tool).
 - Container: `container/versions.json` is the single source of dependency versions; the Dockerfile
   enforces it via `scripts/check-versions.mjs` and installs all 14 tool adapters plus the lab
   runtime into a non-root image (`docs/container.md`; smoke: `scripts/container-smoke.sh`,
-  `pnpm run test:container`). OWASP ASVS 5.0 L1/L2 coverage and presets are in
+  `pnpm run test:container`). The Docker image is published to
+  `ghcr.io/simonmak-ascent/openscan`; the npm package version and the image tag are kept identical
+  (`1.0.1`), so a release bumps both together. OWASP ASVS 5.0 L1/L2 coverage and presets are in
   `docs/owasp-asvs.md` (`--preset owasp-l1` / `--preset owasp-l2`); the trust model and SSDF
   mapping are in `docs/threat-model.md`. `src/core/data/` holds the vendored ASVS data (derived
   crosswalk labelled as such).
