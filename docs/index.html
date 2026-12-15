@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>OpenScan — local OWASP Top 10:2025 security scanner</title>
+<meta name="description" content="OpenScan is a local, plugin-driven security scanner over 14 open-source SAST, secrets, dependency, IaC and DAST tools, mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.">
+<link rel="canonical" href="https://simonmak-ascent.github.io/openscan/">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <p class="wordmark">OpenScan</p>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="#what">What</a></li>
+        <li><a href="#tools">Tools</a></li>
+        <li><a href="#owasp">OWASP</a></li>
+        <li><a href="#quickstart">Quick start</a></li>
+        <li><a href="#reports">Reports</a></li>
+        <li><a href="#docs">Docs</a></li>
+        <li><a href="https://github.com/simonmak-ascent/openscan">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="hero wrap">
+    <div class="hero-copy">
+      <p class="eyebrow">Local security scanner · OWASP Top 10:2025</p>
+      <h1>OpenScan</h1>
+      <p class="lede">One local, plugin-driven scanner over <strong>14 open-source security tools</strong>: one finding schema, traceable runs for every scan, and JSON, SARIF and deterministic PDF reports mapped to <strong>OWASP Top 10:2025</strong>.</p>
+      <p class="cta-row">
+        <a class="btn-primary" href="#quickstart">Run it locally</a>
+        <a class="btn-secondary" href="architecture.html">Read the architecture</a>
+      </p>
+    </div>
+    <aside class="ledger" aria-label="Run ledger: the main-path checkpoints of one scan">
+      <p class="ledger-caption">Run ledger · main path</p>
+      <span class="scan-caret" aria-hidden="true"></span>
+      <ol class="ledger-steps">
+        <li><span class="step-index">01</span> run-start</li>
+        <li><span class="step-index">02</span> preflight</li>
+        <li><span class="step-index">03</span> exec</li>
+        <li><span class="step-index">04</span> parse</li>
+        <li><span class="step-index">05</span> normalise</li>
+        <li><span class="step-index">06</span> dedupe</li>
+        <li><span class="step-index">07</span> report</li>
+        <li><span class="step-index">08</span> run-end</li>
+      </ol>
+      <p class="stamp">Local only · 127.0.0.1</p>
+    </aside>
+  </section>
+
+  <section id="what" class="section wrap">
+    <p class="eyebrow">01 · What it does</p>
+    <h2>Five things, one pass</h2>
+    <ul class="points">
+      <li>
+        <h3>One framework over open-source tools</h3>
+        <p>semgrep, gitleaks, trivy, osv-scanner, pnpm-audit, nuclei, bandit, gosec, njsscan, trufflehog, grype, checkov, hadolint, zap-baseline and the demo <code>lab</code> plugin are discovered, validated and run from one manifest. OpenScan never installs a tool: a missing binary becomes one <code>plugin-unavailable</code> finding quoting the install hint.</p>
+      </li>
+      <li>
+        <h3>One finding schema</h3>
+        <p>Severity, confidence, CWE, remediation, fingerprint dedupe and a documented lexicographic relevance order: severity, confidence, corroboration, fixable, new since the last run.</p>
+      </li>
+      <li>
+        <h3>OWASP Top 10:2025 mapping</h3>
+        <p>Every finding is mapped through CWE or an explicit override; an unmapped finding is counted as unmapped, never guessed.</p>
+      </li>
+      <li>
+        <h3>Traceable runs</h3>
+        <p><code>trace.jsonl</code> checkpoints per run, raw evidence kept private under <code>.openscan/</code> (0700/0600) and secrets redacted in findings.</p>
+      </li>
+      <li>
+        <h3>Reports</h3>
+        <p>JSON, SARIF and a deterministic dependency-free PDF, plus a read-only loopback UI and a <code>trace</code> command for any run.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section id="tools" class="section wrap">
+    <p class="eyebrow">02 · The catalogue</p>
+    <h2>14 tools, one catalogue</h2>
+    <p class="note">Run <code>node src/cli.ts doctor [--json]</code> for every tool's availability, version and install hint. DAST plugins only run with <code>--allow-active</code>; non-loopback URLs need <code>--allow-remote</code>.</p>
+    <table class="tool-table">
+      <caption>14 command adapters and the demo lab code plugin, grouped by capability</caption>
+      <thead>
+        <tr>
+          <th scope="col">Tool</th>
+          <th scope="col">Capability</th>
+          <th scope="col">Default</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td data-label="Tool">semgrep</td><td data-label="Capability">SAST</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
+        <tr><td data-label="Tool">bandit</td><td data-label="Capability">SAST</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
+        <tr><td data-label="Tool">njsscan</td><td data-label="Capability">SAST</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
+        <tr><td data-label="Tool">gosec</td><td data-label="Capability">SAST</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
+        <tr><td data-label="Tool">gitleaks</td><td data-label="Capability">Secrets</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
+        <tr><td data-label="Tool">trufflehog</td><td data-label="Capability">Secrets</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
+        <tr><td data-label="Tool">trivy</td><td data-label="Capability">Dependencies, containers &amp; IaC</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
+        <tr><td data-label="Tool">osv-scanner</td><td data-label="Capability">Dependencies</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
+        <tr><td data-label="Tool">pnpm-audit</td><td data-label="Capability">Dependencies</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
+        <tr><td data-label="Tool">grype</td><td data-label="Capability">Dependencies &amp; containers</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
+        <tr><td data-label="Tool">checkov</td><td data-label="Capability">IaC</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
+        <tr><td data-label="Tool">hadolint</td><td data-label="Capability">IaC</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
+        <tr><td data-label="Tool">nuclei</td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge badge-active">default · needs --allow-active</span></td></tr>
+        <tr><td data-label="Tool">zap-baseline</td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge badge-active">opt-in · needs --allow-active</span></td></tr>
+        <tr><td data-label="Tool">lab</td><td data-label="Capability">Demo code plugin</td><td data-label="Default"><span class="badge badge-optin">--plugin lab</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="owasp" class="section wrap">
+    <p class="eyebrow">03 · The mapping</p>
+    <h2>Mapped to OWASP Top 10:2025</h2>
+    <p class="note">Mapping is via CWE or an explicit override, and an unmapped finding is counted as unmapped, never guessed. OpenScan maps findings to the <a href="https://owasp.org/Top10/2025/">OWASP Top 10:2025</a> and is not certified against any standard.</p>
+    <ol class="owasp-list">
+      <li><span class="owasp-id">A01</span> Broken Access Control (incl. SSRF)</li>
+      <li><span class="owasp-id">A02</span> Security Misconfiguration</li>
+      <li><span class="owasp-id">A03</span> Software Supply Chain Failures</li>
+      <li><span class="owasp-id">A04</span> Cryptographic Failures</li>
+      <li><span class="owasp-id">A05</span> Injection</li>
+      <li><span class="owasp-id">A06</span> Insecure Design</li>
+      <li><span class="owasp-id">A07</span> Authentication Failures</li>
+      <li><span class="owasp-id">A08</span> Software or Data Integrity Failures</li>
+      <li><span class="owasp-id">A09</span> Security Logging &amp; Alerting Failures</li>
+      <li><span class="owasp-id">A10</span> Mishandling of Exceptional Conditions</li>
+      <li><span class="owasp-id">LLM01</span> Prompt Injection</li>
+    </ol>
+  </section>
+
+  <section id="quickstart" class="section wrap">
+    <p class="eyebrow">04 · Quick start</p>
+    <h2>Run it in four commands</h2>
+    <pre class="cmd"><code>pnpm install
+node src/cli.ts doctor
+node src/cli.ts scan --target targets/owasp-lab --plugin lab --format pdf
+node src/cli.ts serve   # 127.0.0.1:3001</code></pre>
+    <p class="note">Or install the CLI from npm: <code>pnpm add -g @simonmak-ascent/openscan</code>, then <code>openscan doctor</code>. The deliberately vulnerable <code>targets/owasp-lab/</code> target is for learning only and must never be deployed.</p>
+  </section>
+
+  <section id="reports" class="section wrap">
+    <p class="eyebrow">05 · Output</p>
+    <h2>Reports, trace and the local UI</h2>
+    <ul class="report-list">
+      <li><strong>JSON</strong> — canonical report: runId, target, plugins, summary, tools and findings sorted by relevance.</li>
+      <li><strong>SARIF 2.1.0</strong> — code scanning and SARIF consumers, with rule help URIs, tool metadata and partial fingerprints.</li>
+      <li><strong>PDF</strong> — deterministic and dependency-free: cover, executive summary, OWASP table, one page per finding, tool inventory.</li>
+      <li><strong>trace.jsonl</strong> — one checkpoint per step; <code>node src/cli.ts trace &lt;runId&gt;</code> prints the timeline.</li>
+      <li><strong>Local UI</strong> — read-only loopback server on <code>127.0.0.1:3001</code>; every <code>/api/*</code> request requires a loopback Host, same-origin Origin/Sec-Fetch-Site and the <code>x-openscan-request: 1</code> header.</li>
+    </ul>
+    <p class="note">CI controls: <code>--fail-on &lt;severity&gt;</code> exits <code>2</code> at or above the threshold, <code>0</code> otherwise, and <code>1</code> for a usage or run error. DAST plugins such as nuclei and zap-baseline require <code>--allow-active</code>.</p>
+  </section>
+
+  <section id="docs" class="section wrap">
+    <p class="eyebrow">06 · Documentation</p>
+    <h2>Read the details</h2>
+    <ul class="doc-links">
+      <li><a href="architecture.html">Architecture</a><span>docs/architecture.md</span></li>
+      <li><a href="tools.html">Tool catalogue</a><span>docs/tools.md</span></li>
+      <li><a href="plugins.html">Plugin authoring</a><span>docs/plugins.md</span></li>
+      <li><a href="openscan-design.html">Design document</a><span>docs/openscan-design.md</span></li>
+      <li><a href="openscan-v2-addendum.html">V2 addendum</a><span>docs/openscan-v2-addendum.md</span></li>
+      <li><a href="openscan-release-plan.html">Release plan</a><span>docs/openscan-release-plan.md</span></li>
+      <li><a href="release.html">Release checklist</a><span>docs/release.md</span></li>
+      <li><a href="https://github.com/simonmak-ascent/openscan/blob/main/README.md">README</a><span>GitHub</span></li>
+      <li><a href="https://github.com/simonmak-ascent/openscan/blob/main/CONTRIBUTING.md">Contributing</a><span>GitHub</span></li>
+      <li><a href="https://github.com/simonmak-ascent/openscan/blob/main/SECURITY.md">Security policy</a><span>GitHub</span></li>
+      <li><a href="https://github.com/simonmak-ascent/openscan/blob/main/CHANGELOG.md">Changelog</a><span>GitHub</span></li>
+      <li><a href="https://github.com/simonmak-ascent/openscan/blob/main/LICENSE">MIT licence</a><span>GitHub</span></li>
+      <li><a href="https://www.npmjs.com/package/@simonmak-ascent/openscan">npm package</a><span>@simonmak-ascent/openscan</span></li>
+    </ul>
+  </section>
+
+</main>
+
+<footer class="site-footer wrap">
+  <p>OpenScan is released under the MIT licence. It maps findings to OWASP Top 10:2025 and is not certified against any standard. The deliberately vulnerable <code>targets/owasp-lab/</code> target is for learning only and must never be deployed.</p>
+  <p><a href="https://github.com/simonmak-ascent/openscan">github.com/simonmak-ascent/openscan</a> · <a href="https://www.npmjs.com/package/@simonmak-ascent/openscan">npm</a> · <a href="https://owasp.org/Top10/2025/">OWASP Top 10:2025</a></p>
+</footer>
+</body>
+</html>

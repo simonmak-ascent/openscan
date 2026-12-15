@@ -74,3 +74,15 @@ Plan: `docs/openscan-release-plan.md` (36 atomic tasks, reviewed to `ship`).
 | 6.4 | Packaging contents check and compliance verify entries | `node src/release/pack-check.ts` and the compliance check | **done** |
 | 6.5 | Release end-to-end test (`pnpm test:e2e`) | `pnpm test:e2e` → release e2e ok | **done** |
 | 6.6 | Docs update (README, architecture, plugins, notices, AGENTS), TASKS rows 6.1–6.6 and final gate; prepack build to `dist/`, packed-bin verification and self-contained template from the reviewer blockers | `pnpm test` → 223 passed, 8 skipped (51 files); `pnpm typecheck` clean; lab 21 passed; `pnpm test:e2e` → ok; `pnpm run check:pack` → ok (packed bin runs via a symlink outside the repo, web assets present, plugins init works); `plan-state --require-complete` rc=0 | **done** |
+
+## Work package 2026-12-15 · GitHub Pages landing page
+
+Plan: `docs/plan-github-pages.md` (reviewed to `ship` round 6, packet `8dd67bde…`; code review round 2 `ship`, packet `a7f6fd1d…`).
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 7.1 | Dark, minimalist, marketing-driven landing page on Ascent Partners tokens: `docs/index.md` deleted, `docs/index.html` + `docs/assets/site.css` added (dark `:root` values from the generated `:root[data-theme="dark"]` block, provenance comment, `--ap-font-mono` documented local bypass, no external assets/JS, relative URLs) | T1 verify → `T1_VERIFY ok`; bytes 12805 + 13169 (budget 16384 each); `docs-site smoke: ok` | **done** |
+| 7.2 | Content validator + tests: `src/docs-site.ts` rules V1–V8 with dark-token snapshot and contrast assertions; `src/docs-site.test.ts` 17 tests with known-bad fixtures (a)–(n) and the canonical exemption | `pnpm exec vitest run src/docs-site.test.ts` → 17 passed; `-t "rejects the known-bad fixtures"` → 12 passed, 5 skipped; `plan-gate.py docs/plan-github-pages.md` → PASS; `pnpm typecheck` clean | **done** |
+| 7.3 | Static-serve smoke under the `/openscan/` base path: `/` redirects, page + assets 200 with content types, local refs resolve, doc `.html` links map to `.md`, separator-aware containment | `node scripts/check-docs-site.mjs` → `docs-site smoke: ok` | **done** |
+| 7.4 | Full verification gate over the final bytes | `pnpm test --testTimeout=15000` → 52 files, 240 passed, 8 skipped; `pnpm typecheck` clean; `pnpm --filter owasp-lab test` → 21 passed; `plugins validate` ok; lab scan ok; `pnpm test:e2e` → ok; `pnpm run check:pack` → ok; `node scripts/check-docs-site.mjs` → ok; `pre-review.py --base origin/main` → PASS (0 findings) | **done** |
+| 7.5 | Review and security gates | `reviewer` code review round 2 over packet `a7f6fd1d…` → `REVIEW-VERDICT: ship`; `security` review → no findings; `plan-gate.py` → PASS; `plan-state --require-complete` rc=0 after this row | **done** |
