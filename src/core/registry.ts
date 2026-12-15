@@ -127,11 +127,17 @@ export function registryFromConfig(
   overrides: { enable?: string[]; disable?: string[] } = {},
 ): Registry {
   const dirs = resolvePluginDirs(pluginDirs(loaded), builtinPluginsDir())
+  const override = Object.fromEntries(
+    Object.entries(loaded.config.plugins.override).map(([id, dir]) => [
+      id,
+      path.resolve(loaded.root, dir),
+    ]),
+  )
   return buildRegistry({
     dirs,
     enable: overrides.enable ?? loaded.config.plugins.enable,
     disable: overrides.disable ?? loaded.config.plugins.disable,
-    override: loaded.config.plugins.override,
+    override,
   })
 }
 

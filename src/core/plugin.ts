@@ -132,6 +132,8 @@ export interface RawFinding {
   confidence?: number
   /** Whether advisory data names a fixed version. Absent means unknown. */
   fixable?: boolean
+  /** Optional explicit OWASP ASVS 5.0.0 requirement ids (e.g. `v5.0.0-1.2.4`). */
+  asvs?: string[]
 }
 
 /** What a code plugin's entry module must export as its default: the manifest lives in plugin.json. */

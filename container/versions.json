@@ -1,0 +1,312 @@
+{
+  "schemaVersion": 1,
+  "image": {
+    "base": "node:24-bookworm-slim",
+    "digest": "sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8",
+    "unverified": false
+  },
+  "aptPackages": [
+    {
+      "name": "ca-certificates",
+      "version": "20250419~deb12u2"
+    },
+    {
+      "name": "curl",
+      "version": "7.88.1-10+deb12u15"
+    },
+    {
+      "name": "unzip",
+      "version": "6.0-28+deb12u1"
+    },
+    {
+      "name": "tar",
+      "version": "1.34+dfsg-1.2+deb12u1"
+    },
+    {
+      "name": "python3",
+      "version": "3.11.2-1+b1"
+    },
+    {
+      "name": "python3-venv",
+      "version": "3.11.2-1+b1"
+    },
+    {
+      "name": "python3-pip",
+      "version": "23.0.1+dfsg-1"
+    },
+    {
+      "name": "default-jre-headless",
+      "version": "2:1.17-74"
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "openscan",
+      "kind": "app",
+      "version": "1.0.0",
+      "source": "package.json",
+      "versionCommand": [],
+      "versionPattern": "^1\\.0\\.0$"
+    },
+    {
+      "id": "node",
+      "kind": "runtime",
+      "version": "24.24.0",
+      "source": "node:24-bookworm-slim base image",
+      "versionCommand": [
+        "node",
+        "--version"
+      ],
+      "versionPattern": "^v24\\.24\\.0$"
+    },
+    {
+      "id": "pnpm",
+      "kind": "tool",
+      "version": "10.30.3",
+      "source": "npm",
+      "dockerArg": "PNPM",
+      "versionCommand": [
+        "pnpm",
+        "--version"
+      ],
+      "versionPattern": "^10\\.30\\.3$"
+    },
+    {
+      "id": "python3",
+      "kind": "runtime",
+      "version": "3.11.2",
+      "source": "debian bookworm apt",
+      "versionCommand": [
+        "python3",
+        "--version"
+      ],
+      "versionPattern": "^Python 3\\.11\\.2$"
+    },
+    {
+      "id": "java",
+      "kind": "runtime",
+      "version": "17.0.21.1",
+      "source": "debian bookworm default-jre-headless",
+      "versionCommand": [
+        "java",
+        "-version"
+      ],
+      "versionPattern": "17\\.0\\.21\\.1"
+    },
+    {
+      "id": "semgrep",
+      "kind": "pip",
+      "version": "1.185.0",
+      "source": "pypi",
+      "dockerArg": "SEMGREP",
+      "versionCommand": [
+        "semgrep",
+        "--version"
+      ],
+      "versionPattern": "1\\.185\\.0"
+    },
+    {
+      "id": "bandit",
+      "kind": "pip",
+      "version": "1.9.4",
+      "source": "pypi",
+      "dockerArg": "BANDIT",
+      "versionCommand": [
+        "bandit",
+        "--version"
+      ],
+      "versionPattern": "1\\.9\\.4"
+    },
+    {
+      "id": "njsscan",
+      "kind": "pip",
+      "version": "1.0.2",
+      "source": "pypi",
+      "dockerArg": "NJJSSCAN",
+      "versionCommand": [
+        "njsscan",
+        "--version"
+      ],
+      "versionPattern": "1\\.0\\.2"
+    },
+    {
+      "id": "checkov",
+      "kind": "pip",
+      "version": "3.4.15",
+      "source": "pypi",
+      "dockerArg": "CHECKOV",
+      "versionCommand": [
+        "checkov",
+        "--version"
+      ],
+      "versionPattern": "3\\.4\\.15"
+    },
+    {
+      "id": "zaproxy",
+      "kind": "pip",
+      "version": "0.6.0",
+      "source": "pypi",
+      "dockerArg": "ZAPROXY",
+      "versionCommand": [
+        "python3",
+        "-c",
+        "import importlib.metadata as m;print(m.version('zaproxy'))"
+      ],
+      "versionPattern": "^0\\.6\\.0$"
+    },
+    {
+      "id": "pyyaml",
+      "kind": "pip",
+      "version": "6.0.5",
+      "source": "pypi",
+      "dockerArg": "PYYAML",
+      "versionCommand": [
+        "python3",
+        "-c",
+        "import importlib.metadata as m;print(m.version('PyYAML'))"
+      ],
+      "versionPattern": "^6\\.0\\.5$"
+    },
+    {
+      "id": "gitleaks",
+      "kind": "binary",
+      "version": "8.30.1",
+      "source": "github-release",
+      "dockerArg": "GITLEAKS",
+      "asset": "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz",
+      "sha256": "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb",
+      "versionCommand": [
+        "gitleaks",
+        "version"
+      ],
+      "versionPattern": "8\\.30\\.1"
+    },
+    {
+      "id": "trivy",
+      "kind": "binary",
+      "version": "0.77.0",
+      "source": "github-release",
+      "dockerArg": "TRIVY",
+      "asset": "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz",
+      "sha256": "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6",
+      "versionCommand": [
+        "trivy",
+        "--version"
+      ],
+      "versionPattern": "0\\.77\\.0"
+    },
+    {
+      "id": "osv-scanner",
+      "kind": "binary",
+      "version": "2.7.1",
+      "source": "github-release",
+      "dockerArg": "OSV_SCANNER",
+      "asset": "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64",
+      "sha256": "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8",
+      "versionCommand": [
+        "osv-scanner",
+        "--version"
+      ],
+      "versionPattern": "2\\.7\\.1"
+    },
+    {
+      "id": "hadolint",
+      "kind": "binary",
+      "version": "2.16.1",
+      "source": "github-release",
+      "dockerArg": "HADOLINT",
+      "asset": "https://github.com/hadolint/hadolint/releases/download/v2.16.1/hadolint-linux-x86_64",
+      "sha256": "a61d39d96e6567f80066a978f37374116392ebae7024f1e09130eb1c96402244",
+      "versionCommand": [
+        "hadolint",
+        "--version"
+      ],
+      "versionPattern": "2\\.16\\.1"
+    },
+    {
+      "id": "nuclei",
+      "kind": "binary",
+      "version": "3.11.1",
+      "source": "github-release",
+      "dockerArg": "NUCLEI",
+      "asset": "https://github.com/projectdiscovery/nuclei/releases/download/v3.11.1/nuclei_3.11.1_linux_amd64.zip",
+      "sha256": "ea63d4ae232808cd7c6bc00d0142428e231fab59dae01042246097d195835ab6",
+      "versionCommand": [
+        "nuclei",
+        "-version"
+      ],
+      "versionPattern": "3\\.11\\.1"
+    },
+    {
+      "id": "nuclei-templates",
+      "kind": "templates",
+      "version": "v10.5.4",
+      "source": "github-tag",
+      "dockerArg": "NUCLEI_TEMPLATES",
+      "templatesRef": "v10.5.4",
+      "asset": "https://github.com/projectdiscovery/nuclei-templates/archive/refs/tags/v10.5.4.tar.gz",
+      "versionCommand": [
+        "node",
+        "-e",
+        "const fs=require('fs');process.stdout.write(fs.readFileSync(process.env.HOME+'/nuclei-templates/.openscan-template-version','utf8'))"
+      ],
+      "versionPattern": "10\\.5\\.4"
+    },
+    {
+      "id": "trufflehog",
+      "kind": "binary",
+      "version": "3.100.1",
+      "source": "github-release",
+      "dockerArg": "TRUFFLEHOG",
+      "asset": "https://github.com/trufflesecurity/trufflehog/releases/download/v3.100.1/trufflehog_3.100.1_linux_amd64.tar.gz",
+      "sha256": "b2460688116f29ce33f1afe16d14fef3fa3db928e74ba55a6c9fed392c60ad69",
+      "versionCommand": [
+        "trufflehog",
+        "--version"
+      ],
+      "versionPattern": "3\\.100\\.1"
+    },
+    {
+      "id": "grype",
+      "kind": "binary",
+      "version": "0.122.1",
+      "source": "github-release",
+      "dockerArg": "GRYPE",
+      "asset": "https://github.com/anchore/grype/releases/download/v0.122.1/grype_0.122.1_linux_amd64.tar.gz",
+      "sha256": "f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538",
+      "versionCommand": [
+        "grype",
+        "--version"
+      ],
+      "versionPattern": "0\\.122\\.1"
+    },
+    {
+      "id": "gosec",
+      "kind": "binary",
+      "version": "2.30.0",
+      "source": "github-release",
+      "dockerArg": "GOSEC",
+      "asset": "https://github.com/securego/gosec/releases/download/v2.30.0/gosec_2.30.0_linux_amd64.tar.gz",
+      "sha256": "3fcce2c4e802ff4169217874602a7df355e9a37bcb6ffaa34b08f3d5f336cdfb",
+      "versionCommand": [
+        "gosec",
+        "--version"
+      ],
+      "versionPattern": "2\\.30\\.0"
+    },
+    {
+      "id": "zap",
+      "kind": "binary",
+      "version": "2.17.1",
+      "source": "github-release",
+      "dockerArg": "ZAP",
+      "asset": "https://github.com/zaproxy/zaproxy/releases/download/v2.17.1/ZAP_2.17.1_Linux.tar.gz",
+      "sha256": "422ef5424c291a6ed7154894e83df3f4e6fbad511465c0ceaf0fc47b0eb24a58",
+      "versionCommand": [
+        "/zap/zap.sh",
+        "-version"
+      ],
+      "versionPattern": "2\\.17\\.1"
+    }
+  ]
+}

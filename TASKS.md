@@ -98,3 +98,37 @@ Plan: `docs/plan-docs-pages.md` (reviewed to `ship` round 2, packet `3a9192d3…
 | 8.3 | Smoke script extended: serves `/openscan/index.html`, parses layout refs (relative only), fetches `assets/docs.css` and every `docs/*.md` page as `<stem>.html` | `node scripts/check-docs-site.mjs` → `docs-site smoke: ok` | **done** |
 | 8.4 | Full verification gate over the final bytes | `pnpm test --testTimeout=15000` → 53 files, 256 passed, 8 skipped; plain `pnpm test` baseline observed green this run (pre-existing semgrep timeout noted in plan); `pnpm typecheck` clean; `pnpm --filter owasp-lab test` → 21 passed; `plugins validate` ok; lab scan ok; `pnpm test:e2e` → ok; `pnpm run check:pack` → ok; `node scripts/check-docs-site.mjs` → ok; `pre-review.py --base origin/main` → PASS | **done** |
 | 8.5 | Review gate | `reviewer` code review over the final packets → `REVIEW-VERDICT: ship`; `plan-gate.py` → PASS; `plan-state --require-complete` rc=0 after this row; the post-merge live checks (Verification command 15) are the production test run after merge | **done** |
+## Work package 2026-12-15 · OpenScan 1.0.0 container
+
+Renumbered to rows 9.x: the docs-site packages above took 7.x/8.x while this branch was in review (the plan records them as 7.x/8.x).
+
+Plan: `docs/openscan-container-plan.md` (T1–T31; reviewed to `ship`).
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 9.1 | Versions source of truth: `container/versions.json` and `scripts/check-versions.mjs` (self-test, dockerfile/docs/package/installed modes) | `node -e` versions id check → ok; `node scripts/check-versions.mjs --self-test` → ok | **done** |
+| 9.2 | Container scaffolding: `.dockerignore`, `docker/zap-x.sh`, vendored `docker/zap-baseline.py` (use_af = False) and `docker/zap_common.py`, smoke fixtures and config | `T3_OK`, `T4_OK`, `T5_OK`, `T6_OK` | **done** |
+| 9.3 | Dockerfile versions-check, base stage (pinned base digest, apt, user 10001, pnpm) and binaries stage (8 release binaries with SHA-256) | `docker build --target versions-check` and `--target binaries` + version probes → ok | **done** |
+| 9.4 | Python tools stage: venv (semgrep, bandit, checkov, zaproxy, pyyaml) and separate njsscan venv + wrapper | `docker build --target python-tools` → ok; `semgrep --version` → 1.185.0 | **done** |
+| 9.5 | Tools stage: ZAP 2.17.1 + `/zap/wrk`, vendored baseline scripts, pinned nuclei templates v10.5.4, `check-versions --installed` | `docker build --target tools -t openscan-tools:test .` → check-versions ok (installed) | **done** |
+| 9.6 | Builder and runtime stages: dist + prod node_modules, `/app`, `/work`, non-root user, entrypoint, labels | `docker build -t openscan:test .` and smoke assertions → ok | **done** |
+| 9.7 | Container smoke script: help, uid, contents, installed versions, doctor 15/15, fixture scan (gitleaks/bandit/njsscan), `/zap/wrk` and mandatory ZAP baseline scan | `bash scripts/container-smoke.sh` → ok | **done** |
+| 9.8 | Package wiring: scripts `test:container`/`check:versions`, `container/versions.json` in `files`, pack-check assertions, release-scripts test | `pnpm exec vitest run src/release/release-scripts.test.ts` and `pnpm run check:pack` → ok | **done** |
+| 9.9 | Container docs: `docs/container.md` versions table, README, tools, plugins, release, CHANGELOG, notices, AGENTS | `node scripts/check-versions.mjs` → ok; docs presence checks pass | **done** |
+| 9.10 | Resolved versions, checksums and docs table recorded from the built image | `node scripts/check-versions.mjs` → ok; `docker build -t openscan:test .` → ok | **done** |
+| 9.11 | Final container gate and statuses recorded | `pnpm run check:versions`, `pnpm run test:container`, `plan-state --require-complete` → ok | **done** |
+
+## Work package 2026-12-15 · OWASP ASVS 5.0 and container standards
+
+Renumbered to rows 10.x (the plan records them as 8.x).
+
+Plan: `docs/openscan-container-plan.md` (T32–T47; reviewed to `ship`).
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 10.1 | ASVS data and parser: vendored 5.0.0 CSV, provenance README, derived CWE crosswalk (skipped 8) and rule overrides, `src/core/asvs.ts` + tests | `vitest run src/core/asvs.test.ts` → 5 passed; crosswalk verify → 115 CWE keys, skipped 8 | **done** |
+| 10.2 | ASVS tagging, coverage, JSON/PDF and SARIF: `asvs` field/union, `buildAsvsCoverage`, optional JSON/PDF appendix, SARIF taxonomies/taxa/security-severity/precision | `vitest run src/core/report/asvs.test.ts src/core/report/report.test.ts src/core/report/pdf.test.ts src/web/server.test.ts` → passed | **done** |
+| 10.3 | CLI presets `--preset owasp-l1` / `--preset owasp-l2` with disable/override precedence and incompatibility error | `vitest run src/cli.test.ts` → passed; help lists --preset | **done** |
+| 10.4 | ASVS docs (`docs/owasp-asvs.md`, README, tools, CHANGELOG, AGENTS) and packaging (dist data copy, pack-check, release-scripts test) | `vitest run src/release/release-scripts.test.ts` and `pnpm run check:pack` → ok | **done** |
+| 10.5 | Container standards: OCI labels + numeric user + chown + cache envs, ZAP loopback patch, docs run contract and reproducibility honesty, `docs/threat-model.md` SSDF mapping, extended smoke | `bash scripts/container-smoke.sh` → ok; smoke asserts labels, uid, `/zap/wrk` and baseline scan | **done** |
+| 10.6 | Final gate and statuses recorded | `pnpm test`, `pnpm typecheck`, lab 21, `pnpm test:e2e`, `pnpm run check:pack`, ASVS tests, `pnpm run check:versions`, `pnpm run test:container`, `plan-state --require-complete` → ok | **done** |

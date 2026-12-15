@@ -5,10 +5,17 @@
   "version": "0.1.0",
   "description": "Vulnerability scanning of dependencies and container images via Grype JSON output; fix versions become the remediation hint. Not default-enabled because Grype downloads and updates its vulnerability database.",
   "kind": "command",
-  "capabilities": ["dependencies", "container"],
-  "targets": ["path"],
+  "capabilities": [
+    "dependencies",
+    "container"
+  ],
+  "targets": [
+    "path"
+  ],
   "requires": {
-    "binaries": ["grype"]
+    "binaries": [
+      "grype"
+    ]
   },
   "install": {
     "hint": "brew install grype",
@@ -21,10 +28,21 @@
   },
   "valueAdd": "Maps Grype severities to the shared scale and sets fixable plus a fixed-version remediation from advisory data; findings stay unmapped: the parser does not read CWE ids. Downloads its vulnerability database on first use.",
   "command": {
-    "argv": ["grype", "dir:{target}", "-o", "json"],
+    "argv": [
+      "grype",
+      "dir:{target}",
+      "-o",
+      "json"
+    ],
     "parser": "grype-json",
     "exitCodes": {
-      "findings": [0]
+      "findings": [
+        0
+      ]
     }
-  }
+  },
+  "env": [
+    "XDG_CACHE_HOME",
+    "GRYPE_DB_CACHE_DIR"
+  ]
 }

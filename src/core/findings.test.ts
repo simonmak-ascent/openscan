@@ -143,6 +143,20 @@ describe("relevance keys", () => {
     expect(normaliseFinding(raw(), "demo").newSinceBaseline).toBeUndefined()
   })
 
+  it("tags ASVS ids from CWE via the derived crosswalk and unions a raw override", () => {
+    const fromCwe = normaliseFinding(raw({ cwe: ["CWE-89"] }), "demo")
+    expect(fromCwe.asvs).toEqual(["v5.0.0-1.2.4"])
+    const withOverride = normaliseFinding(
+      raw({ cwe: ["CWE-89"], asvs: ["v5.0.0-1.1.1"] }),
+      "demo",
+    )
+    expect(withOverride.asvs).toEqual(["v5.0.0-1.1.1", "v5.0.0-1.2.4"])
+    expect(normaliseFinding(raw({}), "demo").asvs).toBeUndefined()
+    const first = normaliseFinding(raw({ cwe: ["CWE-89"] }), "demo")
+    const second = normaliseFinding(raw({ cwe: ["CWE-79"] }), "demo")
+    expect(dedupeFindings([first, second])[0]?.asvs).toEqual(["v5.0.0-1.2.4", "v5.0.0-3.2.3"])
+  })
+
   it("sums corroboration and keeps the strongest metadata on dedupe", () => {
     const first = normaliseFinding(raw({ confidence: 0.2 }), "demo")
     const second = normaliseFinding(

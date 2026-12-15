@@ -169,7 +169,8 @@ the PDF tool inventory and the UI.
   into a finding.
 - **Grype** — Apache-2.0; downloads its vulnerability database on first use.
 - **Checkov** — Apache-2.0; **Hadolint** — GPL-3.0 (scans a target-root `Dockerfile`).
-- **ZAP baseline** — Apache-2.0; needs a Docker daemon and the `zaproxy` Python package and is
+- **ZAP baseline** — Apache-2.0; the container image ships ZAP locally (no Docker daemon needed,
+  see docs/container.md) while a host install needs ZAP plus the `zaproxy` Python package; it is
   gated by `--allow-active`.
 
 ## Safety model

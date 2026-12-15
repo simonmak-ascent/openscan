@@ -6,6 +6,7 @@
  */
 import crypto from "node:crypto"
 
+import { asvsForCwe, asvsForRule } from "./asvs.ts"
 import { mapOwasp } from "./owasp.ts"
 import type { RawFinding, Severity } from "./plugin.ts"
 
@@ -40,6 +41,8 @@ export interface Finding {
   corroboration: number
   /** False when the fingerprint appeared in the previous run for this target. */
   newSinceBaseline?: boolean
+  /** Canonical OWASP ASVS 5.0.0 requirement ids this finding is reported against. */
+  asvs?: string[]
 }
 
 /** Every `CWE-<n>` mentioned anywhere in a tool's tag/metadata structure, normalised. */
@@ -183,6 +186,10 @@ export function normaliseFinding(
   // A plugin may write either the bare id (`A05`) or the year-qualified form (`A05:2025`).
   const owaspId = mapOwasp(cwe, raw.owasp?.replace(/:2025$/, ""))
   const id = fingerprint(raw, plugin)
+  const asvs = new Set<string>(raw.asvs ?? [])
+  for (const entry of cwe) for (const req of asvsForCwe(entry)) asvs.add(req)
+  for (const req of asvsForRule(`${plugin}:${raw.rule}`)) asvs.add(req)
+  const asvsList = [...asvs].sort()
   return {
     id,
     plugin,
@@ -204,6 +211,7 @@ export function normaliseFinding(
     ...(raw.confidence !== undefined ? { confidence: raw.confidence } : {}),
     ...(raw.fixable !== undefined ? { fixable: raw.fixable } : {}),
     ...(options.baseline !== undefined ? { newSinceBaseline: !options.baseline.has(id) } : {}),
+    ...(asvsList.length > 0 ? { asvs: asvsList } : {}),
   }
 }
 
@@ -232,6 +240,9 @@ export function dedupeFindings(findings: Finding[]): Finding[] {
       severity: maxSeverity(previous.severity, finding.severity),
       cwe: [...new Set([...previous.cwe, ...finding.cwe])],
       evidence: [...new Set([...previous.evidence, ...finding.evidence])],
+      ...(previous.asvs !== undefined || finding.asvs !== undefined
+        ? { asvs: [...new Set([...(previous.asvs ?? []), ...(finding.asvs ?? [])])].sort() }
+        : {}),
       corroboration: previous.corroboration + finding.corroboration,
       ...(previous.remediation === undefined && finding.remediation !== undefined
         ? { remediation: finding.remediation }

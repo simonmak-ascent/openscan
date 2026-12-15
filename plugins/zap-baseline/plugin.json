@@ -3,15 +3,15 @@
   "id": "zap-baseline",
   "name": "ZAP Baseline",
   "version": "0.1.0",
-  "description": "Passive DAST against a URL target via the ZAP baseline script. Runs alone and is gated by --allow-active like every DAST plugin. Requires a Docker daemon and the zaproxy Python package and pulls the ZAP image on first run.",
-  "kind": "command",
+  "description": "Passive DAST against a URL target via the ZAP baseline script. Runs alone and is gated by --allow-active like every DAST plugin. The script writes its JSON report to a file in the evidence directory (writing it to /dev/stdout fails when stdout is a pipe), which the plugin parses. In the container ZAP is local; a host install needs ZAP and the zaproxy Python package.",
+  "kind": "code",
   "capabilities": ["dast"],
   "targets": ["url"],
   "requires": {
     "binaries": ["zap-baseline.py"]
   },
   "install": {
-    "hint": "Install ZAP's zap-baseline.py on PATH; it needs a Docker daemon and the zaproxy Python package (pip install zaproxy) and pulls the ZAP image on first run.",
+    "hint": "Install ZAP's zap-baseline.py on PATH (the container image ships ZAP locally; a host needs ZAP and pip install zaproxy).",
     "url": "https://www.zaproxy.org/docs/docker/baseline-scan/"
   },
   "links": {
@@ -19,13 +19,7 @@
     "repository": "https://github.com/zaproxy/zaproxy",
     "license": "Apache-2.0"
   },
-  "valueAdd": "Normalises passive baseline alerts into the shared schema behind the explicit --allow-active guard; needs Docker and network on first run, so it is not default-enabled.",
-  "command": {
-    "argv": ["zap-baseline.py", "-J", "/dev/stdout", "-t{target}"],
-    "parser": "zap-json",
-    "exitCodes": {
-      "findings": [0, 1, 2]
-    }
-  },
+  "valueAdd": "Normalises passive baseline alerts into the shared schema behind the explicit --allow-active guard, with the raw ZAP report kept as evidence.",
+  "entry": "./index.ts",
   "exclusive": true
 }

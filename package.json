@@ -20,6 +20,7 @@
   },
   "files": [
     "dist",
+    "container/versions.json",
     "templates",
     "docs",
     "openscan.config.json",
@@ -41,7 +42,9 @@
     "test": "vitest run",
     "test:lab": "pnpm --filter owasp-lab test",
     "test:e2e": "node src/e2e/release.e2e.ts",
+    "test:container": "bash scripts/container-smoke.sh",
     "check:pack": "node src/release/pack-check.ts",
+    "check:versions": "node scripts/check-versions.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

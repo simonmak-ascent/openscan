@@ -19,6 +19,8 @@ const findings: Finding[] = [
     cwe: [],
     evidence: [],
     corroboration: 1,
+    asvs: ["v5.0.0-1.2.4"],
+    confidence: 0.9,
   },
   {
     id: "b".repeat(64),
@@ -114,15 +116,18 @@ describe("buildSarif", () => {
       runs: {
         tool: { driver: { name: string; version: string; informationUri: string; rules: { id: string; helpUri?: string }[] } }
         properties: { tools: { id: string }[] }
+        taxonomies: { name: string; version: string; taxa: { id: string }[] }[]
         results: {
           ruleId: string
           level: string
           partialFingerprints: Record<string, string>
+          taxa?: { id: string; toolComponent: { name: string } }[]
           properties: { tool?: { id: string; homepage?: string } }
         }[]
       }[]
     }
     expect(sarif.version).toBe("2.1.0")
+    expect((sarif.runs[0] as unknown as { taxonomies: { name: string }[] }).taxonomies.map((t) => t.name)).toContain("OWASP ASVS")
     expect(sarif.runs[0]?.tool.driver.name).toBe("OpenScan")
     expect(sarif.runs[0]?.tool.driver.version).toBe("1.0.0")
     expect(sarif.runs[0]?.tool.driver.informationUri).toBe(OPENSCAN_REPO)
@@ -139,6 +144,19 @@ describe("buildSarif", () => {
       name: "Semgrep",
       homepage: "https://semgrep.dev",
     })
+    expect(sarif.runs[0]?.results[0]?.taxa).toEqual([
+      { id: "A01:2025", toolComponent: { name: "OWASP Top 10" } },
+      { id: "v5.0.0-1.2.4", toolComponent: { name: "OWASP ASVS" } },
+    ])
+    const rules = (sarif.runs[0] as unknown as { tool: { driver: { rules: { id: string; properties: Record<string, unknown> }[] } } }).tool.driver.rules
+    for (const rule of rules) {
+      expect(typeof rule.properties["security-severity"]).toBe("string")
+      if (rule.properties.precision !== undefined) {
+        expect(["very-high", "high", "medium", "low"]).toContain(rule.properties.precision)
+      }
+    }
+    expect(rules.find((rule) => rule.id === "lab.A01")?.properties["security-severity"]).toBe("8.0")
+    expect(rules.find((rule) => rule.id === "lab.A01")?.properties.precision).toBe("very-high")
   })
 
   it("maps every severity to a SARIF level", () => {

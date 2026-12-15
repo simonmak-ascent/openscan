@@ -307,6 +307,51 @@ export function buildPdfPages(input: PdfReportInput): PdfPageSpec[] {
 
   for (const finding of report.findings) pages.push(...paginate(findingBlock(finding, toolById.get(finding.plugin))))
 
+  if (report.asvsCoverage !== undefined) {
+    const coverage = report.asvsCoverage
+    const sum = (level: 1 | 2) => {
+      const totals = { reported: 0, checkedNoFinding: 0, notCovered: 0 }
+      for (const row of coverage.requirements) {
+        if (row.level !== level) continue
+        if (row.status === "reported") totals.reported += 1
+        else if (row.status === "checked-no-finding") totals.checkedNoFinding += 1
+        else totals.notCovered += 1
+      }
+      return totals
+    }
+    const l1 = sum(1)
+    const l2 = sum(2)
+    pages.push({
+      lines: [
+        line("OWASP ASVS 5.0 Level 1/2 coverage", { font: "bold", size: 16 }),
+        ...(coverage.derivedMapping
+          ? [
+              line(
+                "Mapping derived from the ASVS v5.0.be/5.0.0 mapping files - not an official OWASP 5.0.0 CWE mapping.",
+                { gapBefore: 4, size: 9 },
+              ),
+            ]
+          : []),
+        ...wrapText(coverage.semantics).map((text) => line(text, { gapBefore: 4 })),
+        line("", { gapBefore: 6 }),
+        line("Chapter  L1 reported / checked-no-finding / not-covered   L2 reported / checked-no-finding / not-covered"),
+        ...coverage.chapters.map((chapter) =>
+          line(
+            `${chapter.chapterId.padEnd(5)} L1 ${String(chapter.l1.reported).padStart(3)} / ${String(chapter.l1.checkedNoFinding).padStart(3)} / ${String(chapter.l1.notCovered).padStart(3)}   L2 ${String(chapter.l2.reported).padStart(3)} / ${String(chapter.l2.checkedNoFinding).padStart(3)} / ${String(chapter.l2.notCovered).padStart(3)}  ${chapter.chapterName}`,
+          ),
+        ),
+        line(
+          `Total: L1 ${l1.reported} reported, ${l1.checkedNoFinding} checked-no-finding, ${l1.notCovered} not-covered; L2 ${l2.reported} reported, ${l2.checkedNoFinding} checked-no-finding, ${l2.notCovered} not-covered.`,
+          { gapBefore: 6, size: 9 },
+        ),
+        line(
+          "Not-covered requirements need manual verification; this is not a compliance statement.",
+          { size: 9 },
+        ),
+      ],
+    })
+  }
+
   for (let index = 0; index < Math.max(tools.length, 1); index += TOOLS_PER_PAGE) {
     const slice = tools.slice(index, index + TOOLS_PER_PAGE)
     pages.push({

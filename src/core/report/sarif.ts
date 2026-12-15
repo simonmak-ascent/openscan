@@ -23,22 +23,74 @@ function ruleId(finding: Finding): string {
   return `${finding.plugin}.${finding.rule}`
 }
 
+const SECURITY_SEVERITY: Record<Severity, string> = {
+  critical: "9.5",
+  high: "8.0",
+  medium: "5.5",
+  low: "3.0",
+  info: "0.0",
+}
+
+function precisionOf(confidence: number | undefined): "very-high" | "high" | "medium" | "low" | undefined {
+  if (confidence === undefined) return undefined
+  if (confidence >= 0.8) return "very-high"
+  if (confidence >= 0.6) return "high"
+  if (confidence >= 0.4) return "medium"
+  return "low"
+}
+
 export function buildSarif(report: ScanReport, toolVersion: string = OPENSCAN_VERSION): unknown {
   const toolsById = new Map((report.tools ?? []).map((tool) => [tool.id, tool]))
   const rules = new Map<
     string,
-    { id: string; shortDescription: { text: string }; helpUri?: string }
+    {
+      id: string
+      shortDescription: { text: string }
+      helpUri?: string
+      properties?: Record<string, unknown>
+    }
   >()
+  const cweIds = new Set<string>()
+  const owaspIds = new Set<string>()
+  const asvsIds = new Set<string>()
   for (const finding of report.findings) {
+    for (const id of finding.cwe) cweIds.add(id)
+    if (finding.owasp !== undefined) owaspIds.add(finding.owasp)
+    for (const id of finding.asvs ?? []) asvsIds.add(id)
     const id = ruleId(finding)
     if (rules.has(id)) continue
     const homepage = toolsById.get(finding.plugin)?.homepage
+    const precision = precisionOf(finding.confidence)
     rules.set(id, {
       id,
       shortDescription: { text: finding.title },
       ...(homepage !== undefined ? { helpUri: homepage } : {}),
+      properties: {
+        "security-severity": SECURITY_SEVERITY[finding.severity],
+        ...(precision !== undefined ? { precision } : {}),
+      },
     })
   }
+  const taxonomies = [
+    {
+      name: "CWE",
+      version: "4.0",
+      informationUri: "https://cwe.mitre.org/",
+      taxa: [...cweIds].sort().map((id) => ({ id })),
+    },
+    {
+      name: "OWASP Top 10",
+      version: "2025",
+      informationUri: "https://owasp.org/Top10/2025/",
+      taxa: [...owaspIds].sort().map((id) => ({ id })),
+    },
+    {
+      name: "OWASP ASVS",
+      version: "5.0.0",
+      informationUri: "https://owasp.org/www-project-application-security-verification-standard/",
+      taxa: [...asvsIds].sort().map((id) => ({ id })),
+    },
+  ]
   return {
     $schema: SARIF_SCHEMA,
     version: "2.1.0",
@@ -52,6 +104,7 @@ export function buildSarif(report: ScanReport, toolVersion: string = OPENSCAN_VE
             rules: [...rules.values()],
           },
         },
+        taxonomies,
         properties: { tools: report.tools ?? [] },
         results: report.findings.map((finding) => {
           const tool = toolsById.get(finding.plugin)
@@ -72,6 +125,18 @@ export function buildSarif(report: ScanReport, toolVersion: string = OPENSCAN_VE
               },
             ],
             partialFingerprints: { openscanFingerprint: finding.id },
+            ...(finding.cwe.length > 0 || finding.owasp !== undefined || (finding.asvs ?? []).length > 0
+              ? {
+                  // SARIF reportingDescriptorReference: no taxonomyIndex; resolve by component name.
+                  taxa: [
+                    ...finding.cwe.map((id) => ({ id, toolComponent: { name: "CWE" } })),
+                    ...(finding.owasp !== undefined
+                      ? [{ id: finding.owasp, toolComponent: { name: "OWASP Top 10" } }]
+                      : []),
+                    ...(finding.asvs ?? []).map((id) => ({ id, toolComponent: { name: "OWASP ASVS" } })),
+                  ],
+                }
+              : {}),
             properties: {
               plugin: finding.plugin,
               severity: finding.severity,

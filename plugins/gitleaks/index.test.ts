@@ -19,7 +19,7 @@ describe("gitleaks adapter", () => {
     expect(manifest.links?.homepage).toBe("https://gitleaks.io")
     if (manifest.kind === "command") {
       expect(manifest.command.argv).toContain("--source={target}")
-      expect(manifest.command.argv).toContain("/dev/stdout")
+      expect(manifest.command.argv).toContain("-")
       expect(manifest.command.argv).toContain("--redact")
     }
   })
