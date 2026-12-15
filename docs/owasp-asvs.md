@@ -1,6 +1,7 @@
 ---
 layout: default
 title: OWASP ASVS 5.0 Level 1 and Level 2 coverage
+description: "OWASP ASVS 5.0 L1/L2 coverage and presets in OpenScan: tagging, coverage reports and CLI presets."
 ---
 # OWASP ASVS 5.0 Level 1 and Level 2 coverage
 

@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Docs pages aligned to the landing page tokens
+description: "Plan for aligning the OpenScan docs pages with the landing page tokens: layout, stylesheet, validator and smoke checks."
 ---
 # Plan — align the GitHub Pages docs sub-pages with the landing page design tokens
 

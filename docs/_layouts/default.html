@@ -6,8 +6,32 @@
 <meta name="color-scheme" content="dark">
 <meta name="description" content="{{ page.description | default: site.description | escape }}">
 <title>{{ page.title | escape }} — {{ site.title | escape }}</title>
+<link rel="canonical" href="{{ page.url | absolute_url }}">
+<meta property="og:title" content="{{ page.title | escape }}">
+<meta property="og:description" content="{{ page.description | default: site.description | escape }}">
+<meta property="og:url" content="{{ page.url | absolute_url }}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="{{ site.title | escape }}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{ page.title | escape }}">
+<meta name="twitter:description" content="{{ page.description | default: site.description | escape }}">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="assets/site.css">
 <link rel="stylesheet" href="assets/docs.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": {{ page.title | jsonify }},
+  "description": {{ page.description | default: site.description | jsonify }},
+  "url": {{ page.url | absolute_url | jsonify }},
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": {{ site.title | jsonify }},
+    "url": {{ "/" | absolute_url | jsonify }}
+  }
+}
+</script>
 {% if content contains '<pre><code class="language-mermaid">' %}
 <script src="assets/mermaid.min.js" defer></script>
 <script src="assets/diagrams.js" defer></script>
@@ -32,7 +56,7 @@
     </nav>
   </div>
 </header>
-<main id="main" class="wrap docs-main">
+<main id="main" class="wrap docs-main" tabindex="-1">
   <article class="docs-body">
 {{ content }}
   </article>

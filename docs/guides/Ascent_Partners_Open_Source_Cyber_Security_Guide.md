@@ -3,6 +3,9 @@ title: Ascent Partners Open Source Cyber Security Guide
 subtitle: Identify · Plan · Protect · Test - a step-by-step field guide for system administrators
 author: Ascent Partners
 date: December 2026 · Version 1.0
+layout: guide
+pdf: Ascent_Partners_Open_Source_Cyber_Security_Guide.pdf
+description: An Ascent Partners field guide for system administrators to build an open-source cyber security programme - identify, plan, protect and test.
 ---
 
 ## About this guide
@@ -38,6 +41,7 @@ the loop running.
 
 **Figure 1 - The five-stage security loop, with GOVERN as a cross-cutting function.**
 
+{% raw %}
 ```mermaid
 flowchart LR
   A[Identify] --> B[Plan] --> C[Protect] --> D[Test] --> E[Respond] --> F[Recover]
@@ -45,6 +49,7 @@ flowchart LR
   G{{GOVERN}} -.-> A
   G -.-> E
 ```
+{% endraw %}
 
 The loop matters more than any single control: a control that is never tested is a hope, and an
 incident that never feeds back into Identify is a lesson wasted.
@@ -560,19 +565,20 @@ Lab 2025**. Everything below runs on your own machine - no cloud account, no tar
 | Framework core | Plugin contract, OWASP catalogue, schema/config/target modules | `src/core/` |
 | Design and plans | Approved design, follow-on plan, work-package status | `docs/`, `specs/`, `TASKS.md` |
 
-The tree is mid-migration: the lab runs at the root while the scanner framework is built
-alongside it. As of this tree there is no scanner CLI yet - `TASKS.md` tracks the work packages,
-`docs/openscan-design.md` is authoritative on the design, and the migration must not be started
-piecemeal.
+OpenScan is a local, plugin-driven security scanner: 13 command adapters plus the
+`zap-baseline` and `lab` code plugins, one finding schema mapped to OWASP Top 10:2025,
+traceable runs and JSON, SARIF and PDF reports. The deliberately vulnerable lab target lives
+at `targets/owasp-lab/`.
 
 ### Quick start
 
 ```bash
 # Requires Node >= 24 and pnpm
 pnpm install
-pnpm start        # the lab at http://127.0.0.1:3000
-pnpm test         # 43 tests: 21 lab + 22 core
-pnpm typecheck    # tsc --noEmit
+node src/cli.ts scan --target targets/owasp-lab --plugin lab --format json
+node src/cli.ts serve   # read-only local UI at http://127.0.0.1:3001
+pnpm test               # root suite (framework, adapters, web, CLI)
+pnpm --filter owasp-lab test   # the 21 lab tests
 ```
 
 ### Safety first

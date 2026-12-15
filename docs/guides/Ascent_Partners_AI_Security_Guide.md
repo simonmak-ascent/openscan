@@ -3,6 +3,9 @@ title: Ascent Partners AI Security Guide
 subtitle: Securing LLM applications and agents - identify, plan, protect, test
 author: Ascent Partners
 date: December 2026 · Version 1.0
+layout: guide
+pdf: Ascent_Partners_AI_Security_Guide.pdf
+description: An Ascent Partners field guide to securing LLM applications and agents - identify, plan, protect and test AI systems.
 ---
 
 ## About this guide
@@ -163,6 +166,7 @@ change notification? Evaluation or red-team evidence? Content-safety guarantees?
 
 **Figure 2 - The AI programme mapped to the NIST AI RMF functions.**
 
+{% raw %}
 ```mermaid
 flowchart LR
   G{{GOVERN}} -.-> M[MAP: context and risk]
@@ -170,6 +174,7 @@ flowchart LR
   G -.-> MA[MANAGE: prioritise and act]
   M --> ME --> MA --> M
 ```
+{% endraw %}
 
 ---
 

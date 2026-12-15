@@ -1,6 +1,7 @@
 ---
 layout: default
 title: OpenScan container deliverable plan
+description: "OpenScan self-contained container plan: image build, pinned tool versions and smoke checks."
 ---
 # OpenScan container deliverable — plan
 

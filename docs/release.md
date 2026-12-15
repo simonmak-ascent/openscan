@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Releasing OpenScan
+description: "OpenScan release checklist: local gates, tarball inspection, versioning, tagging and publishing."
 ---
 # Releasing OpenScan
 

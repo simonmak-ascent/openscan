@@ -11,6 +11,33 @@
     item.pre.hidden = false
   }
 
+  function headingFor(el) {
+    var node = el
+    while (node && node !== document.body) {
+      var prev = node.previousElementSibling
+      while (prev) {
+        if (prev.tagName && /^H[1-6]$/.test(prev.tagName)) return (prev.textContent || "").trim()
+        var inner = prev.querySelector ? prev.querySelector("h1,h2,h3,h4,h5,h6") : null
+        if (inner) return (inner.textContent || "").trim()
+        prev = prev.previousElementSibling
+      }
+      node = node.parentElement
+    }
+    return ""
+  }
+
+  function labelSvg(item) {
+    var svg = item.container.querySelector("svg")
+    if (!svg) return
+    var heading = headingFor(item.container)
+    var label = heading || "OpenScan diagram"
+    svg.setAttribute("role", "img")
+    svg.setAttribute("aria-label", label)
+    var title = document.createElementNS(svg.namespaceURI, "title")
+    title.textContent = label
+    svg.insertBefore(title, svg.firstChild)
+  }
+
   function render() {
     var blocks = document.querySelectorAll("pre > code.language-mermaid")
     if (blocks.length === 0 || typeof window.mermaid === "undefined") return
@@ -94,8 +121,10 @@
       nodes.push(container)
       items.push({ pre: pre, container: container })
     }
-    window.mermaid.run({ nodes: nodes }).catch(function () {
-      for (var j = 0; j < items.length; j++) restore(items[j])
+    window.mermaid.run({ nodes: nodes }).then(function () {
+      for (var j = 0; j < items.length; j++) labelSvg(items[j])
+    }).catch(function () {
+      for (var k = 0; k < items.length; k++) restore(items[k])
     })
   }
 

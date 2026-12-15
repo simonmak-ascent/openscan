@@ -3,6 +3,9 @@ title: Ascent Partners API Security Guide
 subtitle: A step-by-step guide to securing APIs - identify, plan, protect, test
 author: Ascent Partners
 date: December 2026 · Version 1.0
+layout: guide
+pdf: Ascent_Partners_API_Security_Guide.pdf
+description: An Ascent Partners step-by-step field guide to securing APIs - identify, plan, protect and test.
 ---
 
 ## About this guide
