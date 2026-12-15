@@ -1,3 +1,7 @@
+---
+layout: default
+title: OpenScan architecture
+---
 # OpenScan architecture
 
 ## Pipeline

@@ -1,3 +1,7 @@
+---
+layout: default
+title: GitHub Pages landing page plan
+---
 # Plan — GitHub Pages landing page for OpenScan
 
 **Depth: one area** (the GitHub Pages site under `docs/`).

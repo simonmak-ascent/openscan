@@ -6,6 +6,5 @@ description: >-
 url: https://simonmak-ascent.github.io
 baseurl: /openscan
 lang: en
-theme: jekyll-theme-cayman
 plugins:
   - jekyll-sitemap

@@ -1,3 +1,7 @@
+---
+layout: default
+title: Writing an OpenScan plugin
+---
 # Writing an OpenScan plugin
 
 A plugin is a directory under `plugins/` (or any directory in `openscan.config.json` `pluginDirs`)
