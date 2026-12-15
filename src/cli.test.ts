@@ -358,3 +358,64 @@ describe("scan CLI contracts", () => {
     await expect(main(["trace", "no-such-run"], root)).resolves.toBe(1)
   })
 })
+
+
+describe("compare CLI", () => {
+  function writeRun(root: string, runId: string, ids: string[]): void {
+    const dir = path.join(root, ".openscan", "runs", runId)
+    fs.mkdirSync(dir, { recursive: true })
+    const findings = ids.map((id, index) => ({
+      id: id.repeat(64),
+      plugin: "demo",
+      rule: `rule-${index}`,
+      title: `Finding ${index}`,
+      severity: index === 0 ? "high" : "low",
+      message: `message ${index}`,
+      location: { file: "app.ts", line: index + 1 },
+      cwe: [],
+      evidence: [],
+      corroboration: 1,
+    }))
+    fs.writeFileSync(path.join(dir, "findings.json"), JSON.stringify(findings))
+  }
+
+  it("prints new, fixed and unchanged counts in human and JSON form", async () => {
+    const root = tempDir()
+    writeRun(root, "run-a", ["a", "b"])
+    writeRun(root, "run-b", ["b", "c"])
+    const lines: string[] = []
+    const logSpy = vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => {
+      lines.push(args.map(String).join(" "))
+    })
+    try {
+      await expect(main(["compare", "run-a", "run-b"], root)).resolves.toBe(0)
+    } finally {
+      logSpy.mockRestore()
+    }
+    const text = lines.join("\n")
+    expect(text).toContain("1 new, 1 fixed, 1 unchanged")
+    expect(text).toContain("+ [low] Finding 1")
+    expect(text).toContain("- [high] Finding 0")
+
+    const { code, out } = await captureStdout(() => main(["compare", "run-a", "run-b", "--json"], root))
+    expect(code).toBe(0)
+    const parsed = JSON.parse(out) as { runA: string; runB: string; new: unknown[]; fixed: unknown[]; unchanged: unknown[] }
+    expect(parsed.runA).toBe("run-a")
+    expect(parsed.new).toHaveLength(1)
+    expect(parsed.fixed).toHaveLength(1)
+    expect(parsed.unchanged).toHaveLength(1)
+  })
+
+  it("exits 1 for missing arguments, an unknown run and an unsafe run id", async () => {
+    const root = tempDir()
+    await expect(main(["compare"], root)).resolves.toBe(1)
+    await expect(main(["compare", "run-a"], root)).resolves.toBe(1)
+    await expect(main(["compare", "run-a", "no-such-run"], root)).resolves.toBe(1)
+    // Reachable only if "../escape" were joined into the runs path without validation.
+    const escapeDir = path.join(root, ".openscan", "escape")
+    fs.mkdirSync(escapeDir, { recursive: true })
+    fs.writeFileSync(path.join(escapeDir, "findings.json"), "[]")
+    writeRun(root, "run-b", ["b"])
+    await expect(main(["compare", "../escape", "run-b"], root)).resolves.toBe(1)
+  })
+})
