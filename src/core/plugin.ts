@@ -2,7 +2,7 @@
 
 export type Severity = "critical" | "high" | "medium" | "low" | "info"
 export type Capability = "sast" | "secrets" | "dependencies" | "container" | "iac" | "dast" | "lab"
-export type TargetKind = "path" | "url"
+export type TargetKind = "path" | "url" | "host"
 
 export interface Target {
   id: string
@@ -11,6 +11,8 @@ export interface Target {
   path?: string
   /** http(s) URL; required when kind is "url". */
   url?: string
+  /** Hostname or IP; required when kind is "host". */
+  host?: string
 }
 
 export interface InstallHint {
@@ -53,6 +55,8 @@ export type ParserId =
   | "wapiti-json"
   | "nikto-json"
   | "kubescape-json"
+  | "ssh-audit-json"
+  | "tlsx-jsonl"
 
 export interface CommandSpec {
   /** `{target}`, `{workDir}`, `{evidenceDir}` are substituted before spawn. */

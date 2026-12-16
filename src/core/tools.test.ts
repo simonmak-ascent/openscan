@@ -89,8 +89,8 @@ describe("built-in plugin manifests", () => {
     .map((entry) => entry.name)
     .filter((name) => fs.existsSync(path.join(pluginsDir, name, "plugin.json")))
 
-  it("all twenty-four built-ins carry an https homepage and a non-empty valueAdd", () => {
-    expect(dirs).toHaveLength(24)
+  it("all twenty-six built-ins carry an https homepage and a non-empty valueAdd", () => {
+    expect(dirs).toHaveLength(26)
     for (const dir of dirs) {
       const manifest = PluginManifestSchema.parse(
         JSON.parse(fs.readFileSync(path.join(pluginsDir, dir, "plugin.json"), "utf8")),

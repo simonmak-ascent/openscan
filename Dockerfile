@@ -170,6 +170,8 @@ RUN ln -s /app/dist/src/cli.js /usr/local/bin/openscan \
  && chown -R 10001:10001 /work /home/openscan
 ENV HOME=/home/openscan \
     NODE_ENV=production \
+    DO_NOT_TRACK=1 \
+    SEMGREP_SEND_METRICS=off \
     TRIVY_CACHE_DIR=/home/openscan/.cache/trivy \
     GRYPE_DB_CACHE_DIR=/home/openscan/.cache/grype \
     XDG_CACHE_HOME=/home/openscan/.cache \

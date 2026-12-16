@@ -46,12 +46,12 @@ docker run --rm --entrypoint sh "$IMAGE" -c '
 docker run --rm --entrypoint node "$IMAGE" /opt/openscan/scripts/check-versions.mjs --installed --package /app/package.json \
   || fail "check-versions --installed failed"
 
-# Doctor with the 16 enabled plugins from the mounted smoke config; 24 rows are discovered (cwd must be /tmp/cfg).
+# Doctor with the 16 enabled plugins from the mounted smoke config; 26 rows are discovered (cwd must be /tmp/cfg).
 docker run --rm -v "$ROOT/docker/smoke-config.json:/tmp/cfg/openscan.config.json:ro" -w /tmp/cfg "$IMAGE" doctor --json > "$TMP/doctor.json"
 node -e '
   const fs = require("node:fs");
   const rows = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-  if (!Array.isArray(rows) || rows.length !== 24) { console.error("doctor rows", rows.length); process.exit(1); }
+  if (!Array.isArray(rows) || rows.length !== 26) { console.error("doctor rows", rows.length); process.exit(1); }
   for (const row of rows) {
     if (row.missingBinaries && row.missingBinaries.length > 0) { console.error("missing", row.id, row.missingBinaries); process.exit(1); }
     if (row.enabled === true && row.state !== "available") { console.error("unavailable", row.id, row.state); process.exit(1); }
@@ -68,6 +68,13 @@ node -e '
   }
   if (report.findings.some((f) => f.rule === "plugin-parse-error" || f.rule === "plugin-error")) process.exit(1);
 ' "$TMP/smoke.json" || fail "fixture scan assertion failed"
+
+# Image size budget (measured, documented in docs/container.md).
+SIZE_MB=$(docker image inspect "$IMAGE" --format '{{.Size}}' | awk '{printf "%d", $1/1000000}')
+[ "$SIZE_MB" -le 4096 ] || fail "image is ${SIZE_MB} MB, over the 4096 MB budget"
+
+# Telemetry opt-outs are present in the image environment.
+docker run --rm --entrypoint sh "$IMAGE" -c 'test "$DO_NOT_TRACK" = "1" && test "$SEMGREP_SEND_METRICS" = "off"' || fail "telemetry opt-outs missing"
 
 # Baseline and full-scan script help exit 0.
 docker run --rm --entrypoint zap-baseline.py "$IMAGE" -h >/dev/null || fail "zap-baseline -h failed"
@@ -119,4 +126,4 @@ docker run --rm --entrypoint /bin/bash "$IMAGE" -c '
   " || exit 1
 ' || fail "ZAP baseline scan failed"
 
-echo "container-smoke: ok (labels, uid, /zap/wrk, versions, doctor 24/24, fixture scan, ZAP baseline)"
+echo "container-smoke: ok (labels, uid, /zap/wrk, versions, ${SIZE_MB} MB, doctor 26/26, fixture scan, ZAP baseline)"

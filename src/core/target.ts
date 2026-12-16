@@ -42,6 +42,20 @@ export function assertTargetAllowed(
   descriptor: TargetDescriptor,
   safety: { allowRemote: boolean },
 ): void {
+  if (descriptor.kind === "host" && descriptor.host !== undefined) {
+    const unbracketed = descriptor.host.replace(/^\[([^\]]+)\](?::\d+)?$/, "$1")
+    // Only strip a port when there is a single colon: an IPv6 address has several.
+    const bare =
+      unbracketed.indexOf(":") === unbracketed.lastIndexOf(":")
+        ? unbracketed.replace(/:\d+$/, "")
+        : unbracketed
+    if (!LOOPBACK_HOSTNAMES.has(bare) && !safety.allowRemote) {
+      throw new TargetError(
+        `${descriptor.id}: ${bare} is not loopback; pass --allow-remote to scan it`,
+      )
+    }
+    return
+  }
   if (descriptor.kind !== "url" || descriptor.url === undefined) return
   const url = new URL(descriptor.url)
   if (url.protocol !== "http:" && url.protocol !== "https:") {
@@ -72,6 +86,17 @@ export function loadTarget(
       id: descriptor.id,
       kind: "path",
       path: resolved,
+      descriptorPath: file,
+      start: descriptor.start,
+      description: descriptor.description,
+      owasp: descriptor.owasp ?? [],
+    }
+  }
+  if (descriptor.kind === "host" && descriptor.host !== undefined) {
+    return {
+      id: descriptor.id,
+      kind: "host",
+      host: descriptor.host,
       descriptorPath: file,
       start: descriptor.start,
       description: descriptor.description,

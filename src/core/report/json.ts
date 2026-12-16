@@ -22,7 +22,7 @@ export interface PluginSummary {
 
 export interface ScanReport {
   runId: string
-  target: { id: string; kind: string; path?: string; url?: string }
+  target: { id: string; kind: string; path?: string; url?: string; host?: string }
   plugins: PluginSummary[]
   /** Counts, plus the plain-language overview built from the same findings. */
   summary: FindingSummary & {
@@ -51,6 +51,7 @@ export function buildReport(result: RunResult, tools: ToolInfo[] = []): ScanRepo
       kind: target.kind,
       ...(target.path !== undefined ? { path: target.path } : {}),
       ...(target.url !== undefined ? { url: target.url } : {}),
+      ...(target.host !== undefined ? { host: target.host } : {}),
     },
     plugins: result.plugins.map((plugin) => ({
       plugin: plugin.plugin,

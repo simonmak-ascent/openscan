@@ -39,7 +39,7 @@ export interface RunMeta {
   startedAt: string
   finishedAt?: string
   openscanVersion: string
-  target: { id: string; kind: string; path?: string; url?: string }
+  target: { id: string; kind: string; path?: string; url?: string; host?: string }
   plugins: RunPluginMeta[]
   tools: ToolInfo[]
   reportFormats: string[]
