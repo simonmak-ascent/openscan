@@ -17,8 +17,10 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ### Changed
 
-- Nuclei runs bounded by default (`-rl 10 -c 10 -ni -timeout 10 -retries 1`, 15-minute cap); extra
-  template flags come from `plugins.args`.
+- Nuclei runs bounded by rate (`-rl 10 -c 10 -ni -timeout 10 -retries 1`) with **no overall time
+  cap** (`timeoutMs: 0`; the run still stops on abort); extra template flags come from
+  `plugins.args`.
+- A command manifest may set `timeoutMs: 0` to disable the time cap for that tool.
 
 ## [1.0.1] - 2026-12-15
 

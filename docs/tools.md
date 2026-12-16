@@ -125,7 +125,7 @@ flowchart LR
 flowchart LR
   U["URL target"] --> G{"--allow-active?"}
   G -- "no" --> S["implicit: skipped and traced<br/>explicit --plugin request: CLI error exit 1"]
-  G -- "yes" --> CMD["nuclei -u=target -jsonl -silent -rl 10 -c 10 -ni<br/>bounded rate · no OOB callbacks · 15 min cap<br/>extra flags via plugins.args<br/>exclusive: runs alone · findings exit: 0"]
+  G -- "yes" --> CMD["nuclei -u=target -jsonl -silent -rl 10 -c 10 -ni<br/>bounded rate · no OOB callbacks · no time cap<br/>extra flags via plugins.args<br/>exclusive: runs alone · findings exit: 0"]
   CMD --> OUT["JSONL matches"]
   OUT --> P["nuclei-jsonl parser<br/>severity level mapped directly"]
   P --> F["RawFinding<br/>matched rule and URL"]

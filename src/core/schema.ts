@@ -61,7 +61,8 @@ export const CommandSpecSchema = z
       })
       .strict()
       .optional(),
-    timeoutMs: z.number().int().positive().optional(),
+    /** 0 means no time cap (the process still stops on abort or when it exits). */
+    timeoutMs: z.number().int().nonnegative().optional(),
     maxStdoutBytes: z.number().int().positive().optional(),
   })
   .strict()

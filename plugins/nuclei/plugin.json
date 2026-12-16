@@ -3,7 +3,7 @@
   "id": "nuclei",
   "name": "Nuclei",
   "version": "0.1.0",
-  "description": "Template-driven DAST against a URL target. Streams JSONL so a command adapter can parse it, uses the safe flag-valued target form -u={target}, runs bounded (-rl 10 -c 10, 10 s timeout, 1 retry) without interactsh (-ni), and runs alone with a 15-minute cap. Active scanning needs --allow-active.",
+  "description": "Template-driven DAST against a URL target. Streams JSONL so a command adapter can parse it, uses the safe flag-valued target form -u={target}, runs bounded (-rl 10 -c 10, 10 s per-request timeout, 1 retry) without interactsh (-ni), and runs alone with no overall time cap (0 = uncapped; it still stops on abort). Active scanning needs --allow-active.",
   "kind": "command",
   "capabilities": [
     "dast"
@@ -43,7 +43,7 @@
       "1"
     ],
     "parser": "nuclei-jsonl",
-    "timeoutMs": 900000,
+    "timeoutMs": 0,
     "exitCodes": {
       "findings": [
         0

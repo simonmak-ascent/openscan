@@ -54,6 +54,7 @@ export interface CommandSpec {
   parser: ParserId
   /** Default { findings: [0] }. */
   exitCodes?: { findings?: number[]; fatal?: number[] }
+  /** 0 means no time cap (the process is still killed on abort). */
   timeoutMs?: number
   maxStdoutBytes?: number
 }

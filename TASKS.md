@@ -174,3 +174,11 @@ Plan: `specs/site-ux-seo/plan.md` (reviewed to `ship` round 2, packet `ab89289b�
 | 14.4 | Validator, tests and smoke extensions: D1 description, D4/D10 Liquid-ref skip + single inline `application/ld+json` JSON check, D9 accessibility tokens, new D10-guides and D11-static-assets, docs-site V1/V2/V4/V8 (20 480/36 864), fixtures (s)–(aa) + docs-site fixture (m), smoke covers guides/PDFs/llms/favicon/404/bogus path | `pnpm exec vitest run src/docs-pages.test.ts` → 33 passed (`-t "rejects the known-bad fixtures"` → 27 passed, 6 skipped); `src/docs-site.test.ts` → 18 passed (negative control 13 passed, 5 skipped); `node scripts/check-docs-site.mjs` → `docs-site smoke: ok`; `pnpm typecheck` clean | **done** |
 | 14.5 | Full verification gate over the final bytes | `pnpm test --testTimeout=15000` → 57 files, 295 passed, 8 skipped (plain `pnpm test` baseline also green); `pnpm typecheck` clean; `pnpm --filter owasp-lab test` → 21 passed; `plugins validate` ok; lab scan ok; `pnpm test:e2e` → ok; `pnpm run check:pack` → ok; `docs-site smoke: ok`; `pre-review.py --base origin/main` → PASS; `plan-gate.py specs/site-ux-seo/plan.md` → PASS | **done** |
 | 14.6 | Review gate and post-merge production checks | `reviewer` code review round 3 over packets `3e92bda4…` (plan) and `25920692…` (31 files) → `REVIEW-VERDICT: ship`; `plan-state --require-complete` rc=0 after this row; post-merge live curl loop (13 docs + 3 guides + PDFs + 404/llms/favicon) and Playwright render check (4/3/4 + 17/7/3/1 SVGs, aria labels, skip-link focus, zero console errors) run after merge | **done** |
+
+## Work package 2026-12-16 · Uncapped nuclei run
+
+Operator instruction: extend the full-template nuclei run time to no time cap.
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 15.1 | `CommandSpec.timeoutMs` accepts 0 (no timer); the nuclei manifest sets `timeoutMs: 0`; schema and runner tests, docs and CHANGELOG | `pnpm exec vitest run src/core/schema.test.ts src/core/runner.test.ts plugins/nuclei` → 50 passed, 1 skipped | **done** |

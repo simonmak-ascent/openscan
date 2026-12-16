@@ -112,6 +112,25 @@ describe("execCaptured", () => {
     expect(result.truncated).toBe(true)
   })
 
+  it("runs a command adapter with no time cap when the manifest sets timeoutMs 0", async () => {
+    const root = tempDir()
+    const plugin = fixture(
+      root,
+      manifest("uncapped-tool", {
+        command: {
+          argv: ["node", "-e", `setTimeout(() => process.stdout.write(${JSON.stringify(sarifWithOneResult)}), 400)`, "{target}"],
+          parser: "sarif",
+          timeoutMs: 0,
+        },
+      }),
+    )
+    const opts = options(root, [plugin])
+    opts.settings.commandTimeoutMs = 100
+    const result = await runScan(opts)
+    expect(result.plugins[0]?.timedOut).toBe(false)
+    expect(result.plugins[0]?.outcome).toBe("findings")
+  })
+
   it("kills a child that outlives its timeout", async () => {
     const started = Date.now()
     const result = await execCaptured("node", ["-e", "setInterval(() => {}, 1000)"], {
