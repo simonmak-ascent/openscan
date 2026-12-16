@@ -84,6 +84,21 @@ export function summariseFindings(findings: Finding[]): FindingSummary {
   return { total: findings.length, bySeverity, byOwasp, unmapped }
 }
 
+const SEVERITY_WORDS: Record<string, Severity> = {
+  critical: "critical",
+  high: "high",
+  medium: "medium",
+  moderate: "medium",
+  low: "low",
+  info: "info",
+}
+
+/** A tool's own severity word on the shared scale, or undefined when it is unknown. */
+export function severityFromWord(word: string): Severity | undefined {
+  const key = word.toLowerCase()
+  return Object.hasOwn(SEVERITY_WORDS, key) ? SEVERITY_WORDS[key] : undefined
+}
+
 export function severityRank(severity: Severity): number {
   return SEVERITIES.indexOf(severity)
 }

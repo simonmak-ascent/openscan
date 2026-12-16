@@ -12,12 +12,20 @@ import { parseGrype } from "./grype.ts"
 import { parseHadolint } from "./hadolint.ts"
 import { parseNjsscan } from "./njsscan.ts"
 import { parseNucleiJsonl } from "./nuclei.ts"
+import { parseNikto } from "./nikto.ts"
 import { parseOsv } from "./osv.ts"
 import { parsePnpmAudit } from "./pnpm-audit.ts"
 import { parseSarif } from "./sarif.ts"
 import { parseSemgrep } from "./semgrep.ts"
 import { parseTrivy } from "./trivy.ts"
 import { parseTrufflehog } from "./trufflehog.ts"
+import { parseDalfox } from "./dalfox.ts"
+import { parseDockle } from "./dockle.ts"
+import { parseHttpx } from "./httpx.ts"
+import { parseKics } from "./kics.ts"
+import { parseKubescape } from "./kubescape.ts"
+import { parseWafw00f } from "./wafw00f.ts"
+import { parseWapiti } from "./wapiti.ts"
 import { parseZap } from "./zap.ts"
 
 export interface ParseContext {
@@ -74,6 +82,14 @@ const PARSERS: Partial<Record<ParserId, Parser>> = {
   "checkov-json": (text) => parseCheckov(text),
   "hadolint-json": (text) => parseHadolint(text),
   "zap-json": (text) => parseZap(text),
+  "httpx-jsonl": (text) => parseHttpx(text),
+  "wafw00f-json": (text) => parseWafw00f(text),
+  "dalfox-json": (text) => parseDalfox(text),
+  "dockle-json": (text) => parseDockle(text),
+  "kics-json": (text) => parseKics(text),
+  "wapiti-json": (text) => parseWapiti(text),
+  "nikto-json": (text) => parseNikto(text),
+  "kubescape-json": (text) => parseKubescape(text),
   // Vitest JSON carries test assertions, not findings; only a code plugin (the lab) maps them.
   // A command manifest declaring this id gets a clear parse error instead of "not registered".
   "vitest-json": () => {

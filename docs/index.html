@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>OpenScan — local OWASP Top 10:2025 security scanner</title>
-<meta name="description" content="OpenScan is a local, plugin-driven security scanner over 15 open-source SAST, secrets, dependency, IaC and DAST tools, mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.">
+<meta name="description" content="OpenScan is a local, plugin-driven security scanner over 24 open-source SAST, secrets, dependency, IaC and DAST tools, mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.">
 <link rel="canonical" href="https://simonmak-ascent.github.io/openscan/">
 <meta property="og:title" content="OpenScan — local OWASP Top 10:2025 security scanner">
-<meta property="og:description" content="OpenScan is a local, plugin-driven security scanner over 15 open-source SAST, secrets, dependency, IaC and DAST tools, mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.">
+<meta property="og:description" content="OpenScan is a local, plugin-driven security scanner over 24 open-source SAST, secrets, dependency, IaC and DAST tools, mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.">
 <meta property="og:url" content="https://simonmak-ascent.github.io/openscan/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="OpenScan">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="OpenScan — local OWASP Top 10:2025 security scanner">
-<meta name="twitter:description" content="OpenScan is a local, plugin-driven security scanner over 15 open-source SAST, secrets, dependency, IaC and DAST tools, mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.">
+<meta name="twitter:description" content="OpenScan is a local, plugin-driven security scanner over 24 open-source SAST, secrets, dependency, IaC and DAST tools, mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="assets/site.css">
 <script type="application/ld+json">
@@ -24,7 +24,7 @@
     {
       "@type": "SoftwareApplication",
       "name": "OpenScan",
-      "description": "OpenScan is a local, plugin-driven security scanner over 15 open-source SAST, secrets, dependency, IaC and DAST tools, mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.",
+      "description": "OpenScan is a local, plugin-driven security scanner over 24 open-source SAST, secrets, dependency, IaC and DAST tools, mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.",
       "url": "https://simonmak-ascent.github.io/openscan/",
       "applicationCategory": "SecurityApplication",
       "operatingSystem": "Node.js >= 24, Linux, macOS, Windows",
@@ -35,7 +35,7 @@
     {
       "@type": "SoftwareSourceCode",
       "name": "OpenScan",
-      "description": "OpenScan is a local, plugin-driven security scanner over 15 open-source SAST, secrets, dependency, IaC and DAST tools, mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.",
+      "description": "OpenScan is a local, plugin-driven security scanner over 24 open-source SAST, secrets, dependency, IaC and DAST tools, mapped to OWASP Top 10:2025 with traceable runs and JSON, SARIF and PDF reports.",
       "codeRepository": "https://github.com/simonmak-ascent/openscan",
       "programmingLanguage": "TypeScript",
       "license": "https://opensource.org/license/mit",
@@ -71,7 +71,7 @@
     <div class="hero-copy">
       <p class="eyebrow">Local security scanner · OWASP Top 10:2025</p>
       <h1>OpenScan</h1>
-      <p class="lede">One local, plugin-driven scanner over <strong>15 open-source security tools</strong>: one finding schema, traceable runs for every scan, and JSON, SARIF and deterministic PDF reports mapped to <strong>OWASP Top 10:2025</strong>.</p>
+      <p class="lede">One local, plugin-driven scanner over <strong>24 open-source security tools</strong>: one finding schema, traceable runs for every scan, and JSON, SARIF and deterministic PDF reports mapped to <strong>OWASP Top 10:2025</strong>.</p>
       <p class="cta-row">
         <a class="btn-primary" href="#quickstart">Run it locally</a>
         <a class="btn-secondary" href="architecture.html">Read the architecture</a>
@@ -100,7 +100,7 @@
     <ul class="points">
       <li>
         <h3>One framework over open-source tools</h3>
-        <p>semgrep, gitleaks, trivy, osv-scanner, pnpm-audit, nuclei, bandit, gosec, njsscan, trufflehog, grype, checkov, hadolint, zap-baseline, zap-full and the demo <code>lab</code> plugin are discovered, validated and run from one manifest. OpenScan never installs a tool: a missing binary becomes one <code>plugin-unavailable</code> finding quoting the install hint.</p>
+        <p>semgrep, gitleaks, trivy, osv-scanner, pnpm-audit, nuclei, bandit, gosec, njsscan, trufflehog, grype, checkov, hadolint, zap-baseline, zap-full, httpx, wafw00f, dalfox, dockle, kics, wapiti, nikto, kubescape and the demo <code>lab</code> plugin are discovered, validated and run from one manifest. OpenScan never installs a tool: a missing binary becomes one <code>plugin-unavailable</code> finding quoting the install hint.</p>
       </li>
       <li>
         <h3>One finding schema</h3>
@@ -123,10 +123,10 @@
 
   <section id="tools" class="section wrap">
     <p class="eyebrow">02 · The catalogue</p>
-    <h2>15 tools, one catalogue</h2>
+    <h2>24 tools, one catalogue</h2>
     <p class="note">Run <code>node src/cli.ts doctor [--json]</code> for every tool's availability, version and install hint. DAST plugins only run with <code>--allow-active</code>; non-loopback URLs need <code>--allow-remote</code>.</p>
     <table class="tool-table">
-      <caption>15 tool adapters and the demo lab code plugin, grouped by capability</caption>
+      <caption>23 tool adapters and the demo lab code plugin, grouped by capability</caption>
       <thead>
         <tr>
           <th scope="col">Tool</th>
@@ -135,22 +135,30 @@
         </tr>
       </thead>
       <tbody>
-        <tr><td data-label="Tool">semgrep</td><td data-label="Capability">SAST</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
-        <tr><td data-label="Tool">bandit</td><td data-label="Capability">SAST</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
-        <tr><td data-label="Tool">njsscan</td><td data-label="Capability">SAST</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
-        <tr><td data-label="Tool">gosec</td><td data-label="Capability">SAST</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
-        <tr><td data-label="Tool">gitleaks</td><td data-label="Capability">Secrets</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
-        <tr><td data-label="Tool">trufflehog</td><td data-label="Capability">Secrets</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
-        <tr><td data-label="Tool">trivy</td><td data-label="Capability">Dependencies, containers &amp; IaC</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
-        <tr><td data-label="Tool">osv-scanner</td><td data-label="Capability">Dependencies</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
-        <tr><td data-label="Tool">pnpm-audit</td><td data-label="Capability">Dependencies</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
-        <tr><td data-label="Tool">grype</td><td data-label="Capability">Dependencies &amp; containers</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
-        <tr><td data-label="Tool">checkov</td><td data-label="Capability">IaC</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
-        <tr><td data-label="Tool">hadolint</td><td data-label="Capability">IaC</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
-        <tr><td data-label="Tool">nuclei</td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge badge-active">default · needs --allow-active</span></td></tr>
-        <tr><td data-label="Tool">zap-baseline</td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge badge-active">opt-in · needs --allow-active</span></td></tr>
-        <tr><td data-label="Tool">zap-full</td><td data-label="Capability">DAST (active)</td><td data-label="Default"><span class="badge badge-active">opt-in · needs --allow-active</span></td></tr>
-        <tr><td data-label="Tool">lab</td><td data-label="Capability">Demo code plugin</td><td data-label="Default"><span class="badge badge-optin">--plugin lab</span></td></tr>
+        <tr><td data-label="Tool"><a href="https://semgrep.dev">semgrep</a></td><td data-label="Capability">SAST</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
+        <tr><td data-label="Tool"><a href="https://bandit.readthedocs.io">bandit</a></td><td data-label="Capability">SAST</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
+        <tr><td data-label="Tool"><a href="https://github.com/ajinabraham/njsscan">njsscan</a></td><td data-label="Capability">SAST</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
+        <tr><td data-label="Tool"><a href="https://securego.io">gosec</a></td><td data-label="Capability">SAST</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
+        <tr><td data-label="Tool"><a href="https://gitleaks.io">gitleaks</a></td><td data-label="Capability">Secrets</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
+        <tr><td data-label="Tool"><a href="https://trufflesecurity.com/trufflehog">trufflehog</a></td><td data-label="Capability">Secrets</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
+        <tr><td data-label="Tool"><a href="https://trivy.dev">trivy</a></td><td data-label="Capability">Dependencies, containers &amp; IaC</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
+        <tr><td data-label="Tool"><a href="https://google.github.io/osv-scanner/">osv-scanner</a></td><td data-label="Capability">Dependencies</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
+        <tr><td data-label="Tool"><a href="https://pnpm.io/cli/audit">pnpm-audit</a></td><td data-label="Capability">Dependencies</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
+        <tr><td data-label="Tool"><a href="https://anchore.com/opensource/">grype</a></td><td data-label="Capability">Dependencies &amp; containers</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
+        <tr><td data-label="Tool"><a href="https://www.checkov.io">checkov</a></td><td data-label="Capability">IaC</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
+        <tr><td data-label="Tool"><a href="https://hadolint.github.io/hadolint/">hadolint</a></td><td data-label="Capability">IaC</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
+        <tr><td data-label="Tool"><a href="https://docs.projectdiscovery.io/opensource/nuclei/overview">nuclei</a></td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge badge-active">default · needs --allow-active</span></td></tr>
+        <tr><td data-label="Tool"><a href="https://www.zaproxy.org/">zap-baseline</a></td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge badge-active">opt-in · needs --allow-active</span></td></tr>
+        <tr><td data-label="Tool"><a href="https://www.zaproxy.org/">zap-full</a></td><td data-label="Capability">DAST (active)</td><td data-label="Default"><span class="badge badge-active">opt-in · needs --allow-active</span></td></tr>
+        <tr><td data-label="Tool">httpx</td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge">opt-in</span></td></tr>
+        <tr><td data-label="Tool">wafw00f</td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge">opt-in</span></td></tr>
+        <tr><td data-label="Tool">dalfox</td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge">opt-in</span></td></tr>
+        <tr><td data-label="Tool">wapiti</td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge">opt-in</span></td></tr>
+        <tr><td data-label="Tool">nikto</td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge">opt-in</span></td></tr>
+        <tr><td data-label="Tool">dockle</td><td data-label="Capability">Container</td><td data-label="Default"><span class="badge">opt-in</span></td></tr>
+        <tr><td data-label="Tool">kics</td><td data-label="Capability">IaC</td><td data-label="Default"><span class="badge">opt-in</span></td></tr>
+        <tr><td data-label="Tool">kubescape</td><td data-label="Capability">IaC</td><td data-label="Default"><span class="badge">opt-in</span></td></tr>
+        <tr><td data-label="Tool"><a href="https://github.com/simonmak-ascent/openscan">lab</a></td><td data-label="Capability">Demo code plugin</td><td data-label="Default"><span class="badge badge-optin">--plugin lab</span></td></tr>
       </tbody>
     </table>
   </section>

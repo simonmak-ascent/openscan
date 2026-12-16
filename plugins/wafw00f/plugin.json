@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "wafw00f",
+  "name": "wafw00f",
+  "version": "0.1.0",
+  "description": "Identifies the web application firewall in front of a URL target (or reports its absence); the JSON report is written to stdout.",
+  "kind": "command",
+  "capabilities": ["dast"],
+  "targets": ["url"],
+  "requires": {
+    "binaries": ["wafw00f"]
+  },
+  "install": {
+    "hint": "pipx install wafw00f",
+    "url": "https://github.com/EnableSecurity/wafw00f"
+  },
+  "links": {
+    "homepage": "https://github.com/EnableSecurity/wafw00f",
+    "repository": "https://github.com/EnableSecurity/wafw00f",
+    "license": "BSD-3-Clause"
+  },
+  "valueAdd": "Records the WAF fingerprint as a structured finding so later results can be read in context.",
+  "command": {
+    "argv": ["wafw00f", "-f", "json", "-o", "/dev/stdout", "--", "{target}"],
+    "parser": "wafw00f-json",
+    "exitCodes": {
+      "findings": [0]
+    }
+  }
+}

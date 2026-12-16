@@ -33,6 +33,14 @@ const TOOL_IDS = [
   "hadolint",
   "zap-baseline",
   "zap-full",
+  "kubescape",
+  "nikto",
+  "wapiti",
+  "kics",
+  "dockle",
+  "dalfox",
+  "wafw00f",
+  "httpx",
   "lab",
 ] as const
 

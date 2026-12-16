@@ -35,6 +35,14 @@ export const ParserIdSchema = z.enum([
   "checkov-json",
   "hadolint-json",
   "zap-json",
+  "httpx-jsonl",
+  "wafw00f-json",
+  "dalfox-json",
+  "dockle-json",
+  "kics-json",
+  "wapiti-json",
+  "nikto-json",
+  "kubescape-json",
 ])
 
 const IdentifierSchema = z.string().regex(/^[a-z][a-z0-9-]*$/, "must match /^[a-z][a-z0-9-]*$/")

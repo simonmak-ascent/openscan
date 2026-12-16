@@ -84,6 +84,11 @@ try {
       ...listFiles(path.join(root, "docs")).map((rel) => `docs/${rel}`),
       ...pluginDirs.map((id) => `dist/plugins/${id}/plugin.json`),
       "dist/plugins/_lib/zap-scan.js",
+      "dist/plugins/kics/index.js",
+      "dist/plugins/wapiti/index.js",
+      "dist/plugins/nikto/index.js",
+      "dist/plugins/kubescape/index.js",
+      "dist/plugins/_lib/file-report.js",
       "dist/plugins/lab/index.js",
     ]
     for (const name of required) {

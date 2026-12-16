@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "kubescape",
+  "name": "Kubescape",
+  "version": "0.1.0",
+  "description": "Kubernetes and IaC posture scanning via Kubescape; it runs offline on manifests and Helm charts and writes a JSON report the shared file-report helper parses.",
+  "kind": "code",
+  "capabilities": ["iac", "container"],
+  "targets": ["path"],
+  "requires": {
+    "binaries": ["kubescape"]
+  },
+  "install": {
+    "hint": "curl -s https://raw.githubusercontent.com/kubescape/kubescape/master/install.sh | /bin/bash (or a release binary)",
+    "url": "https://kubescape.io"
+  },
+  "links": {
+    "homepage": "https://kubescape.io",
+    "repository": "https://github.com/kubescape/kubescape",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Normalises Kubescape's failed-control results (severity, file, failed paths) into the shared schema beside Checkov, Trivy and KICS.",
+  "entry": "./index.ts"
+}

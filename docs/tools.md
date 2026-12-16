@@ -1,9 +1,9 @@
 ---
 layout: default
-title: "OpenScan tool catalogue — 15 open-source security tools"
-description: "OpenScan tool catalogue: 15 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
+title: "OpenScan tool catalogue — 24 open-source security tools"
+description: "OpenScan tool catalogue: 23 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
 ---
-# OpenScan tool catalogue: 15 open-source security tools
+# OpenScan tool catalogue: 24 open-source security tools
 
 Everything OpenScan can run, in one table. Run `node src/cli.ts doctor [--json]` to check which
 tools are installed on this machine, their versions and the install hint for any missing one.
@@ -15,28 +15,36 @@ Related pages: [OWASP Top 10:2025 mapping](owasp-top10-2025.html) ·
 
 | tool | capability | binary | install hint | parser | default enabled |
 |---|---|---|---|---|---|
-| semgrep | sast | `semgrep` | `pipx install semgrep` | `semgrep-json` | yes |
-| gitleaks | secrets | `gitleaks` | `brew install gitleaks` (or release binary) | `gitleaks-json` | yes |
-| trivy | dependencies, container, iac | `trivy` | `brew install trivy` | `trivy-json` | yes |
-| osv-scanner | dependencies | `osv-scanner` | `go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest` | `osv-json` | yes |
-| pnpm-audit | dependencies | `pnpm` | pnpm is already required | `pnpm-audit-json` | yes |
-| nuclei | dast | `nuclei` | `go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest` | `nuclei-jsonl` | yes (needs `--allow-active`) |
-| bandit | sast | `bandit` | `pipx install bandit` | `bandit-json` | yes |
-| njsscan | sast | `njsscan` | `pipx install njsscan` | `njsscan-json` | yes |
-| gosec | sast | `gosec` | `go install github.com/securego/gosec/v2/cmd/gosec@latest` | `sarif` (shared) | no |
-| trufflehog | secrets | `trufflehog` | `go install github.com/trufflesecurity/trufflehog/v3@latest` | `trufflehog-jsonl` | no |
-| grype | dependencies, container | `grype` | `brew install grype` | `grype-json` | no |
-| checkov | iac | `checkov` | `pipx install checkov` | `checkov-json` | no |
-| hadolint | iac | `hadolint` | `brew install hadolint` | `hadolint-json` | no |
-| zap-full | dast (active) | `zap-full-scan.py` | ZAP full scan script (container ships ZAP locally) | `zap-json` | no (needs `--allow-active`) |
-| zap-baseline | dast | `zap-baseline.py` | Host: ZAP's `zap-baseline.py` (needs Docker and `pip install zaproxy`); the container image installs ZAP locally with no Docker daemon (docs/container.md) | `zap-json` | no (needs `--allow-active`) |
-| lab | lab (demo code plugin) | `node`, `pnpm` | `pnpm install` in `targets/owasp-lab` | vitest JSON via the code plugin | via `--plugin lab` |
+| [semgrep](https://semgrep.dev) | sast | `semgrep` | `pipx install semgrep` | `semgrep-json` | yes |
+| [gitleaks](https://gitleaks.io) | secrets | `gitleaks` | `brew install gitleaks` (or release binary) | `gitleaks-json` | yes |
+| [trivy](https://trivy.dev) | dependencies, container, iac | `trivy` | `brew install trivy` | `trivy-json` | yes |
+| [osv-scanner](https://google.github.io/osv-scanner/) | dependencies | `osv-scanner` | `go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest` | `osv-json` | yes |
+| [pnpm-audit](https://pnpm.io/cli/audit) | dependencies | `pnpm` | pnpm is already required | `pnpm-audit-json` | yes |
+| [nuclei](https://docs.projectdiscovery.io/opensource/nuclei/overview) | dast | `nuclei` | `go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest` | `nuclei-jsonl` | yes (needs `--allow-active`) |
+| [bandit](https://bandit.readthedocs.io) | sast | `bandit` | `pipx install bandit` | `bandit-json` | yes |
+| [njsscan](https://github.com/ajinabraham/njsscan) | sast | `njsscan` | `pipx install njsscan` | `njsscan-json` | yes |
+| [gosec](https://securego.io) | sast | `gosec` | `go install github.com/securego/gosec/v2/cmd/gosec@latest` | `sarif` (shared) | no |
+| [trufflehog](https://trufflesecurity.com/trufflehog) | secrets | `trufflehog` | `go install github.com/trufflesecurity/trufflehog/v3@latest` | `trufflehog-jsonl` | no |
+| [grype](https://anchore.com/opensource/) | dependencies, container | `grype` | `brew install grype` | `grype-json` | no |
+| [checkov](https://www.checkov.io) | iac | `checkov` | `pipx install checkov` | `checkov-json` | no |
+| [hadolint](https://hadolint.github.io/hadolint/) | iac | `hadolint` | `brew install hadolint` | `hadolint-json` | no |
+| [zap-full](https://www.zaproxy.org/) | dast (active) | `zap-full-scan.py` | ZAP full scan script (container ships ZAP locally) | `zap-json` | no (needs `--allow-active`) |
+| [zap-baseline](https://www.zaproxy.org/) | dast | `zap-baseline.py` | Host: ZAP's `zap-baseline.py` (needs Docker and `pip install zaproxy`); the container image installs ZAP locally with no Docker daemon (docs/container.md) | `zap-json` | no (needs `--allow-active`) |
+| [lab](https://github.com/simonmak-ascent/openscan) | lab (demo code plugin) | `node`, `pnpm` | `pnpm install` in `targets/owasp-lab` | vitest JSON via the code plugin | via `--plugin lab` |
+| [httpx](https://projectdiscovery.io) | dast | `httpx` | go install github.com/projectdiscovery/httpx/cmd/httpx@latest | `httpx-jsonl` | no |
+| [wafw00f](https://github.com/EnableSecurity/wafw00f) | dast | `wafw00f` | pipx install wafw00f | `wafw00f-json` | no |
+| [dalfox](https://dalfox.hahwul.com) | dast | `dalfox` | go install github.com/hahwul/dalfox/v2@latest | `dalfox-json` | no |
+| [dockle](https://github.com/goodwithtech/dockle) | container | `dockle` | brew install goodwithtech/r/dockle | `dockle-json` | no |
+| [wapiti](https://wapiti-scanner.github.io/) | dast | `wapiti` | pipx install wapiti3 | `wapiti-json` | no |
+| [nikto](https://cirt.net/Nikto2) | dast | `nikto` | Install Nikto (Perl) | `nikto-json` | no |
+| [kubescape](https://kubescape.io) | iac, container | `kubescape` | Kubescape release binary | `kubescape-json` | no |
+| [kics](https://www.kics.io) | iac | `kics` | KICS release binary | `kics-json` | no |
 
 ```mermaid
 pie showData
-  title Command adapters: default-enabled vs opt-in
+  title Command adapters: default-enabled vs opt-in (17)
   "default-enabled" : 8
-  "opt-in" : 6
+  "opt-in" : 9
 ```
 
 ## How OpenScan wraps any tool
@@ -242,7 +250,7 @@ flowchart LR
   F --> E["evidence: lab/vitest.json"]
   F --> N["shared schema + dedupe"]
 ```
-The self-contained container image (`docs/container.md`) bundles all 15 tool adapters (13 command adapters plus the `zap-baseline` and `zap-full` code plugins) with
+The self-contained container image (`docs/container.md`) bundles 15 tool adapters (13 command adapters plus the `zap-baseline` and `zap-full` code plugins) with
 pinned versions in `container/versions.json`; `--preset owasp-l1` and `--preset owasp-l2` select
 the OWASP ASVS-oriented tool sets (see `docs/owasp-asvs.md`).
 
@@ -259,6 +267,31 @@ flowchart LR
 
 It performs real attacks (active scan), so it is opt-in and needs `--allow-active`; set
 `scan.codeTimeoutMs` above the exec timeout. Extra ZAP options travel through `plugins.args`.
+
+## Pentest non-goals
+
+The suite covers scanners and enumerators that a local framework can drive safely. The following
+open-source tools are deliberately **not** adapters; each row gives the reason. "Not a fit" means
+the tool is an attack platform, needs hardware, needs live credentials, or is unmaintained - not
+that it was untested.
+
+| tool or family | category | reason it is not an adapter |
+|---|---|---|
+| Metasploit, msfvenom, ysoserial, commix, BeEF | exploitation / payload | active exploitation console and payload generators; exploitation must stay operator-driven |
+| Sliver, Mythic, Havoc (archived), Empire (unsupported) | C2 frameworks | their purpose is command-and-control, not assessment |
+| hydra (archived), medusa, patator, ncrack (deprecated), kerbrute password modes, spraycharles, TREVORspray | credential attacks | automated guessing/spraying can lock accounts; never a scanner default |
+| Responder, NetExec | network attacks / lateral movement | poison the network or execute on hosts; change target state |
+| john, hashcat, hashid, hcxtools | offline cracking | consume captured hashes/handshakes, not a live target |
+| aircrack-ng, hcxdumptool, kismet, bettercap, wifite, reaver, wifiphisher | wireless | need monitor-mode/injecting radio hardware and transmit |
+| Proxmark3, HackRF, GNU Radio, ChipWhisperer, USB Rubber Ducky/BadUSB | hardware / RF / side-channel | require physical hardware and firmware |
+| evilginx2, GoPhish, SET | social engineering | server- and human-driven phishing platforms with consent/legal risk |
+| frida, objection, drozer | device-runtime mobile | attach to a running app on a device or emulator |
+| Prowler, ScoutSuite, Pacu, cloudfox, AzureHound, MicroBurst | live cloud | need cloud credentials (revisit if a credential envelope is added) |
+| OpenVAS/GVM, Lynis | server stack / host-local | a Greenbone server stack and a host audit, not CLI finding emitters |
+| kube-hunter (dormant), SpiderFoot, recon-ng, assetfinder, waybackurls, hakrawler, fierce | dormant / stale / interactive | unmaintained, interactive-only, or no machine-readable findings |
+| searchsploit | deferred | needs a CVE/title input rather than a target |
+| testssl.sh, naabu, subfinder, dnsx | deferred | need a `host`/`domain`/`cidr` target kind |
+| enum4linux-ng, windapsearch, ldapdomaindump, BloodHound.py, certipy, MobSF | deferred | credentialed tools that wait for the Phase 3 credential guard |
 
 ## Why some tools are not default-enabled
 
@@ -282,7 +315,7 @@ It performs real attacks (active scan), so it is opt-in and needs `--allow-activ
   them for offline operation.
 - **semgrep** `--config auto` fetches registry rules (under the Semgrep Rules License; point it at
   local rules if that matters).
-- **nuclei**, **zap-baseline** and **zap-full** need network access to reach a live URL target.
+- **nuclei**, **zap-baseline**, **zap-full**, **httpx**, **wafw00f**, **dalfox**, **wapiti** and **nikto** need network access to reach a live URL target.
 - **pnpm audit** queries the npm registry; the release e2e test uses `--plugin lab` only so it
   stays offline.
 - Everything else (`bandit`, `gosec`, `njsscan`, `trufflehog --no-verification`, `checkov`,

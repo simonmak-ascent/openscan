@@ -16,7 +16,12 @@
     "plugins/lab/index.ts",
     "plugins/zap-baseline/index.ts",
     "plugins/_lib/zap-scan.ts",
-    "plugins/zap-full/index.ts"
+    "plugins/_lib/file-report.ts",
+    "plugins/zap-full/index.ts",
+    "plugins/kics/index.ts",
+    "plugins/wapiti/index.ts",
+    "plugins/nikto/index.ts",
+    "plugins/kubescape/index.ts"
   ],
   "exclude": ["**/*.test.ts", "node_modules", "dist", "targets"]
 }

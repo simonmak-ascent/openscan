@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "dalfox",
+  "name": "Dalfox",
+  "version": "0.1.0",
+  "description": "XSS scanning of a URL target with Dalfox; findings keep the vulnerable parameter and truncate payload excerpts.",
+  "kind": "command",
+  "capabilities": ["dast"],
+  "targets": ["url"],
+  "requires": {
+    "binaries": ["dalfox"]
+  },
+  "install": {
+    "hint": "go install github.com/hahwul/dalfox/v2@latest",
+    "url": "https://github.com/hahwul/dalfox"
+  },
+  "links": {
+    "homepage": "https://dalfox.hahwul.com",
+    "repository": "https://github.com/hahwul/dalfox",
+    "license": "MIT"
+  },
+  "valueAdd": "Normalises Dalfox XSS results (parameter, severity, CWE) into the shared schema.",
+  "command": {
+    "argv": ["dalfox", "url", "--format", "json", "--silence", "--", "{target}"],
+    "parser": "dalfox-json",
+    "exitCodes": {
+      "findings": [0, 1]
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "wapiti",
+  "name": "Wapiti",
+  "version": "0.1.0",
+  "description": "Web application vulnerability scanning via Wapiti (it attacks forms and parameters, so it is active scanning behind --allow-active); the JSON report is written into the evidence directory.",
+  "kind": "code",
+  "capabilities": ["dast"],
+  "targets": ["url"],
+  "requires": {
+    "binaries": ["wapiti"]
+  },
+  "install": {
+    "hint": "pipx install wapiti3",
+    "url": "https://wapiti-scanner.github.io/"
+  },
+  "links": {
+    "homepage": "https://wapiti-scanner.github.io/",
+    "repository": "https://github.com/wapiti-scanner/wapiti",
+    "license": "GPL-2.0"
+  },
+  "valueAdd": "Normalises Wapiti's per-module results (level, parameter, path, CWE) into the shared finding schema.",
+  "entry": "./index.ts",
+  "exclusive": true
+}

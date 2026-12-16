@@ -84,12 +84,15 @@ pnpm exec vitest run src/core/runner.test.ts -t "never spawns"   # single file /
   CSP `object-src 'none'` and `nosniff` on every response; static files live in `src/web/public`
   (compiled to `dist/src/web/public`); UI renders with `textContent`. Keep it read-only — a
   state-changing route would need a per-launch token.
-- Adapters: 13 command adapters + the `zap-baseline` and `zap-full` code plugins + the `lab` code plugin. Default enable list (`openscan.config.json`):
+- Adapters: 17 command adapters + the `zap-baseline`, `zap-full`, `kics`, `wapiti`, `nikto` and `kubescape` code plugins + the `lab` code plugin. Default enable list (`openscan.config.json`):
   semgrep, gitleaks, trivy, osv-scanner, pnpm-audit, nuclei, bandit, njsscan. Opt-in ones have real
   reasons: gosec exits non-zero on non-Go targets, hadolint needs a root `Dockerfile`, trufflehog
   is heavy/AGPL, grype/checkov/zap-baseline need network/Docker assets. Adapter tests use a
   synthetic fixture plus an integration test skipped when `!binaryAvailable(bin)`; zap-baseline is
   DAST (`exclusive`, URL-only, `-h` not `--version`); gosec reuses the `sarif` parser.
+- Docs pages: every new `docs/*.md` page must be registered in `EXPECTED_DOC_PAGES`, the
+  sitemap-false set and the fence-count map in `src/docs-pages.ts` / `src/docs-pages.test.ts`, and
+  carry `layout`, `title` and `description` front matter, or `pnpm test` fails on D1-frontmatter.
 - Planning/state: `TASKS.md` rows must use the legend (`done` · `applied` · `ready` · `blocked by
   <row>` · `awaiting you` · `yours`); check with
   `python3 ~/.config/opencode/bin/plan-state.py --path ./TASKS.md --require-complete`. Historical

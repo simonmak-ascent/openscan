@@ -46,16 +46,15 @@ docker run --rm --entrypoint sh "$IMAGE" -c '
 docker run --rm --entrypoint node "$IMAGE" /opt/openscan/scripts/check-versions.mjs --installed --package /app/package.json \
   || fail "check-versions --installed failed"
 
-# Doctor with all 16 plugins enabled from the mounted smoke config (cwd must be /tmp/cfg).
+# Doctor with the 16 enabled plugins from the mounted smoke config; 24 rows are discovered (cwd must be /tmp/cfg).
 docker run --rm -v "$ROOT/docker/smoke-config.json:/tmp/cfg/openscan.config.json:ro" -w /tmp/cfg "$IMAGE" doctor --json > "$TMP/doctor.json"
 node -e '
   const fs = require("node:fs");
   const rows = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-  if (!Array.isArray(rows) || rows.length !== 16) { console.error("doctor rows", rows.length); process.exit(1); }
+  if (!Array.isArray(rows) || rows.length !== 24) { console.error("doctor rows", rows.length); process.exit(1); }
   for (const row of rows) {
-    if (row.state !== "available" || (row.missingBinaries && row.missingBinaries.length > 0)) {
-      console.error("unavailable", row.id, row.state, row.missingBinaries); process.exit(1);
-    }
+    if (row.missingBinaries && row.missingBinaries.length > 0) { console.error("missing", row.id, row.missingBinaries); process.exit(1); }
+    if (row.enabled === true && row.state !== "available") { console.error("unavailable", row.id, row.state); process.exit(1); }
   }
 ' "$TMP/doctor.json" || fail "doctor assertion failed"
 
@@ -120,4 +119,4 @@ docker run --rm --entrypoint /bin/bash "$IMAGE" -c '
   " || exit 1
 ' || fail "ZAP baseline scan failed"
 
-echo "container-smoke: ok (labels, uid, /zap/wrk, versions, doctor 16/16, fixture scan, ZAP baseline)"
+echo "container-smoke: ok (labels, uid, /zap/wrk, versions, doctor 24/24, fixture scan, ZAP baseline)"

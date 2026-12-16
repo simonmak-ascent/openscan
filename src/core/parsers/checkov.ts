@@ -4,7 +4,8 @@
  * Checkov emits one object per framework, or an array of them; both shapes flatten to the same
  * `results.failed_checks[]` rows.
  */
-import type { RawFinding, Severity } from "../plugin.ts"
+import type { RawFinding } from "../plugin.ts"
+import { severityFromWord } from "../findings.ts"
 
 interface CheckovCheck {
   check_id?: string
@@ -20,13 +21,6 @@ interface CheckovResult {
   results?: { failed_checks?: CheckovCheck[] }
 }
 
-const LEVELS: Record<string, Severity> = {
-  critical: "critical",
-  high: "high",
-  medium: "medium",
-  low: "low",
-  info: "info",
-}
 
 export function parseCheckov(text: string): RawFinding[] {
   let parsed: unknown
@@ -45,7 +39,7 @@ export function parseCheckov(text: string): RawFinding[] {
     sawResults = true
     for (const check of failed) {
       const reported = check.severity?.toLowerCase()
-      const severity = reported !== undefined && reported !== null ? (LEVELS[reported] ?? "medium") : "medium"
+      const severity = (reported !== undefined && reported !== null ? severityFromWord(reported) : undefined) ?? "medium"
       findings.push({
         rule: check.check_id ?? "checkov",
         title: check.check_name,
