@@ -1,6 +1,6 @@
 # AGENTS.md — OpenScan
 
-OpenScan 1.0.1 is a local, plugin-driven security scanner over open-source tools
+OpenScan 1.0.2 is a local, plugin-driven security scanner over open-source tools
 (`package.json` name `@simonmak-ascent/openscan`, MIT licence in `LICENSE`). Node >= 24, pnpm only
 (`pnpm@10.30.3`), `zod` is the only runtime dependency. Never use npm/yarn.
 
@@ -105,7 +105,7 @@ pnpm exec vitest run src/core/runner.test.ts -t "never spawns"   # single file /
   runtime into a non-root image (`docs/container.md`; smoke: `scripts/container-smoke.sh`,
   `pnpm run test:container`). The Docker image is published to
   `ghcr.io/simonmak-ascent/openscan`; the npm package version and the image tag are kept identical
-  (`1.0.1`), so a release bumps both together. OWASP ASVS 5.0 L1/L2 coverage and presets are in
+  (`1.0.2`), so a release bumps both together. OWASP ASVS 5.0 L1/L2 coverage and presets are in
   `docs/owasp-asvs.md` (`--preset owasp-l1` / `--preset owasp-l2`); the trust model and SSDF
   mapping are in `docs/threat-model.md`. `src/core/data/` holds the vendored ASVS data (derived
   crosswalk labelled as such).

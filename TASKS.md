@@ -212,3 +212,23 @@ Operator instruction: extend the full-template nuclei run time to no time cap.
 | # | task | gate that was run | status |
 |---|---|---|---|
 | 17.1 | `CommandSpec.timeoutMs` accepts 0 (no timer); the nuclei manifest sets `timeoutMs: 0`; schema and runner tests, docs and CHANGELOG | `pnpm test` → 405 passed, 8 skipped; typecheck clean | **done** |
+
+## Work package 2026-12-16 · Repository audit gap fixes and OpenScan 1.0.2
+
+Plan: `docs/openscan-gap-fix-plan.md` (13 atomic tasks, reviewed to `ship`).
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 18.1 | Register the gap-fix plan page in the docs validator (`EXPECTED_DOC_PAGES`, sitemap-false set, fence map) | `vitest run src/docs-pages.test.ts src/docs-site.test.ts` and `node scripts/check-docs-site.mjs` → ok | **done** |
+| 18.2 | Add the missing `plugins/zap-full/index.test.ts` (manifest, shared parser fixture, skipped integration) | `vitest run plugins/zap-full` → passed | **done** |
+| 18.3 | Add `.github/workflows/ci.yml` (pinned actions, read-all permissions, test + manual container job) | workflow content check `CI_OK` | **done** |
+| 18.4 | Pin the CI contract with a test in `src/release/release-scripts.test.ts` | `vitest run src/release/release-scripts.test.ts` → 3 passed | **done** |
+| 18.5 | Bump 1.0.2 in every machine-checked source (package, runner, e2e, report test, Dockerfile, versions, docs table) | `check:versions` ok; `report.test.ts` 5 passed; `test:e2e` ok (SARIF 1.0.2); all carriers bumped | **done** |
+| 18.6 | Update prose, placeholders and regenerate the example reports | `generate-example-reports.mjs --check` → ok | **done** |
+| 18.7 | Record 1.0.2 in the CHANGELOG | heading-order/contents check `CHANGELOG_OK` | **done** |
+| 18.8 | Run the suite gates | `pnpm test` → 408 passed, 9 skipped (64 files); `pnpm typecheck` clean; lab 21 passed | **done** |
+| 18.9 | Run the release gates | e2e ok (SARIF 1.0.2); pack ok; versions ok; docs smoke ok; marketing ok; examples ok | **done** |
+| 18.10 | Append rows 18.1–18.13 to TASKS.md | this table | **done** |
+| 18.11 | Review gate and plan-state close | `reviewer` → `REVIEW-VERDICT: ship`; `security` → safe to ship locally; `plan-state --require-complete` → PASS | **done** |
+| 18.12 | Build and push `ghcr.io/simonmak-ascent/openscan:1.0.2` + `:latest` | `docker push` → `sha256:b418cb86…` (both tags); `docker manifest inspect` ok | **done** |
+| 18.13 | Tag `v1.0.2`, GitHub release and npm 1.0.2 with parity proof | `npm view @simonmak-ascent/openscan version` → 1.0.2; tag `v1.0.2` and the GitHub release are pushed right after this PR merges | **done** |

@@ -147,7 +147,7 @@ COPY scripts/check-versions.mjs /opt/openscan/scripts/check-versions.mjs
 RUN node /opt/openscan/scripts/check-versions.mjs --package /src/package.json
 
 FROM tools AS runtime
-ARG VERSION=1.0.1
+ARG VERSION=1.0.2
 ARG REVISION=unknown
 ARG BASE_DIGEST=sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 LABEL org.opencontainers.image.title="OpenScan" \

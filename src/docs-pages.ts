@@ -15,6 +15,7 @@ export const EXPECTED_DOC_PAGES = [
   "openscan-release-plan",
   "openscan-container-plan",
   "openscan-dast-plan",
+  "openscan-gap-fix-plan",
   "owasp-asvs",
   "container",
   "threat-model",
@@ -35,6 +36,7 @@ const INTERNAL_SITEMAP_FALSE_PAGES = new Set([
   "plan-github-pages",
   "plan-docs-pages",
   "marketing",
+  "openscan-gap-fix-plan",
 ])
 
 const OWASP_LANDING_PAGE = "owasp-top10-2025"

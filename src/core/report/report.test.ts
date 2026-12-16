@@ -129,7 +129,7 @@ describe("buildSarif", () => {
     expect(sarif.version).toBe("2.1.0")
     expect((sarif.runs[0] as unknown as { taxonomies: { name: string }[] }).taxonomies.map((t) => t.name)).toContain("OWASP ASVS")
     expect(sarif.runs[0]?.tool.driver.name).toBe("OpenScan")
-    expect(sarif.runs[0]?.tool.driver.version).toBe("1.0.1")
+    expect(sarif.runs[0]?.tool.driver.version).toBe("1.0.2")
     expect(sarif.runs[0]?.tool.driver.informationUri).toBe(OPENSCAN_REPO)
     expect(sarif.runs[0]?.tool.driver.rules.map((rule) => rule.id)).toEqual(["lab.A01", "semgrep.r2"])
     expect(sarif.runs[0]?.tool.driver.rules.find((rule) => rule.id === "semgrep.r2")?.helpUri).toBe(

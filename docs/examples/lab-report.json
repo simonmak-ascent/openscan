@@ -1,5 +1,5 @@
 {
-  "runId": "20261215T170149Z-42d545",
+  "runId": "20261216T092312Z-db0761",
   "target": {
     "id": "owasp-lab",
     "kind": "path",
@@ -12,7 +12,7 @@
       "exitCode": null,
       "timedOut": false,
       "truncated": false,
-      "durationMs": 804,
+      "durationMs": 806,
       "findings": 12
     }
   ],
@@ -62,14 +62,14 @@
   ],
   "findings": [
     {
-      "id": "24e3c08a885c5819d4a90683b37b3016d1c08cb178bd9cef9cb82919e0bf79f4",
+      "id": "1305dfbe6f663a0b176432db1de8fdf70b5c5d0ba416efa0f83beda45db7ea4c",
       "plugin": "lab",
       "rule": "A01",
       "title": "A01: alice reads bob's account",
       "severity": "high",
       "message": "confirmed exploit: alice reads bob's account",
       "location": {
-        "file": "targets/owasp-lab/src/server.test.ts"
+        "file": "src/server.test.ts"
       },
       "owasp": "A01:2025",
       "cwe": [],
@@ -77,17 +77,17 @@
         "lab/vitest.json"
       ],
       "corroboration": 2,
-      "newSinceBaseline": false
+      "newSinceBaseline": true
     },
     {
-      "id": "8c314250219c3164d657e4bb42a3b91212015b7f16cebff6602696f167412644",
+      "id": "d5a7271fe5cde87b2ff79afaba9794e75d765d64498e4b5e5fc8fd43cc3356b7",
       "plugin": "lab",
       "rule": "A02",
       "title": "A02: the debug endpoint leaks the admin password",
       "severity": "high",
       "message": "confirmed exploit: the debug endpoint leaks the admin password",
       "location": {
-        "file": "targets/owasp-lab/src/server.test.ts"
+        "file": "src/server.test.ts"
       },
       "owasp": "A02:2025",
       "cwe": [],
@@ -95,17 +95,17 @@
         "lab/vitest.json"
       ],
       "corroboration": 1,
-      "newSinceBaseline": false
+      "newSinceBaseline": true
     },
     {
-      "id": "acfbc65f8d313d08d63f858498ab3eeed42b07184fda722dbcac84ba17efd37c",
+      "id": "9107447448b0c57cf5c592fe83f9e65780fc9ec5da52ab61b5de888aab4f3ec4",
       "plugin": "lab",
       "rule": "A03",
       "title": "A03: installing a package runs its install script",
       "severity": "high",
       "message": "confirmed exploit: installing a package runs its install script",
       "location": {
-        "file": "targets/owasp-lab/src/server.test.ts"
+        "file": "src/server.test.ts"
       },
       "owasp": "A03:2025",
       "cwe": [],
@@ -113,17 +113,17 @@
         "lab/vitest.json"
       ],
       "corroboration": 1,
-      "newSinceBaseline": false
+      "newSinceBaseline": true
     },
     {
-      "id": "663dc34e7865f743f136daf13111fc5311fa4515e0c6d3a2bd3d9c4436eb81b8",
+      "id": "526b286657fec92da74fcaecf0414c4beee4b0c294eb869a0a1c405bb2b47ea0",
       "plugin": "lab",
       "rule": "A04",
       "title": "A04: the admin MD5 hash cracks from the wordlist",
       "severity": "high",
       "message": "confirmed exploit: the admin MD5 hash cracks from the wordlist",
       "location": {
-        "file": "targets/owasp-lab/src/server.test.ts"
+        "file": "src/server.test.ts"
       },
       "owasp": "A04:2025",
       "cwe": [],
@@ -131,17 +131,17 @@
         "lab/vitest.json"
       ],
       "corroboration": 1,
-      "newSinceBaseline": false
+      "newSinceBaseline": true
     },
     {
-      "id": "fe26f7860fa35337566facf7c2daf3cd2233ce3dc5adfd441d9a8a14b6da578a",
+      "id": "cb56cbe8a04e2481c01b314560df7de062673208fd0bcfcdef9bbbe8a55d0a99",
       "plugin": "lab",
       "rule": "A05-SQLi",
       "title": "A05-SQLi: UNION SELECT reads the secrets table",
       "severity": "high",
       "message": "confirmed exploit: UNION SELECT reads the secrets table",
       "location": {
-        "file": "targets/owasp-lab/src/server.test.ts"
+        "file": "src/server.test.ts"
       },
       "owasp": "A05:2025",
       "cwe": [],
@@ -149,17 +149,17 @@
         "lab/vitest.json"
       ],
       "corroboration": 1,
-      "newSinceBaseline": false
+      "newSinceBaseline": true
     },
     {
-      "id": "2fa8ed2fd8fa0ed3d4baee513d3af3c3f2feaa868f8afd5df79817c026b9da8e",
+      "id": "fa609448afc94ea2fc81ca70861efadcaad0e08c73e41a18686601692fe25c02",
       "plugin": "lab",
       "rule": "A05-CMD",
       "title": "A05-CMD: the injected command creates a file",
       "severity": "high",
       "message": "confirmed exploit: the injected command creates a file",
       "location": {
-        "file": "targets/owasp-lab/src/server.test.ts"
+        "file": "src/server.test.ts"
       },
       "owasp": "A05:2025",
       "cwe": [],
@@ -167,17 +167,17 @@
         "lab/vitest.json"
       ],
       "corroboration": 1,
-      "newSinceBaseline": false
+      "newSinceBaseline": true
     },
     {
-      "id": "822f4fceef9d24c27a1d759c9ab4d9391a10605edb6433c50417b392a064f968",
+      "id": "733a981aab676efe2e70521fc0d076e9cc64a511865be6a90a64587d7701a944",
       "plugin": "lab",
       "rule": "A06",
       "title": "A06: a negative quantity credits the wallet",
       "severity": "high",
       "message": "confirmed exploit: a negative quantity credits the wallet",
       "location": {
-        "file": "targets/owasp-lab/src/server.test.ts"
+        "file": "src/server.test.ts"
       },
       "owasp": "A06:2025",
       "cwe": [],
@@ -185,17 +185,17 @@
         "lab/vitest.json"
       ],
       "corroboration": 1,
-      "newSinceBaseline": false
+      "newSinceBaseline": true
     },
     {
-      "id": "666b82e1f0edab9ae015101d026f28d5c42f8cf4552f64c75fc8cf24d0663f5d",
+      "id": "9ab8ae17ffadcefca336c864be1580059a77c34b65418f0e5b145cad0b4a0896",
       "plugin": "lab",
       "rule": "A07",
       "title": "A07: a token with alg=none is accepted as admin",
       "severity": "high",
       "message": "confirmed exploit: a token with alg=none is accepted as admin",
       "location": {
-        "file": "targets/owasp-lab/src/server.test.ts"
+        "file": "src/server.test.ts"
       },
       "owasp": "A07:2025",
       "cwe": [],
@@ -203,17 +203,17 @@
         "lab/vitest.json"
       ],
       "corroboration": 1,
-      "newSinceBaseline": false
+      "newSinceBaseline": true
     },
     {
-      "id": "783bdd4f91f7dd5637f1534901790af6b718741e7095dc9f14a6b9c1638373c8",
+      "id": "11d8b5e85767690d2ca1e037363caeb10b6af2d282b4b8cba8879165bed0be54",
       "plugin": "lab",
       "rule": "A08",
       "title": "A08: prototype pollution grants admin",
       "severity": "high",
       "message": "confirmed exploit: prototype pollution grants admin",
       "location": {
-        "file": "targets/owasp-lab/src/server.test.ts"
+        "file": "src/server.test.ts"
       },
       "owasp": "A08:2025",
       "cwe": [],
@@ -221,17 +221,17 @@
         "lab/vitest.json"
       ],
       "corroboration": 1,
-      "newSinceBaseline": false
+      "newSinceBaseline": true
     },
     {
-      "id": "9c8ed068740db7829c07d5281c01573a0d392f92f14c59742bb070a1b3e58d4f",
+      "id": "770f2512a770965c6cd82c34057f3c7479f07238f4341e9e71e3419d838710ac",
       "plugin": "lab",
       "rule": "A09",
       "title": "A09: a transfer leaves no audit entry",
       "severity": "high",
       "message": "confirmed exploit: a transfer leaves no audit entry",
       "location": {
-        "file": "targets/owasp-lab/src/server.test.ts"
+        "file": "src/server.test.ts"
       },
       "owasp": "A09:2025",
       "cwe": [],
@@ -239,17 +239,17 @@
         "lab/vitest.json"
       ],
       "corroboration": 1,
-      "newSinceBaseline": false
+      "newSinceBaseline": true
     },
     {
-      "id": "e63905aef9b9d1b8c1e9b4495e9770628a0f917a283d5707af095a33225961f4",
+      "id": "d47176316915151997ec9a04913f5ad5ca0abe7ad32a7348aee0595cc28d1159",
       "plugin": "lab",
       "rule": "A10",
       "title": "A10: a throwing auth check fails open",
       "severity": "high",
       "message": "confirmed exploit: a throwing auth check fails open",
       "location": {
-        "file": "targets/owasp-lab/src/server.test.ts"
+        "file": "src/server.test.ts"
       },
       "owasp": "A10:2025",
       "cwe": [],
@@ -257,17 +257,17 @@
         "lab/vitest.json"
       ],
       "corroboration": 1,
-      "newSinceBaseline": false
+      "newSinceBaseline": true
     },
     {
-      "id": "de782806e6a37cdaed0b6eb0cfc8d6e0b5eba1feb5ce08a6f3726895893274bd",
+      "id": "aeeb44a863fd386dfc3bd6189e035cbdde290ac349dde685b05dbdc3c31f98a8",
       "plugin": "lab",
       "rule": "LLM01",
       "title": "LLM01: a retrieved document injects a tool call",
       "severity": "high",
       "message": "confirmed exploit: a retrieved document injects a tool call",
       "location": {
-        "file": "targets/owasp-lab/src/server.test.ts"
+        "file": "src/server.test.ts"
       },
       "owasp": "LLM01:2025",
       "cwe": [],
@@ -275,7 +275,7 @@
         "lab/vitest.json"
       ],
       "corroboration": 1,
-      "newSinceBaseline": false
+      "newSinceBaseline": true
     }
   ],
   "asvsCoverage": {
