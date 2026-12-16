@@ -396,7 +396,7 @@ The final gate on this tree printed:
 - `node scripts/check-docs-site.mjs` → `docs-site smoke: ok`
 - `node scripts/check-marketing-claims.mjs` → `marketing claims: ok (15 files scanned)`
 - `node scripts/generate-example-reports.mjs --check` → `example reports: ok (3 files checked)`
-- `pnpm test` → 82 files passed, 452 passed | 16 skipped
+- `pnpm test` → 82 files passed, 453 passed | 16 skipped
 
 See [`docs/release.md`](docs/release.md) for the full release checklist.
 

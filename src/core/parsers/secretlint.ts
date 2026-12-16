@@ -2,6 +2,8 @@
  * secretlint `--format json` → raw findings. secretlint masks the secret inside `message` by
  * default; the parser copies only the mask, never the matched value.
  */
+import path from "node:path"
+
 import type { RawFinding, Severity } from "../plugin.ts"
 
 interface SecretlintMessage {
@@ -29,7 +31,13 @@ function severityFromSecretlint(level: string | undefined): Severity {
   }
 }
 
-export function parseSecretlint(text: string): RawFinding[] {
+/** secretlint reports absolute paths; make them relative to the target when it is known. */
+function relativeTo(target: string | undefined, file: string | undefined): string | undefined {
+  if (file === undefined || target === undefined || !path.isAbsolute(file)) return file
+  return path.relative(target, file).split(/[\\/]/).join("/")
+}
+
+export function parseSecretlint(text: string, target?: string): RawFinding[] {
   if (text.trim() === "") throw new Error("secretlint-json: output is empty")
   let doc: unknown
   try {
@@ -45,7 +53,7 @@ export function parseSecretlint(text: string): RawFinding[] {
         rule: message.ruleId ?? "secretlint",
         severity: severityFromSecretlint(message.severity),
         message: message.message ?? "secretlint finding",
-        ...(file.filePath !== undefined ? { file: file.filePath } : {}),
+        ...(file.filePath !== undefined ? { file: relativeTo(target, file.filePath) } : {}),
         ...(message.loc?.start?.line !== undefined ? { line: message.loc.start.line } : {}),
         ...(message.loc?.start?.column !== undefined ? { column: message.loc.start.column } : {}),
       })
