@@ -1,6 +1,8 @@
 /**
  * `grant check -o json` → raw findings. Grant evaluates licence policy; a package is reported
- * when its decision is not "allow" (for example "deny" or "ignore").
+ * when its licence decision is "deny". Decisions "allow" and "ignore" are skipped (an ignored
+ * package is one the operator deliberately excluded), and a target whose evaluation errored is a
+ * parse failure rather than a clean scan.
  */
 import type { RawFinding } from "../plugin.ts"
 

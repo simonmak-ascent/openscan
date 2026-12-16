@@ -295,7 +295,7 @@ It performs real attacks (active scan), so it is opt-in and needs `--allow-activ
   working-tree gitleaks scan.
 - **kingfisher**, **titus** and **secretlint** are extra secret engines; `secretlint` runs with an
   inline JSON config naming the preset from its install hint, so target `.secretlintrc` files are
-  never loaded or executed.
+  never loaded or executed; `--no-gitignore` keeps a target `.gitignore` from hiding files.
 - **grant**, **pip-audit**, **cargo-deny** and **govulncheck** are ecosystem/licence tools that need a
   matching project file (a directory or SBOM for grant, a `pyproject.toml` project, a `Cargo.toml`, a
   Go module) and network advisory data; `pip-audit` project mode installs the target's declared

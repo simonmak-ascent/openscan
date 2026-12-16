@@ -35,6 +35,7 @@ describe("secretlint adapter", () => {
       expect(manifest.command.cwd).toBeUndefined()
       expect(manifest.command.parser).toBe("secretlint-json")
       expect(manifest.command.argv).toContain("--secretlintrcJSON")
+      expect(manifest.command.argv).toContain("--no-gitignore")
       expect(manifest.command.argv.some((arg) => arg.includes("secretlint-rule-preset-recommend"))).toBe(true)
       expect(manifest.command.argv).toContain("{target}/**/*")
       expect(withTargetSeparator(manifest.command.argv)).toEqual(manifest.command.argv)

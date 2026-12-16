@@ -3,7 +3,7 @@
   "id": "secretlint",
   "name": "secretlint",
   "version": "0.1.0",
-  "description": "Credential linting over the target files via secretlint, which masks secrets in its messages by default. Runs with an inline JSON config naming the @secretlint/secretlint-rule-preset-recommend preset, so the target's own .secretlintrc files are never loaded or executed.",
+  "description": "Credential linting over the target files via secretlint, which masks secrets in its messages by default. Runs with an inline JSON config naming the @secretlint/secretlint-rule-preset-recommend preset (so the target's own .secretlintrc files are never loaded or executed) and with --no-gitignore so a target .gitignore cannot hide files (a .env is usually gitignored and is exactly what a secret scanner must read).",
   "kind": "command",
   "capabilities": [
     "secrets"
@@ -32,6 +32,7 @@
       "--format",
       "json",
       "--no-color",
+      "--no-gitignore",
       "--secretlintrcJSON",
       "{\"rules\":[{\"id\":\"@secretlint/secretlint-rule-preset-recommend\"}]}",
       "{target}/**/*"
