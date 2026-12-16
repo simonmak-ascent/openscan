@@ -6,6 +6,10 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-16
+
+The full tool catalogue container release: npm 1.0.2 and `ghcr.io/simonmak-ascent/openscan:1.0.2` are the same release.
+
 ### Added
 
 - Per-plugin extra arguments (`plugins.args`), validated and recorded in the run metadata and trace.

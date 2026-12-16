@@ -157,6 +157,7 @@ describe("the docs pages", () => {
       "openscan-v2-addendum": 0,
       "owasp-asvs": 0,
       "openscan-dast-plan": 0,
+      "openscan-gap-fix-plan": 0,
       "owasp-top10-2025": 0,
       "plan-docs-pages": 0,
       "plan-github-pages": 0,

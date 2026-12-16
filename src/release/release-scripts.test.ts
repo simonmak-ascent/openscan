@@ -38,6 +38,25 @@ describe("release scripts", () => {
     }
   })
 
+  it("the CI workflow runs the gates without secrets or pull_request_target", () => {
+    const workflow = fs.readFileSync(path.join(root, ".github", "workflows", "ci.yml"), "utf8")
+    for (const command of [
+      "pnpm install --frozen-lockfile",
+      "pnpm typecheck",
+      "pnpm test",
+      "pnpm --filter owasp-lab test",
+      "pnpm test:e2e",
+      "pnpm run check:pack",
+      "pnpm run check:versions",
+      "workflow_dispatch",
+    ]) {
+      expect(workflow, command).toContain(command)
+    }
+    expect(workflow).not.toMatch(/pull_request_target/)
+    expect(workflow).not.toMatch(/secrets\./)
+    expect(workflow).toContain("permissions: read-all")
+  })
+
   it("the release checklist names both ZAP code plugins", () => {
     const checklist = fs.readFileSync(path.join(root, "docs", "release.md"), "utf8")
     expect(checklist).toContain("zap-baseline")

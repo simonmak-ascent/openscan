@@ -60,10 +60,15 @@ const plugin: PluginModule = {
         `the lab suite wrote no JSON report (exit ${String(result.code)}): ${result.stderr.slice(-500)}`,
       )
     }
-    return mapTestResults(parseVitestJson(fs.readFileSync(report, "utf8"))).map((finding) => ({
-      ...finding,
-      evidence: "lab/vitest.json",
-    }))
+    return mapTestResults(parseVitestJson(fs.readFileSync(report, "utf8"))).map((finding) => {
+      // Vitest reports the test file as an absolute path; a repo-relative one keeps the
+      // fingerprint stable across checkouts (the id hashes the location).
+      const file =
+        finding.file !== undefined && path.isAbsolute(finding.file) && target !== undefined
+          ? path.relative(target, finding.file)
+          : finding.file
+      return { ...finding, ...(file !== undefined ? { file } : {}), evidence: "lab/vitest.json" }
+    })
   },
 }
 
