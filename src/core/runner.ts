@@ -183,14 +183,26 @@ export interface RunResult {
 }
 
 /** The child environment: an allowlist, never `process.env` wholesale. */
+/** Proxy variables are passed through only when the operator set them. */
+export const PROXY_ENV = ["HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy"]
+
+/** Telemetry opt-outs set for every child unless the operator set them explicitly. */
+export const ANON_ENV: Record<string, string> = {
+  DO_NOT_TRACK: "1",
+  SEMGREP_SEND_METRICS: "off",
+}
+
 export function childEnv(
   extra: string[] = [],
   overrides: Record<string, string> = {},
 ): Record<string, string> {
   const env: Record<string, string> = {}
-  for (const name of [...ENV_ALLOWLIST, ...extra]) {
+  for (const name of [...ENV_ALLOWLIST, ...PROXY_ENV, ...extra]) {
     const value = process.env[name]
     if (value !== undefined) env[name] = value
+  }
+  for (const [name, value] of Object.entries(ANON_ENV)) {
+    if (env[name] === undefined) env[name] = value
   }
   return { ...env, ...overrides }
 }
@@ -381,7 +393,7 @@ async function runPlugin(
   })
   const env = childEnv(plugin.manifest.env ?? [], {
     OPENSCAN_RUN_ID: paths.id,
-    OPENSCAN_TARGET: options.target.path ?? options.target.url ?? options.target.id,
+    OPENSCAN_TARGET: options.target.path ?? options.target.url ?? options.target.host ?? options.target.id,
     OPENSCAN_EVIDENCE_DIR: evidenceDir,
     OPENSCAN_WORK_DIR: workDir,
   })
@@ -405,12 +417,13 @@ async function runPlugin(
       const spec = plugin.manifest.command!
       // Single pass: a target path containing `{workDir}` must not be re-expanded.
       const placeholders: Record<string, string> = {
-        target: options.target.path ?? options.target.url ?? "",
+        target: options.target.path ?? options.target.url ?? options.target.host ?? "",
+        host: options.target.host ?? "",
         workDir,
         evidenceDir,
       }
       const substitute = (value: string): string =>
-        value.replace(/\{(target|workDir|evidenceDir)\}/g, (_, key: string) => placeholders[key] ?? "")
+        value.replace(/\{(target|host|workDir|evidenceDir)\}/g, (_, key: string) => placeholders[key] ?? "")
       // Extra args come last, after the target and any `--`, and are never substituted.
       const extraArgs = options.pluginArgs?.[pluginId] ?? []
       const argv = [...withTargetSeparator(spec.argv).map(substitute), ...extraArgs]
@@ -691,7 +704,8 @@ export function previousFingerprints(
         previous.id !== target.id ||
         previous.kind !== target.kind ||
         previous.path !== target.path ||
-        previous.url !== target.url
+        previous.url !== target.url ||
+        previous.host !== target.host
       ) {
         continue
       }
@@ -732,6 +746,7 @@ export async function runScan(options: RunnerOptions): Promise<RunResult> {
       kind: options.target.kind,
       ...(options.target.path !== undefined ? { path: options.target.path } : {}),
       ...(options.target.url !== undefined ? { url: options.target.url } : {}),
+      ...(options.target.host !== undefined ? { host: options.target.host } : {}),
     },
     plugins: pluginsMeta,
     tools,

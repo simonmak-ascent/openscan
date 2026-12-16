@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "tlsx",
+  "name": "tlsx",
+  "version": "0.1.0",
+  "description": "TLS certificate and configuration inspection via ProjectDiscovery tlsx on a host target; expired/revoked/self-signed/mismatched/untrusted certificates and weak TLS versions become findings.",
+  "kind": "command",
+  "capabilities": ["dast"],
+  "targets": ["host"],
+  "requires": {
+    "binaries": ["tlsx"]
+  },
+  "install": {
+    "hint": "go install github.com/projectdiscovery/tlsx/cmd/tlsx@latest",
+    "url": "https://github.com/projectdiscovery/tlsx"
+  },
+  "links": {
+    "homepage": "https://projectdiscovery.io",
+    "repository": "https://github.com/projectdiscovery/tlsx",
+    "license": "MIT"
+  },
+  "valueAdd": "Maps certificate problems to explicit rules and severities instead of leaving them as raw JSON.",
+  "command": {
+    "argv": ["tlsx", "-u={host}", "-json", "-silent", "-duc"],
+    "parser": "tlsx-jsonl",
+    "exitCodes": {
+      "findings": [0]
+    }
+  }
+}

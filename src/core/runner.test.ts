@@ -104,6 +104,19 @@ describe("execCaptured", () => {
     }
   })
 
+  it("sets the telemetry opt-outs and passes a proxy through only when present", () => {
+    const env = childEnv()
+    expect(env.DO_NOT_TRACK).toBe("1")
+    expect(env.SEMGREP_SEND_METRICS).toBe("off")
+    expect(env.HTTP_PROXY).toBeUndefined()
+    process.env.HTTP_PROXY = "http://proxy.test:3128"
+    try {
+      expect(childEnv().HTTP_PROXY).toBe("http://proxy.test:3128")
+    } finally {
+      delete process.env.HTTP_PROXY
+    }
+  })
+
   it("caps output and records truncation", async () => {
     const result = await execCaptured("node", ["-e", "process.stdout.write('x'.repeat(4096))"], {
       maxStdoutBytes: 1024,

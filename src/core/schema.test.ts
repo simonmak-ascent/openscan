@@ -258,6 +258,14 @@ describe("TargetDescriptorSchema", () => {
     ).toBe(true)
   })
 
+  it("accepts a host target and rejects an option-like or malformed host", () => {
+    expect(TargetDescriptorSchema.safeParse({ id: "h", kind: "host", host: "example.test" }).success).toBe(true)
+    expect(TargetDescriptorSchema.safeParse({ id: "h", kind: "host", host: "10.0.0.5:22" }).success).toBe(true)
+    expect(TargetDescriptorSchema.safeParse({ id: "h", kind: "host", host: "-x" }).success).toBe(false)
+    expect(TargetDescriptorSchema.safeParse({ id: "h", kind: "host", host: "a b" }).success).toBe(false)
+    expect(TargetDescriptorSchema.safeParse({ id: "h", kind: "host" }).success).toBe(false)
+  })
+
   it("rejects a kind without its locator and a malformed url", () => {
     expect(TargetDescriptorSchema.safeParse({ id: "lab", kind: "path" }).success).toBe(false)
     expect(TargetDescriptorSchema.safeParse({ id: "lab", kind: "url" }).success).toBe(false)

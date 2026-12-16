@@ -16,6 +16,8 @@ import { parseNikto } from "./nikto.ts"
 import { parseOsv } from "./osv.ts"
 import { parsePnpmAudit } from "./pnpm-audit.ts"
 import { parseSarif } from "./sarif.ts"
+import { parseSshAudit } from "./ssh-audit.ts"
+import { parseTlsx } from "./tlsx.ts"
 import { parseSemgrep } from "./semgrep.ts"
 import { parseTrivy } from "./trivy.ts"
 import { parseTrufflehog } from "./trufflehog.ts"
@@ -69,6 +71,8 @@ export function assertJsonDepth(text: string, maxDepth = MAX_JSON_DEPTH): void {
 
 const PARSERS: Partial<Record<ParserId, Parser>> = {
   sarif: (text) => parseSarif(text),
+  "ssh-audit-json": (text) => parseSshAudit(text),
+  "tlsx-jsonl": (text) => parseTlsx(text),
   "semgrep-json": (text) => parseSemgrep(text),
   "gitleaks-json": (text) => parseGitleaks(text),
   "trivy-json": (text) => parseTrivy(text),

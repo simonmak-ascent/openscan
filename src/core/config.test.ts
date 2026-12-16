@@ -4,7 +4,7 @@ import path from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { ConfigError, DEFAULTS, loadConfig } from "./config.ts"
-import { TargetError, loadTarget } from "./target.ts"
+import { TargetError, assertTargetAllowed, loadTarget } from "./target.ts"
 
 const scratch: string[] = []
 
@@ -87,7 +87,7 @@ describe("loadTarget", () => {
 
   it("rejects an unknown kind", () => {
     const dir = tempDir()
-    writeJson(path.join(dir, "target.json"), { id: "demo", kind: "host", url: "http://x" })
+    writeJson(path.join(dir, "target.json"), { id: "demo", kind: "domain", value: "x.test" })
     expect(() => loadTarget(dir)).toThrow(TargetError)
   })
 
@@ -106,6 +106,16 @@ describe("loadTarget", () => {
     })
     expect(() => loadTarget(dir)).toThrow(/allow-remote/)
     expect(loadTarget(dir, { allowRemote: true }).url).toBe("https://example.com")
+  })
+
+  it("treats IPv4 and IPv6 loopback hosts as local and requires allow-remote otherwise", () => {
+    for (const host of ["127.0.0.1", "localhost", "[::1]", "[::1]:22", "::1", "127.0.0.1:8080"]) {
+      expect(() => assertTargetAllowed({ id: "h", kind: "host", host }, { allowRemote: false })).not.toThrow()
+    }
+    for (const host of ["example.test", "10.0.0.5", "2001:db8::1"]) {
+      expect(() => assertTargetAllowed({ id: "h", kind: "host", host }, { allowRemote: false })).toThrow(/allow-remote/)
+      expect(() => assertTargetAllowed({ id: "h", kind: "host", host }, { allowRemote: true })).not.toThrow()
+    }
   })
 
   it("refuses a non-http(s) URL scheme", () => {

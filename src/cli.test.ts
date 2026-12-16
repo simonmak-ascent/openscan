@@ -433,6 +433,54 @@ describe("scan CLI contracts", () => {
     }
   })
 
+  it("report: scans each line of a targets file and writes an index", async () => {
+    const root = tempDir()
+    const pluginDir = path.join(root, "plugins", "url-demo")
+    fs.mkdirSync(pluginDir, { recursive: true })
+    fs.writeFileSync(
+      path.join(pluginDir, "plugin.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        id: "url-demo",
+        name: "URL demo",
+        version: "0.1.0",
+        description: "fixture",
+        kind: "command",
+        capabilities: ["dast"],
+        targets: ["url"],
+        command: {
+          argv: ["node", "-e", `process.stdout.write(${JSON.stringify(SARIF_ONE_HIGH)})`],
+          parser: "sarif",
+        },
+      }),
+    )
+    fs.writeFileSync(path.join(root, "targets.txt"), "# list\nhttp://127.0.0.1:1/\nhttp://127.0.0.1:2/\n")
+    const out = path.join(root, "reports")
+    await expect(
+      main(
+        ["report", "--targets", "targets.txt", "--output-dir", out, "--allow-active", "--plugin", "url-demo"],
+        root,
+      ),
+    ).resolves.toBe(0)
+    const index = JSON.parse(fs.readFileSync(path.join(out, "index.json"), "utf8")) as {
+      targets: number
+      failed: number
+      rows: { id: string }[]
+    }
+    expect(index.targets).toBe(2)
+    expect(index.failed).toBe(0)
+    expect(index.rows.map((row) => row.id)).toEqual(["url-127.0.0.1-1", "url-127.0.0.1-2"])
+    expect(fs.existsSync(path.join(out, "index.md"))).toBe(true)
+    expect(fs.existsSync(path.join(out, "url-127.0.0.1-1.json"))).toBe(true)
+  })
+
+  it("report: an invalid line fails fast without --keep-going", async () => {
+    const root = tempDir()
+    fs.writeFileSync(path.join(root, "t.txt"), "not a target\n")
+    await expect(main(["report", "--targets", "t.txt"], root)).resolves.toBe(1)
+    await expect(main(["report"], root)).resolves.toBe(1)
+  })
+
   it("prints trace columns for a run and exits 1 for an unknown run", async () => {
     const { root, targetDir } = workspace()
     await main(["scan", "--target", targetDir, "--plugin", "demo", "--format", "json", "--output", path.join(root, "x.json")], root)

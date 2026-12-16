@@ -74,6 +74,8 @@ zaproxy, pyyaml; a separate venv for njsscan because njsscan pins an older semgr
 fixture at `/opt/openscan-smoke`, `USER 10001:10001`). `targets/` (the OWASP lab) is never copied
 into the runtime image.
 
+The image is about 2.9 GB; the smoke enforces a 4096 MB size budget.
+
 The image is **version and checksum pinned, not bit-for-bit reproducible**: apt, PyPI, npm and
 release downloads are version-pinned with release checksums where available, but image rebuilds are
 not byte-identical. trivy, osv-scanner and grype databases and `pnpm audit` still download on first
@@ -141,6 +143,26 @@ no Automation Framework branch and writes the absolute report path directly):
 silent mode is requested, so every ZAP run attempts add-on network updates; `/zap/wrk` must exist and
 be writable (created by the image). For an offline environment, expect those add-on fetches to fail
 harmlessly or pre-seed the ZAP add-ons.
+
+## Network contacts and privacy
+
+The image does not phone home. Its children get `DO_NOT_TRACK=1` and `SEMGREP_SEND_METRICS=off`; an
+operator's own values of those variables are not forwarded (the child environment is allowlisted),
+so a plugin that needs a different value must declare it in its manifest `env`. Proxy variables
+(`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` and lowercase variants) pass through only when you export
+them. What still contacts the network:
+
+| tool | when | what |
+|---|---|---|
+| trivy, grype, osv-scanner | first use (or when the DB is stale) | vulnerability database download |
+| pnpm audit | every run | npm registry advisory query |
+| semgrep | when rules are fetched (`--config auto`) | semgrep registry |
+| nuclei | target scan | target URL; templates are bundled; the adapter passes -duc (no update check) |
+| zap-baseline, zap-full | target scan | target URL; ZAP add-on updates may be attempted on each run unless ZAP is started with silent options |
+| the tools themselves | target scan | only the target you named |
+
+Pass proxy env variables when the operator's egress needs them; the child environment allowlist
+forwards them. The image is version-pinned but not bit-for-bit reproducible.
 
 ## Publishing (operator-owned)
 

@@ -18,7 +18,14 @@ export const CapabilitySchema = z.enum([
   "dast",
   "lab",
 ])
-export const TargetKindSchema = z.enum(["path", "url"])
+export const TargetKindSchema = z.enum(["path", "url", "host"])
+
+/** Hostname, IP (v4 or v6, optionally bracketed) with an optional port; never option-like. */
+export const HostSchema = z
+  .string()
+  .min(1)
+  .max(263)
+  .regex(/^(?![\s-])[A-Za-z0-9._:\[\]-]+$/, "must be a hostname, IP or host:port")
 export const ParserIdSchema = z.enum([
   "semgrep-json",
   "gitleaks-json",
@@ -43,6 +50,8 @@ export const ParserIdSchema = z.enum([
   "wapiti-json",
   "nikto-json",
   "kubescape-json",
+  "ssh-audit-json",
+  "tlsx-jsonl",
 ])
 
 const IdentifierSchema = z.string().regex(/^[a-z][a-z0-9-]*$/, "must match /^[a-z][a-z0-9-]*$/")
@@ -185,6 +194,7 @@ export const TargetDescriptorSchema = z
     kind: TargetKindSchema,
     path: z.string().min(1).optional(),
     url: z.string().url().optional(),
+    host: HostSchema.optional(),
     start: z.string().optional(),
     description: z.string().optional(),
     owasp: z.array(z.string()).optional(),
@@ -196,6 +206,9 @@ export const TargetDescriptorSchema = z
     }
     if (target.kind === "url" && target.url === undefined) {
       ctx.addIssue({ code: "custom", path: ["url"], message: "a url target requires `url`" })
+    }
+    if (target.kind === "host" && target.host === undefined) {
+      ctx.addIssue({ code: "custom", path: ["host"], message: "a host target requires `host`" })
     }
   })
 

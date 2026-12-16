@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "ssh-audit",
+  "name": "ssh-audit",
+  "version": "0.1.0",
+  "description": "SSH server and client configuration auditing via ssh-audit on a host target; its JSON recommendations become findings (critical → high, warning → medium).",
+  "kind": "command",
+  "capabilities": ["dast"],
+  "targets": ["host"],
+  "requires": {
+    "binaries": ["ssh-audit"]
+  },
+  "install": {
+    "hint": "pipx install ssh-audit",
+    "url": "https://github.com/jtesta/ssh-audit"
+  },
+  "links": {
+    "homepage": "https://github.com/jtesta/ssh-audit",
+    "repository": "https://github.com/jtesta/ssh-audit",
+    "license": "MIT"
+  },
+  "valueAdd": "Turns ssh-audit's algorithm recommendations into the shared finding schema with a severity per level.",
+  "command": {
+    "argv": ["ssh-audit", "-j", "{host}"],
+    "parser": "ssh-audit-json",
+    "exitCodes": {
+      "findings": [0, 1, 2, 3]
+    }
+  }
+}

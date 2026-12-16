@@ -40,7 +40,8 @@
       "-timeout",
       "10",
       "-retries",
-      "1"
+      "1",
+      "-duc"
     ],
     "parser": "nuclei-jsonl",
     "timeoutMs": 0,
