@@ -43,6 +43,20 @@ export function mapTestResults(results: VitestAssertion[]): RawFinding[] {
   return findings
 }
 
+/**
+ * Vitest reports the test file as an absolute path; a repo-relative POSIX path keeps the
+ * fingerprint stable across checkouts and platforms (the id hashes the location).
+ */
+export function toRelativeFile(target: string, file: string | undefined): string | undefined {
+  if (file === undefined || !path.isAbsolute(file)) return file
+  return toPosix(path.relative(target, file))
+}
+
+/** Platform separators to POSIX, so paths (and the fingerprints hashing them) match everywhere. */
+export function toPosix(file: string): string {
+  return file.split(/[\\/]/).join("/")
+}
+
 const plugin: PluginModule = {
   async run(ctx: RunContext): Promise<RawFinding[]> {
     const target = ctx.target.path
@@ -61,12 +75,7 @@ const plugin: PluginModule = {
       )
     }
     return mapTestResults(parseVitestJson(fs.readFileSync(report, "utf8"))).map((finding) => {
-      // Vitest reports the test file as an absolute path; a repo-relative one keeps the
-      // fingerprint stable across checkouts (the id hashes the location).
-      const file =
-        finding.file !== undefined && path.isAbsolute(finding.file) && target !== undefined
-          ? path.relative(target, finding.file)
-          : finding.file
+      const file = toRelativeFile(target, finding.file)
       return { ...finding, ...(file !== undefined ? { file } : {}), evidence: "lab/vitest.json" }
     })
   },

@@ -1,5 +1,5 @@
 {
-  "runId": "20261216T092312Z-db0761",
+  "runId": "20261216T094740Z-baf89c",
   "target": {
     "id": "owasp-lab",
     "kind": "path",
@@ -12,7 +12,7 @@
       "exitCode": null,
       "timedOut": false,
       "truncated": false,
-      "durationMs": 806,
+      "durationMs": 812,
       "findings": 12
     }
   ],
@@ -76,8 +76,7 @@
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 2,
-      "newSinceBaseline": true
+      "corroboration": 2
     },
     {
       "id": "d5a7271fe5cde87b2ff79afaba9794e75d765d64498e4b5e5fc8fd43cc3356b7",
@@ -94,8 +93,7 @@
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1,
-      "newSinceBaseline": true
+      "corroboration": 1
     },
     {
       "id": "9107447448b0c57cf5c592fe83f9e65780fc9ec5da52ab61b5de888aab4f3ec4",
@@ -112,8 +110,7 @@
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1,
-      "newSinceBaseline": true
+      "corroboration": 1
     },
     {
       "id": "526b286657fec92da74fcaecf0414c4beee4b0c294eb869a0a1c405bb2b47ea0",
@@ -130,8 +127,7 @@
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1,
-      "newSinceBaseline": true
+      "corroboration": 1
     },
     {
       "id": "cb56cbe8a04e2481c01b314560df7de062673208fd0bcfcdef9bbbe8a55d0a99",
@@ -148,8 +144,7 @@
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1,
-      "newSinceBaseline": true
+      "corroboration": 1
     },
     {
       "id": "fa609448afc94ea2fc81ca70861efadcaad0e08c73e41a18686601692fe25c02",
@@ -166,8 +161,7 @@
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1,
-      "newSinceBaseline": true
+      "corroboration": 1
     },
     {
       "id": "733a981aab676efe2e70521fc0d076e9cc64a511865be6a90a64587d7701a944",
@@ -184,8 +178,7 @@
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1,
-      "newSinceBaseline": true
+      "corroboration": 1
     },
     {
       "id": "9ab8ae17ffadcefca336c864be1580059a77c34b65418f0e5b145cad0b4a0896",
@@ -202,8 +195,7 @@
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1,
-      "newSinceBaseline": true
+      "corroboration": 1
     },
     {
       "id": "11d8b5e85767690d2ca1e037363caeb10b6af2d282b4b8cba8879165bed0be54",
@@ -220,8 +212,7 @@
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1,
-      "newSinceBaseline": true
+      "corroboration": 1
     },
     {
       "id": "770f2512a770965c6cd82c34057f3c7479f07238f4341e9e71e3419d838710ac",
@@ -238,8 +229,7 @@
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1,
-      "newSinceBaseline": true
+      "corroboration": 1
     },
     {
       "id": "d47176316915151997ec9a04913f5ad5ca0abe7ad32a7348aee0595cc28d1159",
@@ -256,8 +246,7 @@
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1,
-      "newSinceBaseline": true
+      "corroboration": 1
     },
     {
       "id": "aeeb44a863fd386dfc3bd6189e035cbdde290ac349dde685b05dbdc3c31f98a8",
@@ -274,8 +263,7 @@
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1,
-      "newSinceBaseline": true
+      "corroboration": 1
     }
   ],
   "asvsCoverage": {
