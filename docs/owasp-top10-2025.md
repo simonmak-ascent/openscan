@@ -1,11 +1,11 @@
 ---
 layout: default
 title: "OWASP Top 10:2025 Security Scanner — Map Findings by CWE"
-description: "Map SAST, secrets, dependency and IaC findings to OWASP Top 10:2025 via CWE. OpenScan runs 24 open-source security tools locally and exports JSON, SARIF and PDF reports."
+description: "Map SAST, secrets, dependency and IaC findings to OWASP Top 10:2025 via CWE. OpenScan runs 38 open-source security tools locally and exports JSON, SARIF and PDF reports."
 ---
 # OWASP Top 10:2025 scanner with CWE mapping
 
-OpenScan wraps 24 open-source security tools behind one finding schema and maps findings to the
+OpenScan wraps 38 open-source security tools behind one finding schema and maps findings to the
 **OWASP Top 10:2025** (A01–A10 plus LLM01 for prompt injection). It is a local scanner: it does not
 upload findings, and OpenScan is **not certified against any standard and does not claim to be
 compliant**.

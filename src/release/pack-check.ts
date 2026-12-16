@@ -90,6 +90,9 @@ try {
       "dist/plugins/kubescape/index.js",
       "dist/plugins/_lib/file-report.js",
       "dist/plugins/lab/index.js",
+      "dist/plugins/cppcheck/index.js",
+      "dist/plugins/shellcheck/index.js",
+      "dist/plugins/sqlfluff/index.js",
     ]
     for (const name of required) {
       if (!entrySet.has(name)) fail(`missing from tarball: ${name}`)
