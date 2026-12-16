@@ -56,7 +56,7 @@ function looksLikeShell(file: string): boolean {
 function findShellFiles(root: string): { files: string[]; truncated: boolean } {
   const found: string[] = []
   const stack = [root]
-  while (stack.length > 0 && found.length < MAX_FILES) {
+  while (stack.length > 0 && found.length <= MAX_FILES) {
     const dir = stack.pop()
     if (dir === undefined) break
     let entries: fs.Dirent[]
@@ -71,11 +71,12 @@ function findShellFiles(root: string): { files: string[]; truncated: boolean } {
         if (!SKIP_DIRS.has(entry.name)) stack.push(full)
       } else if (entry.isFile() && looksLikeShell(full)) {
         found.push(full)
-        if (found.length >= MAX_FILES) break
+        if (found.length > MAX_FILES) break
       }
     }
   }
-  return { files: found.sort(), truncated: found.length >= MAX_FILES }
+  const truncated = found.length > MAX_FILES
+  return { files: found.slice(0, MAX_FILES).sort(), truncated }
 }
 
 const plugin: PluginModule = {
@@ -85,7 +86,7 @@ const plugin: PluginModule = {
     fs.mkdirSync(ctx.evidenceDir, { recursive: true })
     const { files, truncated } = findShellFiles(target)
     if (truncated) {
-      ctx.log(`shellcheck: file cap of ${MAX_FILES} reached; the scan covers the first batch only`)
+      ctx.log(`shellcheck: more than ${MAX_FILES} shell files found; the scan covers the first ${MAX_FILES} (sorted)`)
       ctx.trace("files-capped", { limit: MAX_FILES })
     }
     if (files.length === 0) return []
