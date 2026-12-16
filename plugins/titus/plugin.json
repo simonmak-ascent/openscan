@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "titus",
+  "name": "Titus",
+  "version": "0.1.0",
+  "description": "Secret scanning of a filesystem path via Titus. Validation is off by default (never pass --validate); the datastore is in-memory. Findings carry the matched value in Snippet/Groups, which the parser never copies.",
+  "kind": "command",
+  "capabilities": ["secrets"],
+  "targets": ["path"],
+  "requires": { "binaries": ["titus"] },
+  "install": { "hint": "Download the titus release binary for your platform", "url": "https://github.com/praetorian-inc/titus/releases" },
+  "links": {
+    "homepage": "https://github.com/praetorian-inc/titus",
+    "repository": "https://github.com/praetorian-inc/titus",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Adds a second secret engine with archive/binary extraction while keeping the values out of findings; validation stays off so the scan is local.",
+  "command": {
+    "argv": ["titus", "scan", "--format", "json", "--output", ":memory:", "{target}"],
+    "parser": "titus-json",
+    "exitCodes": { "findings": [0] },
+    "timeoutMs": 300000
+  }
+}

@@ -16,7 +16,10 @@
     "plugins/lab/index.ts",
     "plugins/zap-baseline/index.ts",
     "plugins/_lib/zap-scan.ts",
-    "plugins/zap-full/index.ts"
+    "plugins/zap-full/index.ts",
+    "plugins/cppcheck/index.ts",
+    "plugins/shellcheck/index.ts",
+    "plugins/sqlfluff/index.ts"
   ],
   "exclude": ["**/*.test.ts", "node_modules", "dist", "targets"]
 }

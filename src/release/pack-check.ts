@@ -85,6 +85,9 @@ try {
       ...pluginDirs.map((id) => `dist/plugins/${id}/plugin.json`),
       "dist/plugins/_lib/zap-scan.js",
       "dist/plugins/lab/index.js",
+      "dist/plugins/cppcheck/index.js",
+      "dist/plugins/shellcheck/index.js",
+      "dist/plugins/sqlfluff/index.js",
     ]
     for (const name of required) {
       if (!entrySet.has(name)) fail(`missing from tarball: ${name}`)

@@ -565,8 +565,8 @@ Lab 2025**. Everything below runs on your own machine - no cloud account, no tar
 | Framework core | Plugin contract, OWASP catalogue, schema/config/target modules | `src/core/` |
 | Design and plans | Approved design, follow-on plan, work-package status | `docs/`, `specs/`, `TASKS.md` |
 
-OpenScan is a local, plugin-driven security scanner: 13 command adapters plus the
-`zap-baseline` and `lab` code plugins, one finding schema mapped to OWASP Top 10:2025,
+OpenScan is a local, plugin-driven security scanner: 23 command adapters plus the
+`zap-baseline`, `zap-full`, `cppcheck`, `shellcheck`, `sqlfluff` and `lab` code plugins, one finding schema mapped to OWASP Top 10:2025,
 traceable runs and JSON, SARIF and PDF reports. The deliberately vulnerable lab target lives
 at `targets/owasp-lab/`.
 

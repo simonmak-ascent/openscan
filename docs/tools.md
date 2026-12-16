@@ -1,14 +1,15 @@
 ---
 layout: default
-title: "OpenScan tool catalogue — 15 open-source security tools"
-description: "OpenScan tool catalogue: 15 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
+title: "OpenScan tool catalogue — 28 open-source security tools"
+description: "OpenScan tool catalogue: 28 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
 ---
-# OpenScan tool catalogue: 15 open-source security tools
+# OpenScan tool catalogue: 28 open-source security tools
 
 Everything OpenScan can run, in one table. Run `node src/cli.ts doctor [--json]` to check which
 tools are installed on this machine, their versions and the install hint for any missing one.
 OpenScan never installs a tool: an absent binary becomes one `plugin-unavailable` finding quoting
-the hint, and no process is started.
+the hint, and no process is started. The catalogue lists 28 tool adapters — 23 command adapters and
+5 code plugins — plus the `lab` demo code plugin.
 
 Related pages: [OWASP Top 10:2025 mapping](owasp-top10-2025.html) ·
 [SARIF 2.1.0 report](sarif-report.html) · [CI integration](ci-integration.html).
@@ -30,13 +31,26 @@ Related pages: [OWASP Top 10:2025 mapping](owasp-top10-2025.html) ·
 | hadolint | iac | `hadolint` | `brew install hadolint` | `hadolint-json` | no |
 | zap-full | dast (active) | `zap-full-scan.py` | ZAP full scan script (container ships ZAP locally) | `zap-json` | no (needs `--allow-active`) |
 | zap-baseline | dast | `zap-baseline.py` | Host: ZAP's `zap-baseline.py` (needs Docker and `pip install zaproxy`); the container image installs ZAP locally with no Docker daemon (docs/container.md) | `zap-json` | no (needs `--allow-active`) |
+| psalm | sast | `psalm` | `composer global require vimeo/psalm` | `sarif` (shared) | no |
+| devskim | sast | `devskim` | `dotnet tool install --global Microsoft.CST.DevSkim.CLI` | `sarif` (shared) | no |
+| cppcheck | sast | `cppcheck` | `apt install cppcheck` (or a release binary) | `sarif` (shared, code plugin) | no |
+| shellcheck | sast | `shellcheck` | `apt install shellcheck` (or `brew install shellcheck`) | JSON (`json1`, code plugin) | no |
+| sqlfluff | sast | `sqlfluff` | `pipx install sqlfluff` | JSON (code plugin) | no |
+| gitleaks-git | secrets | `gitleaks` | `brew install gitleaks` (or release binary) | `gitleaks-json` | no |
+| kingfisher | secrets | `kingfisher` | release binary | `kingfisher-json` | no |
+| titus | secrets | `titus` | release binary | `titus-json` | no |
+| secretlint | secrets | `secretlint` | `pnpm add -g secretlint @secretlint/secretlint-rule-preset-recommend` | `secretlint-json` | no |
+| grant | dependencies | `grant` | `brew install anchore/grant/grant` (or a release binary) | `grant-json` | no |
+| pip-audit | dependencies | `pip-audit` | `pipx install pip-audit` | `pip-audit-json` | no |
+| cargo-deny | dependencies | `cargo-deny` | `cargo install cargo-deny` | `sarif` (shared) | no |
+| govulncheck | dependencies | `govulncheck` | `go install golang.org/x/vuln/cmd/govulncheck@latest` | `sarif` (shared) | no |
 | lab | lab (demo code plugin) | `node`, `pnpm` | `pnpm install` in `targets/owasp-lab` | vitest JSON via the code plugin | via `--plugin lab` |
 
 ```mermaid
 pie showData
   title Command adapters: default-enabled vs opt-in
   "default-enabled" : 8
-  "opt-in" : 6
+  "opt-in" : 15
 ```
 
 ## How OpenScan wraps any tool
@@ -242,7 +256,7 @@ flowchart LR
   F --> E["evidence: lab/vitest.json"]
   F --> N["shared schema + dedupe"]
 ```
-The self-contained container image (`docs/container.md`) bundles all 15 tool adapters (13 command adapters plus the `zap-baseline` and `zap-full` code plugins) with
+The self-contained container image (`docs/container.md`) bundles 15 of the tool adapters (13 command adapters plus the `zap-baseline` and `zap-full` code plugins; the other 13 adapters are host-only) with
 pinned versions in `container/versions.json`; `--preset owasp-l1` and `--preset owasp-l2` select
 the OWASP ASVS-oriented tool sets (see `docs/owasp-asvs.md`).
 
@@ -271,6 +285,25 @@ It performs real attacks (active scan), so it is opt-in and needs `--allow-activ
 - **checkov** policy packs are large and slower on the first run.
 - **hadolint** expects a `Dockerfile` at the target root; a target without one produces a
   `plugin-parse-error` and exit 1.
+- **psalm** needs a PHP runtime (Psalm 7 requires PHP >= 8.3.16 plus the target's Composer autoloader) and runs in the target directory; it loads the target's `psalm.xml` and Composer autoloader, which can execute PHP from the scanned target, so only scan targets you trust.
+- **devskim** needs the .NET tool runtime and is a rule-based scanner, not dataflow.
+- **cppcheck** and **shellcheck** are GPL-3.0-or-later (opt-in like hadolint); **shellcheck** only
+  scans discovered shell files and **cppcheck** reads C/C++ sources with its own configuration files.
+- **sqlfluff** needs a Python runtime and a SQL dialect (defaults to `ansi`; override with
+  `plugins.args`).
+- **gitleaks-git** scans git history and needs a git repository target; it is slower than the default
+  working-tree gitleaks scan.
+- **kingfisher**, **titus** and **secretlint** are extra secret engines; `secretlint` runs with an
+  inline JSON config naming the preset from its install hint, so target `.secretlintrc` files are
+  never loaded or executed.
+- **grant**, **pip-audit**, **cargo-deny** and **govulncheck** are ecosystem/licence tools that need a
+  matching project file (a directory or SBOM for grant, a `pyproject.toml` project, a `Cargo.toml`, a
+  Go module) and network advisory data; `pip-audit` project mode installs the target's declared
+  dependencies into a temporary virtual environment, so only scan Python projects you trust.
+- **Options via `plugins.args`**: extra arguments are appended after the target and any `--`. For
+  adapters whose argv ends in a standalone `{target}` (gitleaks-git, grant, pip-audit, kingfisher,
+  titus) a flag cannot be passed that way, because it would be read as a path; those adapters run
+  with their fixed argv.
 - **zap-baseline** is DAST against a live URL; in the container image ZAP is installed locally
   (no Docker daemon; see `docs/container.md`), a host install needs ZAP and the `zaproxy` Python
   package, and network is needed to reach the target (add-ons update on first run). Like every DAST
@@ -285,5 +318,10 @@ It performs real attacks (active scan), so it is opt-in and needs `--allow-activ
 - **nuclei**, **zap-baseline** and **zap-full** need network access to reach a live URL target.
 - **pnpm audit** queries the npm registry; the release e2e test uses `--plugin lab` only so it
   stays offline.
+- **pip-audit** queries PyPI/OSV advisory data, **govulncheck** reaches vuln.go.dev and
+  **cargo-deny** fetches the RustSec advisory database.
+- **kingfisher** runs with `--no-validate` and **titus** never passes `--validate`, so no secret is
+  sent to a provider API; **gitleaks-git** scans local git history and **grant** reads local files.
 - Everything else (`bandit`, `gosec`, `njsscan`, `trufflehog --no-verification`, `checkov`,
-  `hadolint`) runs locally on files.
+  `hadolint`, `psalm`, `devskim`, `cppcheck`, `shellcheck`, `sqlfluff`, `secretlint`) runs locally
+  on files.

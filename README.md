@@ -5,7 +5,7 @@
 [![Node.js >= 24](https://img.shields.io/badge/node-%3E%3D24-green.svg)](package.json)
 [![OWASP Top 10:2025](https://img.shields.io/badge/OWASP-Top%2010%3A2025-blueviolet)](https://owasp.org/Top10/2025/)
 
-OpenScan is a local, plugin-driven **security scanner** over 15 open-source security tools: one open
+OpenScan is a local, plugin-driven **security scanner** over 28 open-source security tools: one open
 framework, one finding schema, OWASP Top 10:2025 mapping and a traceable run for every scan.
 OpenScan maps findings to OWASP Top 10:2025 ([top10.owasp.org](https://owasp.org/Top10/2025/)) — it
 is not certified against any standard and does not claim to be one.
@@ -29,7 +29,7 @@ is not certified against any standard and does not claim to be one.
 - [One scan, step by step](#one-scan-step-by-step)
 - [Tools, parsers and capabilities](#tools-parsers-and-capabilities)
 - [Quick start](#quick-start)
-- [Container (all 15 tools bundled)](#container-all-15-tools-bundled)
+- [Container (15 tools bundled)](#container-15-tools-bundled)
 - [OWASP ASVS 5.0 Level 1/2](#owasp-asvs-50-level-12)
 - [Commands](#commands)
 - [Severity in plain words](#severity-in-plain-words)
@@ -81,7 +81,7 @@ flowchart TB
   end
 
   subgraph EXTERNAL["External inputs"]
-    TOOLS["Open-source tools<br/>15 CLIs on PATH"]
+    TOOLS["Open-source tools<br/>28 adapters on PATH"]
     FILES["Target files or URL"]
   end
 
@@ -214,9 +214,9 @@ be deployed. Its own README is at `targets/owasp-lab/README.md`.
 with `pnpm pack`; `pnpm run check:pack` verifies its contents, and `pnpm test:e2e` runs the offline
 release end-to-end check. The release checklist is [`docs/release.md`](docs/release.md).
 
-## Container (all 15 tools bundled)
+## Container (15 tools bundled)
 
-The self-contained image bundles all 15 tool adapters (13 command adapters plus the `zap-baseline` and `zap-full` code plugins, including nuclei and ZAP 2.17.1) with
+The self-contained image bundles 15 tool adapters (13 command adapters plus the `zap-baseline` and `zap-full` code plugins, including nuclei and ZAP 2.17.1) with
 pinned versions in `container/versions.json`:
 
 ```bash
@@ -298,7 +298,7 @@ for the pipeline and trace checkpoints. The design is [`docs/openscan-design.md`
 ## The complete tool catalogue
 
 The full catalogue — tool, capability, binary, install hint, parser and default-enabled flag — is
-[`docs/tools.md`](docs/tools.md). The release ships 13 command adapters, the `zap-baseline` and `zap-full` code plugins and the `lab` demo code plugin.
+[`docs/tools.md`](docs/tools.md). The release ships 23 command adapters, five tool code plugins (`cppcheck`, `shellcheck`, `sqlfluff`, `zap-baseline`, `zap-full`) and the `lab` demo code plugin.
 
 | tool | what OpenScan adds |
 |---|---|
@@ -315,6 +315,19 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 | grype | dependency/container findings with fixed-version remediation |
 | checkov | IaC failed checks flattened with line starts and guideline links |
 | hadolint | Dockerfile lint results with level mapping |
+| psalm | PHP taint analysis through the shared SARIF parser |
+| devskim | banned-API and weak-crypto checks across nine languages through the shared SARIF parser |
+| cppcheck | C/C++ defect findings parsed from SARIF on stderr; raw SARIF kept as evidence |
+| shellcheck | shell quoting/injection findings with file discovery; no source excerpts |
+| sqlfluff | dialect-aware SQL lint findings (`ansi` default, override via `plugins.args`) |
+| gitleaks-git | git-history secret scan on the existing gitleaks binary with `--redact` |
+| kingfisher | secret findings with the snippet dropped and validation off |
+| titus | secret findings with snippets dropped and validation off |
+| secretlint | masked credential-lint findings using the target's own `.secretlintrc` |
+| grant | licence-policy violations from grant JSON |
+| pip-audit | Python advisories as high findings with fix versions as remediation |
+| cargo-deny | Rust advisories, licences, bans and sources through the shared SARIF parser |
+| govulncheck | Go advisories with reachability through the shared SARIF parser |
 | zap-baseline | passive DAST alerts behind `--allow-active`, string-typed ZAP JSON |
 | zap-full | active ZAP scan behind `--allow-active`, report parsed from evidence |
 | lab | the lab's own exploit suite as OWASP-mapped findings with evidence |
@@ -324,11 +337,14 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 | capability | tools | output parsers | default enabled |
 |---|---|---|---|
 | sast | semgrep, bandit, njsscan | `semgrep-json`, `bandit-json`, `njsscan-json` | yes |
+| sast | psalm, devskim, cppcheck, shellcheck, sqlfluff | `sarif` (shared); code plugins (JSON) | no |
 | sast (Go) | gosec | `sarif` (shared) | no |
 | secrets | gitleaks | `gitleaks-json` | yes |
 | secrets | trufflehog | `trufflehog-jsonl` | no |
+| secrets | gitleaks-git, kingfisher, titus, secretlint | `gitleaks-json`, `kingfisher-json`, `titus-json`, `secretlint-json` | no |
 | dependencies, container, iac | trivy | `trivy-json` | yes |
 | dependencies | osv-scanner, pnpm-audit | `osv-json`, `pnpm-audit-json` | yes |
+| dependencies | grant, pip-audit, cargo-deny, govulncheck | `grant-json`, `pip-audit-json`, `sarif` (shared) | no |
 | dependencies, container | grype | `grype-json` | no |
 | iac | checkov, hadolint | `checkov-json`, `hadolint-json` | no |
 | dast | nuclei, zap-baseline, zap-full | `nuclei-jsonl`, `zap-json` | nuclei (needs `--allow-active`); zap-baseline/zap-full no |
@@ -380,7 +396,7 @@ The final gate on this tree printed:
 - `node scripts/check-docs-site.mjs` → `docs-site smoke: ok`
 - `node scripts/check-marketing-claims.mjs` → `marketing claims: ok (15 files scanned)`
 - `node scripts/generate-example-reports.mjs --check` → `example reports: ok (3 files checked)`
-- `pnpm test --testTimeout=15000` → 58 files passed, 330 passed | 8 skipped
+- `pnpm test` → 82 files passed, 451 passed | 16 skipped
 
 See [`docs/release.md`](docs/release.md) for the full release checklist.
 

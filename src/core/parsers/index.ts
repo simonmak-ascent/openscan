@@ -8,14 +8,19 @@ import type { ParserId, RawFinding } from "../plugin.ts"
 import { parseBandit } from "./bandit.ts"
 import { parseCheckov } from "./checkov.ts"
 import { parseGitleaks } from "./gitleaks.ts"
+import { parseGrant } from "./grant.ts"
+import { parseKingfisher } from "./kingfisher.ts"
 import { parseGrype } from "./grype.ts"
 import { parseHadolint } from "./hadolint.ts"
 import { parseNjsscan } from "./njsscan.ts"
 import { parseNucleiJsonl } from "./nuclei.ts"
 import { parseOsv } from "./osv.ts"
+import { parsePipAudit } from "./pip-audit.ts"
 import { parsePnpmAudit } from "./pnpm-audit.ts"
 import { parseSarif } from "./sarif.ts"
+import { parseSecretlint } from "./secretlint.ts"
 import { parseSemgrep } from "./semgrep.ts"
+import { parseTitus } from "./titus.ts"
 import { parseTrivy } from "./trivy.ts"
 import { parseTrufflehog } from "./trufflehog.ts"
 import { parseZap } from "./zap.ts"
@@ -74,6 +79,11 @@ const PARSERS: Partial<Record<ParserId, Parser>> = {
   "checkov-json": (text) => parseCheckov(text),
   "hadolint-json": (text) => parseHadolint(text),
   "zap-json": (text) => parseZap(text),
+  "kingfisher-json": (text) => parseKingfisher(text),
+  "titus-json": (text) => parseTitus(text),
+  "secretlint-json": (text) => parseSecretlint(text),
+  "grant-json": (text) => parseGrant(text),
+  "pip-audit-json": (text) => parsePipAudit(text),
   // Vitest JSON carries test assertions, not findings; only a code plugin (the lab) maps them.
   // A command manifest declaring this id gets a clear parse error instead of "not registered".
   "vitest-json": () => {
