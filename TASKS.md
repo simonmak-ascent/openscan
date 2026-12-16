@@ -175,10 +175,40 @@ Plan: `specs/site-ux-seo/plan.md` (reviewed to `ship` round 2, packet `ab89289b�
 | 14.5 | Full verification gate over the final bytes | `pnpm test --testTimeout=15000` → 57 files, 295 passed, 8 skipped (plain `pnpm test` baseline also green); `pnpm typecheck` clean; `pnpm --filter owasp-lab test` → 21 passed; `plugins validate` ok; lab scan ok; `pnpm test:e2e` → ok; `pnpm run check:pack` → ok; `docs-site smoke: ok`; `pre-review.py --base origin/main` → PASS; `plan-gate.py specs/site-ux-seo/plan.md` → PASS | **done** |
 | 14.6 | Review gate and post-merge production checks | `reviewer` code review round 3 over packets `3e92bda4…` (plan) and `25920692…` (31 files) → `REVIEW-VERDICT: ship`; `plan-state --require-complete` rc=0 after this row; post-merge live curl loop (13 docs + 3 guides + PDFs + 404/llms/favicon) and Playwright render check (4/3/4 + 17/7/3/1 SVGs, aria labels, skip-link focus, zero console errors) run after merge | **done** |
 
+## Work package 2026-12-16 · Marketing assets, SEO landing pages and claim guard
+
+Plan: `specs/marketing/plan.md` (reviewed to `ship` round 7, packet `161bdf1f…`).
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 15.1 | Four new docs pages (OWASP Top 10:2025 mapping with FAQPage JSON-LD, SARIF 2.1.0, CI integration, marketing measurement), index/docs links, tools/plugins SEO titles and cross-links, `EXPECTED_DOC_PAGES`/fence map | `pnpm exec vitest run src/docs-pages.test.ts src/docs-site.test.ts` → 57 passed; `node scripts/check-docs-site.mjs` → `docs-site smoke: ok` | **done** |
+| 15.2 | `D12-sitemap` and `D13-jsonld` validators, `sitemap: false` on seven internal pages, fixtures `(ab)`–`(af)` | `pnpm exec vitest run src/docs-pages.test.ts` → 39 passed | **done** |
+| 15.3 | `scripts/check-marketing-claims.mjs` claim guard with self-test and `package.json` `check:marketing` script | `node scripts/check-marketing-claims.mjs --self-test` → ok; `node scripts/check-marketing-claims.mjs` → `marketing claims: ok (15 files scanned)` | **done** |
+| 15.4 | npm `keywords`, README table of contents, one-command try path, new page/example links, coverage matrix, privacy stance and verification block | `node -e` README/keywords check → exit 0; `node scripts/check-marketing-claims.mjs` → ok | **done** |
+| 15.5 | `scripts/generate-example-reports.mjs` and safe examples (`docs/examples/lab-report.{json,sarif,pdf}`): repo-relative paths, ASCII/UTF-8 PDF with same-length comment replacement and xref validation | `node scripts/generate-example-reports.mjs` → generated 3 files; `node scripts/generate-example-reports.mjs --check` → `example reports: ok (3 files checked)` | **done** |
+| 15.6 | Adapter request issue form and bug form `doctor`/source fields | `node -e` issue-form check → exit 0; YAML parse ok | **done** |
+| 15.7 | Record the marketing work package rows in `TASKS.md` | `python3 ~/.config/opencode/bin/plan-state.py --path ./TASKS.md` | **done** |
+| 15.8 | Full verification gate and README real-output proof block | `pnpm typecheck` clean; lab 21 passed; `plugins validate` ok; lab scan 12 findings; `pnpm test:e2e` → ok (12 findings, 11 OWASP ids, SARIF 1.0.0, PDF, trace, doctor, template); `pnpm run check:pack` → ok; `docs-site smoke: ok`; `marketing claims: ok (15 files scanned)`; `example reports: ok (3 files checked)`; `pnpm test --testTimeout=15000` → 57 files, 301 passed / 8 skipped; docs-pages 39 passed; docs-site 18 passed; checks 12/13 exit 0 | **done** |
+| 15.9 | Review gate (and security pass for `package.json`), sync `origin/main` 2a118e3, record final merged-tree verdict in row 15.9 | `security` → `SECURITY-VERDICT: pass` (0 findings); `reviewer` round 6 over packets `db325ad4…`/`bb13bd37…` → `REVIEW-VERDICT: ship`; merged `origin/main` 2a118e3 (tools → 15, zap-full, 1.0.1) and resolved overlaps; merged-tree gate: `pnpm typecheck` clean, lab 21 passed, `pnpm test:e2e` ok (SARIF 1.0.1), `check:pack` ok, `docs-site smoke: ok`, `marketing claims: ok (15 files)`, `example reports: ok (3 files)`, `pnpm test --testTimeout=15000` → 58 files, 330 passed / 8 skipped; `plan-gate` PASS; `pre-review` PASS; final merged-tree reviewer round 4 over packets `44366ff8…`/`14434493…` → `REVIEW-VERDICT: ship` (no findings) | **done** |
+
+## Work package 2026-12-16 · AI assistance (advisory `ai explain`)
+
+Plan: `specs/ai-assistance/plan.md` (rows renumbered 16.x at rebase: upstream took 14.x and 15.x) (reviewed to `ship`, round 3, packet `d20d8f6f…`).
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 16.1 | AI config contract (optional `ai` block, `safety.allowEgress`) and run-store helpers (`runDirectory`, `aiDirectory`) | `pnpm exec vitest run src/core/schema.test.ts src/core/evidence.test.ts` → 23 passed | **done** |
+| 16.2 | AI contracts, redacted projection and deterministic selection | `pnpm exec vitest run src/core/ai/schema.test.ts src/core/ai/projection.test.ts` → 12 passed | **done** |
+| 16.3 | OpenAI-compatible provider: loopback/consent rule, request, zod validation, caps | `pnpm exec vitest run src/core/ai/provider.test.ts` → 11 passed | **done** |
+| 16.4 | Annotation orchestration and deterministic summary, with the safety guards | `pnpm exec vitest run src/core/ai/annotate.test.ts src/core/ai/summary.test.ts` → 13 passed | **done** |
+| 16.5 | CLI `ai explain`, read-only web route, evidence exclusion and UI panel | `pnpm exec vitest run src/cli.test.ts src/web/server.test.ts` → 36 passed | **done** |
+| 16.6 | E2E fake loopback provider, refusal/payload assertions and docs | `pnpm test:e2e` → ok (12 findings, 11 OWASP ids, SARIF 1.0.1, PDF, trace, doctor, template, AI review) | **done** |
+| 16.7 | Full verification gate and review gates | `pnpm test` → 63 files, 405 passed, 8 skipped after this package; `pnpm typecheck` clean; `pnpm --filter owasp-lab test` → 21 passed; `pnpm test:e2e` → ok; `check:pack`/`check:versions` → ok; `pre-review.py` → PASS; `plan-state --require-complete` → PASS | **done** |
+
 ## Work package 2026-12-16 · Uncapped nuclei run
 
 Operator instruction: extend the full-template nuclei run time to no time cap.
 
 | # | task | gate that was run | status |
 |---|---|---|---|
-| 15.1 | `CommandSpec.timeoutMs` accepts 0 (no timer); the nuclei manifest sets `timeoutMs: 0`; schema and runner tests, docs and CHANGELOG | `pnpm exec vitest run src/core/schema.test.ts src/core/runner.test.ts plugins/nuclei` → 50 passed, 1 skipped | **done** |
+| 17.1 | `CommandSpec.timeoutMs` accepts 0 (no timer); the nuclei manifest sets `timeoutMs: 0`; schema and runner tests, docs and CHANGELOG | `pnpm test` → 405 passed, 8 skipped; typecheck clean | **done** |

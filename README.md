@@ -5,14 +5,42 @@
 [![Node.js >= 24](https://img.shields.io/badge/node-%3E%3D24-green.svg)](package.json)
 [![OWASP Top 10:2025](https://img.shields.io/badge/OWASP-Top%2010%3A2025-blueviolet)](https://owasp.org/Top10/2025/)
 
-A local, plugin-driven **security scanner** and **OWASP Top 10:2025** reporting tool: one open
-framework over open-source security tools, one finding schema, and a traceable run for every scan.
+OpenScan is a local, plugin-driven **security scanner** over 15 open-source security tools: one open
+framework, one finding schema, OWASP Top 10:2025 mapping and a traceable run for every scan.
 OpenScan maps findings to OWASP Top 10:2025 ([top10.owasp.org](https://owasp.org/Top10/2025/)) — it
 is not certified against any standard and does not claim to be one.
+
+**Try it:** `pnpm dlx @simonmak-ascent/openscan doctor` (or from a checkout: `pnpm install && node src/cli.ts doctor`).
 
 **Documentation site:** <https://simonmak-ascent.github.io/openscan/> ·
 **npm:** [`@simonmak-ascent/openscan`](https://www.npmjs.com/package/@simonmak-ascent/openscan) ·
 **Discussions:** <https://github.com/simonmak-ascent/openscan/discussions>
+
+- [OWASP Top 10:2025 mapping](https://simonmak-ascent.github.io/openscan/owasp-top10-2025.html) ·
+  [SARIF 2.1.0 report](https://simonmak-ascent.github.io/openscan/sarif-report.html) ·
+  [CI integration](https://simonmak-ascent.github.io/openscan/ci-integration.html)
+- [Example reports](docs/examples/) — JSON, SARIF and PDF from a real offline lab scan
+- [Coverage matrix](#coverage-matrix)
+
+## Table of contents
+
+- [What it does (in plain words)](#what-it-does-in-plain-words)
+- [Architecture at a glance](#architecture-at-a-glance)
+- [One scan, step by step](#one-scan-step-by-step)
+- [Tools, parsers and capabilities](#tools-parsers-and-capabilities)
+- [Quick start](#quick-start)
+- [Container (all 15 tools bundled)](#container-all-15-tools-bundled)
+- [OWASP ASVS 5.0 Level 1/2](#owasp-asvs-50-level-12)
+- [Commands](#commands)
+- [Severity in plain words](#severity-in-plain-words)
+- [Plugin model](#plugin-model)
+- [The complete tool catalogue](#the-complete-tool-catalogue)
+- [Coverage matrix](#coverage-matrix)
+- [Known limitations](#known-limitations)
+- [Safety](#safety)
+- [Verification](#verification)
+- [Licence, contributing and security](#licence-contributing-and-security)
+- [Layout](#layout)
 
 ## What it does (in plain words)
 
@@ -222,6 +250,8 @@ node src/cli.ts plugins list [--json] | plugins validate <dir> | plugins init <i
 node src/cli.ts targets list [--json]
 node src/cli.ts trace <runId> [--json]
 node src/cli.ts compare <runA> <runB> [--json]   # new, fixed and unchanged findings between two runs
+node src/cli.ts ai explain <runId> [--json] [--base-url <url>] [--model <name>] [--api-key-env <NAME>]
+     [--allow-egress] [--max-findings <n>]        # advisory AI triage of a finished run (opt-in)
 node src/cli.ts config validate
 node src/cli.ts serve [--port 3001]
 ```
@@ -235,6 +265,11 @@ node src/cli.ts serve [--port 3001]
   dependency-free.
 - `--allow-active` is required before any DAST plugin (like `nuclei`, `zap-baseline` or `zap-full`) will run.
 - `doctor [--json]` checks every catalogued tool and never installs anything.
+- `ai explain <runId>` sends a redacted finding projection to an explicitly configured
+  OpenAI-compatible endpoint and writes `.openscan/runs/<runId>/ai/annotations.json` plus
+  `summary.md`. It is advisory: it cannot change a finding, a baseline or an exit code. A
+  non-loopback endpoint needs `--allow-egress` and `https`; the key is named by `--api-key-env`, never stored.
+  See [docs/ai-assistance.md](docs/ai-assistance.md).
 
 ## Severity in plain words
 
@@ -304,8 +339,8 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 - A plugin is trusted local code: it runs with your privileges and OpenScan is not a sandbox.
 - Output parsers are fixture-tested; a tool whose output format changes will surface as one
   `plugin-parse-error` finding rather than silently dropping findings.
-- The CWE → OWASP Top 10:2025 table is maintained by this project; MITRE does not yet publish a
-  2025 view.
+- The CWE → OWASP Top 10:2025 table is maintained by this project and is not an official OWASP
+  mapping.
 - Trivy, OSV-Scanner and Grype may need their databases; offline operation is not solved in v1.
 - A finding with no CWE and no explicit override is counted as **unmapped**, never guessed.
 - Evidence can contain secrets: `.openscan/` is gitignored and written private (0700/0600).
@@ -317,6 +352,37 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 
 OpenScan plugins are trusted local code. Only enable plugins you have reviewed. The web UI binds
 `127.0.0.1` only, is read-only, and requires the `x-openscan-request: 1` header on every API call.
+
+**Local and no telemetry.** OpenScan sends no telemetry and the CLI has no phone-home behaviour;
+run output and evidence stay under `.openscan/` on your machine.
+
+## Verification
+
+The commands used to verify a change in this tree:
+
+```bash
+pnpm test
+pnpm typecheck
+pnpm --filter owasp-lab test
+pnpm test:e2e
+pnpm run check:pack
+node scripts/check-docs-site.mjs
+node scripts/check-marketing-claims.mjs
+node scripts/generate-example-reports.mjs --check
+```
+
+The final gate on this tree printed:
+
+- `pnpm typecheck` → clean
+- `pnpm --filter owasp-lab test` → 21 passed
+- `pnpm test:e2e` → `release e2e: ok (12 findings, 11 OWASP ids, SARIF 1.0.1, PDF, trace, doctor, template)`
+- `pnpm run check:pack` → `pack-check: ok (all required entries present, no forbidden content, packed bin runs)`
+- `node scripts/check-docs-site.mjs` → `docs-site smoke: ok`
+- `node scripts/check-marketing-claims.mjs` → `marketing claims: ok (15 files scanned)`
+- `node scripts/generate-example-reports.mjs --check` → `example reports: ok (3 files checked)`
+- `pnpm test --testTimeout=15000` → 58 files passed, 330 passed | 8 skipped
+
+See [`docs/release.md`](docs/release.md) for the full release checklist.
 
 ## Licence, contributing and security
 
@@ -334,4 +400,4 @@ credits and licences are in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
 | `plugins/<id>/` | one directory per tool adapter or code plugin |
 | `targets/<id>/` | a target descriptor plus the application under test (not shipped in the package) |
 | `templates/plugin/` | the third-party starting point |
-| `docs/` | design, addendum, release plan, tool catalogue, plugin authoring, architecture, release checklist |
+| `docs/` | design, addendum, release plan, tool catalogue, plugin authoring, architecture, OWASP mapping, SARIF/CI pages, examples, release checklist |

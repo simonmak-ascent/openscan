@@ -54,6 +54,32 @@ export function newRunId(now: Date = new Date()): string {
   return `${stamp}-${crypto.randomBytes(3).toString("hex")}`
 }
 
+/** A run id is a single path segment: same rule as the `compare` command. */
+const RUN_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
+
+/** The directory of an existing run, requiring its findings.json. Throws on an invalid id. */
+export function runDirectory(root: string, runId: string): string {
+  if (!RUN_ID.test(runId)) throw new Error(`invalid run id ${runId}`)
+  const dir = path.join(root, RUNS_DIR, runId)
+  let stat: fs.Stats
+  try {
+    // lstat: a symlinked run directory is not a run, and must not redirect the AI sidecar writes.
+    stat = fs.lstatSync(dir)
+  } catch {
+    throw new Error(`no such run ${runId}`)
+  }
+  if (!stat.isDirectory()) throw new Error(`no such run ${runId}: not a directory`)
+  if (!fs.existsSync(path.join(dir, "findings.json"))) {
+    throw new Error(`no such run ${runId}: findings.json is missing`)
+  }
+  return dir
+}
+
+/** `<runDir>/ai/`: the advisory AI review sidecars. Created lazily by writePrivate. */
+export function aiDirectory(runDir: string): string {
+  return path.join(runDir, "ai")
+}
+
 export function createRunPaths(root: string, id: string = newRunId()): RunPaths {
   const dir = path.join(root, RUNS_DIR, id)
   const workDir = path.join(dir, "work")
@@ -93,7 +119,10 @@ export function pluginWorkDir(paths: RunPaths, pluginId: string): string {
  * symlink at the path is refused, so evidence cannot be redirected by a link planted earlier.
  */
 export function writePrivate(file: string, data: string | Uint8Array): void {
-  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
+  const dir = path.dirname(file)
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
+  // O_NOFOLLOW guards the final component only: refuse a symlinked parent swapped in after mkdir.
+  if (!fs.lstatSync(dir).isDirectory()) throw new Error(`refusing ${file}: ${dir} is not a real directory`)
   const fd = fs.openSync(
     file,
     fs.constants.O_WRONLY |
@@ -104,8 +133,16 @@ export function writePrivate(file: string, data: string | Uint8Array): void {
   )
   try {
     fs.writeFileSync(fd, data)
-  } finally {
     fs.closeSync(fd)
+  } catch (error) {
+    // A half-written file would be refused forever by O_EXCL: remove what this call created.
+    try {
+      fs.closeSync(fd)
+    } catch {
+      // The descriptor was already closed (or the close itself failed).
+    }
+    fs.rmSync(file, { force: true })
+    throw error
   }
 }
 

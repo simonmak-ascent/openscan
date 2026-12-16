@@ -1,14 +1,17 @@
 ---
 layout: default
-title: OpenScan tool catalogue
-description: "OpenScan tool catalogue: 15 open-source adapters plus the lab demo plugin, binary, parser and default-enabled status."
+title: "OpenScan tool catalogue — 15 open-source security tools"
+description: "OpenScan tool catalogue: 15 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
 ---
-# OpenScan tool catalogue
+# OpenScan tool catalogue: 15 open-source security tools
 
 Everything OpenScan can run, in one table. Run `node src/cli.ts doctor [--json]` to check which
 tools are installed on this machine, their versions and the install hint for any missing one.
 OpenScan never installs a tool: an absent binary becomes one `plugin-unavailable` finding quoting
 the hint, and no process is started.
+
+Related pages: [OWASP Top 10:2025 mapping](owasp-top10-2025.html) ·
+[SARIF 2.1.0 report](sarif-report.html) · [CI integration](ci-integration.html).
 
 | tool | capability | binary | install hint | parser | default enabled |
 |---|---|---|---|---|---|

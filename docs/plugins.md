@@ -1,13 +1,16 @@
 ---
 layout: default
-title: Writing an OpenScan plugin
-description: "How to write an OpenScan plugin: command adapters, code plugins, the RawFinding schema and the authoring checklist."
+title: "Write a security scanner plugin — OpenScan plugin authoring"
+description: "How to write an OpenScan plugin: command adapters, code plugins, the RawFinding schema, exit codes and the authoring checklist."
 ---
-# Writing an OpenScan plugin
+# Writing an OpenScan plugin: command adapters and code plugins
 
 A plugin is a directory under `plugins/` (or any directory in `openscan.config.json` `pluginDirs`)
 with a `plugin.json` manifest. OpenScan discovers it, validates it, and runs it only when enabled.
 Nothing is installed automatically.
+
+Related pages: [tool catalogue](tools.html) · [CI integration](ci-integration.html) ·
+[request a new adapter](https://github.com/simonmak-ascent/openscan/issues/new?template=adapter_request.yml).
 
 > OpenScan plugins are trusted local code. Only enable plugins you have reviewed. Code plugins run
 > in-process with your full user privileges; OpenScan is **not a sandbox**, and Node's permission

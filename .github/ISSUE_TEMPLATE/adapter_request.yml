@@ -1,0 +1,71 @@
+name: Adapter or tool request
+description: Suggest an open-source security tool that OpenScan should wrap as a plugin adapter.
+title: "[Adapter]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting a tool. OpenScan prefers a plugin under `plugins/<id>/` over core
+        changes; read the [plugin guide](https://simonmak-ascent.github.io/openscan/plugins.html)
+        and the [tool catalogue](https://simonmak-ascent.github.io/openscan/tools.html) first.
+
+        Do **not** report security vulnerabilities here — report them privately through
+        [Security Advisories](https://github.com/simonmak-ascent/openscan/security/advisories/new)
+        or see the security policy. The deliberately vulnerable `targets/owasp-lab/` target is out
+        of scope and must never be deployed.
+  - type: input
+    id: tool-name
+    attributes:
+      label: Tool name and binary
+      description: The tool name and the command it exposes (for example `mytool`).
+      placeholder: "mytool / mytool-cli"
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Project and licence links
+      description: Homepage, repository and licence (SPDX id if known).
+      placeholder: |
+        Homepage: https://example.test/mytool
+        Repository: https://github.com/example/mytool
+        Licence: Apache-2.0
+    validations:
+      required: true
+  - type: dropdown
+    id: capability
+    attributes:
+      label: Capability
+      options:
+        - sast
+        - secrets
+        - dependencies
+        - container
+        - iac
+        - dast
+        - lab
+        - other
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why should OpenScan wrap it?
+      description: The gap it fills and what OpenScan should add on top of the tool's own output.
+    validations:
+      required: true
+  - type: textarea
+    id: parser-notes
+    attributes:
+      label: Output format, parser and exit-code notes
+      description: JSON/JSONL/SARIF shape, findings exit codes, any flags needed (for example a stdout report path or a target separator).
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      options:
+        - label: I can help test or write the adapter/parser fixture.
+          required: false
+        - label: I read the security warning above and this is not a vulnerability report.
+          required: true

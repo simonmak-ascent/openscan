@@ -109,7 +109,7 @@ function evidenceOf(root: string, runId: string): { plugin: string; files: { nam
   if (!fs.existsSync(runDir)) return []
   return fs
     .readdirSync(runDir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name !== "work")
+    .filter((entry) => entry.isDirectory() && entry.name !== "work" && entry.name !== "ai")
     .map((entry) => ({
       plugin: entry.name,
       files: fs
@@ -216,7 +216,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse, optio
     json(res, 200, { plugins: plugins(options.root) })
     return
   }
-  const match = /^\/api\/runs\/([^/]+)(?:\/(findings|evidence|trace|overview|report\.pdf))?$/.exec(
+  const match = /^\/api\/runs\/([^/]+)(?:\/(findings|evidence|trace|overview|report\.pdf|ai))?$/.exec(
     pathname,
   )
   if (match) {
@@ -224,6 +224,15 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse, optio
     const part = match[2]
     if (!RUN_ID.test(runId) || !fs.existsSync(path.join(runsDir(options.root), runId))) {
       json(res, 404, { error: `no such run: ${runId}` })
+      return
+    }
+    if (part === "ai") {
+      const file = path.join(runsDir(options.root), runId, "ai", "annotations.json")
+      if (!fs.existsSync(file)) {
+        json(res, 404, { error: `no AI review for run ${runId}` })
+        return
+      }
+      json(res, 200, readJson(file))
       return
     }
     if (part === "trace") {
