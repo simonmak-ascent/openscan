@@ -84,7 +84,7 @@ pnpm exec vitest run src/core/runner.test.ts -t "never spawns"   # single file /
   CSP `object-src 'none'` and `nosniff` on every response; static files live in `src/web/public`
   (compiled to `dist/src/web/public`); UI renders with `textContent`. Keep it read-only — a
   state-changing route would need a per-launch token.
-- Adapters: 17 command adapters + the `zap-baseline`, `zap-full`, `kics`, `wapiti`, `nikto` and `kubescape` code plugins + the `lab` code plugin. Default enable list (`openscan.config.json`):
+- Adapters: 29 command adapters + the `zap-baseline`, `zap-full`, `kics`, `wapiti`, `nikto`, `kubescape`, `cppcheck`, `shellcheck` and `sqlfluff` code plugins + the `lab` code plugin (38 tool adapters, 39 plugins). Default enable list (`openscan.config.json`):
   semgrep, gitleaks, trivy, osv-scanner, pnpm-audit, nuclei, bandit, njsscan. Opt-in ones have real
   reasons: gosec exits non-zero on non-Go targets, hadolint needs a root `Dockerfile`, trufflehog
   is heavy/AGPL, grype/checkov/zap-baseline need network/Docker assets. Adapter tests use a

@@ -1,9 +1,9 @@
 ---
 layout: default
-title: "OpenScan tool catalogue — 24 open-source security tools"
-description: "OpenScan tool catalogue: 23 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
+title: "OpenScan tool catalogue — 38 open-source security tools"
+description: "OpenScan tool catalogue: 38 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
 ---
-# OpenScan tool catalogue: 24 open-source security tools
+# OpenScan tool catalogue: 38 open-source security tools
 
 Everything OpenScan can run, in one table. Run `node src/cli.ts doctor [--json]` to check which
 tools are installed on this machine, their versions and the install hint for any missing one.
@@ -39,12 +39,27 @@ Related pages: [OWASP Top 10:2025 mapping](owasp-top10-2025.html) ·
 | [nikto](https://cirt.net/Nikto2) | dast | `nikto` | Install Nikto (Perl) | `nikto-json` | no |
 | [kubescape](https://kubescape.io) | iac, container | `kubescape` | Kubescape release binary | `kubescape-json` | no |
 | [kics](https://www.kics.io) | iac | `kics` | KICS release binary | `kics-json` | no |
+| [ssh-audit](https://github.com/jtesta/ssh-audit) | dast | `ssh-audit` | `pipx install ssh-audit` | `ssh-audit-json` | no (host target) |
+| [tlsx](https://github.com/projectdiscovery/tlsx) | dast | `tlsx` | `go install github.com/projectdiscovery/tlsx/cmd/tlsx@latest` | `tlsx-jsonl` | no (host target) |
+| [psalm](https://psalm.dev) | sast | `psalm` | `composer global require vimeo/psalm` | `sarif` (shared) | no |
+| [devskim](https://github.com/microsoft/DevSkim) | sast | `devskim` | `dotnet tool install --global Microsoft.CST.DevSkim.CLI` | `sarif` (shared) | no |
+| [cppcheck](https://cppcheck.sourceforge.io) | sast | `cppcheck` | `apt install cppcheck` (or a release binary) | `sarif` (shared, code plugin) | no |
+| [shellcheck](https://www.shellcheck.net) | sast | `shellcheck` | `apt install shellcheck` (or `brew install shellcheck`) | JSON (`json1`, code plugin) | no |
+| [sqlfluff](https://sqlfluff.com) | sast | `sqlfluff` | `pipx install sqlfluff` | JSON (code plugin) | no |
+| [gitleaks-git](https://gitleaks.io) | secrets | `gitleaks` | `brew install gitleaks` (or release binary) | `gitleaks-json` | no |
+| [kingfisher](https://github.com/mongodb/kingfisher) | secrets | `kingfisher` | release binary | `kingfisher-json` | no |
+| [titus](https://github.com/praetorian-inc/titus) | secrets | `titus` | release binary | `titus-json` | no |
+| [secretlint](https://github.com/secretlint/secretlint) | secrets | `secretlint` | `pnpm add -g secretlint @secretlint/secretlint-rule-preset-recommend` | `secretlint-json` | no |
+| [grant](https://github.com/anchore/grant) | dependencies | `grant` | `brew install anchore/grant/grant` (or a release binary) | `grant-json` | no |
+| [pip-audit](https://github.com/pypa/pip-audit) | dependencies | `pip-audit` | `pipx install pip-audit` | `pip-audit-json` | no |
+| [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) | dependencies | `cargo-deny` | `cargo install cargo-deny` | `sarif` (shared) | no |
+| [govulncheck](https://go.dev/x/vuln) | dependencies | `govulncheck` | `go install golang.org/x/vuln/cmd/govulncheck@latest` | `sarif` (shared) | no |
 
 ```mermaid
 pie showData
-  title Command adapters: default-enabled vs opt-in (17)
+  title Command adapters: default-enabled vs opt-in (29)
   "default-enabled" : 8
-  "opt-in" : 9
+  "opt-in" : 21
 ```
 
 ## How OpenScan wraps any tool
