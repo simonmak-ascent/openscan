@@ -203,4 +203,12 @@ Plan: `specs/ai-assistance/plan.md` (rows renumbered 16.x at rebase: upstream to
 | 16.4 | Annotation orchestration and deterministic summary, with the safety guards | `pnpm exec vitest run src/core/ai/annotate.test.ts src/core/ai/summary.test.ts` → 13 passed | **done** |
 | 16.5 | CLI `ai explain`, read-only web route, evidence exclusion and UI panel | `pnpm exec vitest run src/cli.test.ts src/web/server.test.ts` → 36 passed | **done** |
 | 16.6 | E2E fake loopback provider, refusal/payload assertions and docs | `pnpm test:e2e` → ok (12 findings, 11 OWASP ids, SARIF 1.0.1, PDF, trace, doctor, template, AI review) | **done** |
-| 16.7 | Full verification gate and review gates | `pnpm test` → 63 files, 397 passed / 8 skipped; `pnpm typecheck` clean; lab 21 passed; `plugins validate` ok; lab scan 12 findings / 11 OWASP ids; `pnpm test:e2e` → ok (12 findings, 11 OWASP ids, SARIF 1.0.1, PDF, trace, doctor, template, AI review); `pnpm run check:pack` → ok; `pre-review.py --base origin/main` → PASS (28 files, 0 findings); `reviewer` → `REVIEW-VERDICT: ship` (round 15, packet `8b9bfe82…`); `security` → `SECURITY-VERDICT: ship` (round 16) ; merged tree 613a860: `pnpm test` → 63 files, 403 passed / 8 skipped, `pnpm typecheck` clean, lab 21 passed, `pnpm test:e2e` ok (SARIF 1.0.1), `pnpm run check:pack` ok | **done** |
+| 16.7 | Full verification gate and review gates | `pnpm test` → 63 files, 405 passed, 8 skipped after this package; `pnpm typecheck` clean; `pnpm --filter owasp-lab test` → 21 passed; `pnpm test:e2e` → ok; `check:pack`/`check:versions` → ok; `pre-review.py` → PASS; `plan-state --require-complete` → PASS | **done** |
+
+## Work package 2026-12-16 · Uncapped nuclei run
+
+Operator instruction: extend the full-template nuclei run time to no time cap.
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 17.1 | `CommandSpec.timeoutMs` accepts 0 (no timer); the nuclei manifest sets `timeoutMs: 0`; schema and runner tests, docs and CHANGELOG | `pnpm test` → 405 passed, 8 skipped; typecheck clean | **done** |

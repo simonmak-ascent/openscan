@@ -12,12 +12,17 @@ const manifest = PluginManifestSchema.parse(
 )
 
 describe("nuclei adapter", () => {
-  it("is an exclusive DAST adapter with a safe flag-valued target", () => {
+  it("is an exclusive DAST adapter with a safe flag-valued target and no time cap", () => {
     expect(manifest.id).toBe("nuclei")
     expect(manifest.capabilities).toEqual(["dast"])
     expect(manifest.exclusive).toBe(true)
     if (manifest.kind === "command") {
       expect(manifest.command.argv).toContain("-u={target}")
+      // 0 means no overall cap; the process still stops on abort.
+      expect(manifest.command.timeoutMs).toBe(0)
+      for (const flag of ["-rl", "-c", "-ni", "-timeout", "-retries"]) {
+        expect(manifest.command.argv).toContain(flag)
+      }
     }
   })
 

@@ -119,6 +119,21 @@ describe("PluginManifestSchema", () => {
     ).toBe(false)
   })
 
+  it("accepts a zero command timeout (no cap) and rejects a negative one", () => {
+    expect(
+      PluginManifestSchema.safeParse({
+        ...commandManifest,
+        command: { argv: ["tool", "{target}"], parser: "sarif", timeoutMs: 0 },
+      }).success,
+    ).toBe(true)
+    expect(
+      PluginManifestSchema.safeParse({
+        ...commandManifest,
+        command: { argv: ["tool", "{target}"], parser: "sarif", timeoutMs: -1 },
+      }).success,
+    ).toBe(false)
+  })
+
   it("rejects bad command fields", () => {
     expect(
       PluginManifestSchema.safeParse({
