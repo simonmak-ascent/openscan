@@ -29,6 +29,8 @@ export interface ParseContext {
   plugin: string
   /** Run-relative evidence paths attached to every finding. */
   evidence: string[]
+  /** Absolute target path, when the target is a path: lets a parser make tool paths relative. */
+  target?: string
 }
 
 export type Parser = (text: string, context: ParseContext) => RawFinding[]
@@ -81,7 +83,7 @@ const PARSERS: Partial<Record<ParserId, Parser>> = {
   "zap-json": (text) => parseZap(text),
   "kingfisher-json": (text) => parseKingfisher(text),
   "titus-json": (text) => parseTitus(text),
-  "secretlint-json": (text) => parseSecretlint(text),
+  "secretlint-json": (text, context) => parseSecretlint(text, context.target),
   "grant-json": (text) => parseGrant(text),
   "pip-audit-json": (text) => parsePipAudit(text),
   // Vitest JSON carries test assertions, not findings; only a code plugin (the lab) maps them.

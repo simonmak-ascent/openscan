@@ -20,16 +20,25 @@ const fixture = JSON.stringify([
 
 describe("parseSecretlint", () => {
   it("maps severity and location and keeps the masked message", () => {
-    const findings = parseOutput("secretlint-json", fixture, { plugin: "secretlint", evidence: [] })
+    const findings = parseOutput("secretlint-json", fixture, {
+      plugin: "secretlint",
+      evidence: [],
+      target: "/work",
+    })
     expect(findings).toHaveLength(1)
     expect(findings[0]).toMatchObject({
       rule: "@secretlint/secretlint-rule-github",
       severity: "high",
-      file: "/work/leak.js",
+      file: "leak.js",
       line: 1,
       column: 15,
     })
     expect(findings[0]?.message).toContain("********")
+  })
+
+  it("keeps an absolute path when no target is known", () => {
+    const findings = parseOutput("secretlint-json", fixture, { plugin: "secretlint", evidence: [] })
+    expect(findings[0]?.file).toBe("/work/leak.js")
   })
 
   it("rejects non-JSON and non-array input", () => {
