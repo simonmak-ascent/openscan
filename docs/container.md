@@ -5,7 +5,7 @@ description: Container build, run contract and pinned dependency versions
 ---
 # OpenScan container
 
-A self-contained image that bundles OpenScan 1.0.2 with the 15 bundled tool adapters (13 command adapters
+A self-contained image that bundles OpenScan 1.0.2 with all 15 tool adapters (13 command adapters
 plus the `zap-baseline` and `zap-full` code plugins) and the
 `lab` plugin's Node/pnpm runtime), their versions pinned in `container/versions.json` and enforced
 at build time by `scripts/check-versions.mjs`. The npm package still bundles no tools; the image

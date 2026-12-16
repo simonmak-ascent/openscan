@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "dockle",
+  "name": "Dockle",
+  "version": "0.1.0",
+  "description": "Container image lint via Dockle. A path target is a directory, so it must contain the saved image as image.tar (docker save -o image.tar <image>); a missing file becomes one plugin-error finding.",
+  "kind": "command",
+  "capabilities": ["container"],
+  "targets": ["path"],
+  "requires": {
+    "binaries": ["dockle"]
+  },
+  "install": {
+    "hint": "brew install goodwithtech/r/dockle (or a release binary)",
+    "url": "https://github.com/goodwithtech/dockle"
+  },
+  "links": {
+    "homepage": "https://github.com/goodwithtech/dockle",
+    "repository": "https://github.com/goodwithtech/dockle",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Maps Dockle's FATAL/WARN/INFO levels to the shared severity scale with the check code as the rule.",
+  "command": {
+    "argv": ["dockle", "-f", "json", "--input={target}/image.tar"],
+    "parser": "dockle-json",
+    "exitCodes": {
+      "findings": [0, 1]
+    }
+  }
+}

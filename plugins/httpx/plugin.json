@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "httpx",
+  "name": "httpx",
+  "version": "0.1.0",
+  "description": "HTTP probing and fingerprinting via ProjectDiscovery httpx; each response becomes an inventory finding (status, title, server, technology). The Python httpx client is a different tool.",
+  "kind": "command",
+  "capabilities": ["dast"],
+  "targets": ["url"],
+  "requires": {
+    "binaries": ["httpx"]
+  },
+  "install": {
+    "hint": "go install github.com/projectdiscovery/httpx/cmd/httpx@latest (the Go tool; the Python httpx client is a different tool)",
+    "url": "https://github.com/projectdiscovery/httpx"
+  },
+  "links": {
+    "homepage": "https://projectdiscovery.io",
+    "repository": "https://github.com/projectdiscovery/httpx",
+    "license": "MIT"
+  },
+  "valueAdd": "Turns raw HTTP fingerprints into shared-schema inventory findings, deduped with the rest of the run.",
+  "command": {
+    "argv": ["httpx", "-u={target}", "-json", "-silent", "-nc", "-duc"],
+    "parser": "httpx-jsonl",
+    "exitCodes": {
+      "findings": [0]
+    }
+  }
+}

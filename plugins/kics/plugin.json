@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "kics",
+  "name": "KICS",
+  "version": "0.1.0",
+  "description": "Infrastructure-as-code scanning via KICS; the JSON report is written into the evidence directory and each result file entry becomes a finding with the query name as its rule.",
+  "kind": "code",
+  "capabilities": ["iac"],
+  "targets": ["path"],
+  "requires": {
+    "binaries": ["kics"]
+  },
+  "install": {
+    "hint": "Download the KICS release binary from github.com/Checkmarx/kics/releases",
+    "url": "https://www.kics.io"
+  },
+  "links": {
+    "homepage": "https://www.kics.io",
+    "repository": "https://github.com/Checkmarx/kics",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Normalises KICS query results (severity, file, line, CWE) into the shared schema next to Checkov and Trivy.",
+  "entry": "./index.ts"
+}

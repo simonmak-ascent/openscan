@@ -158,6 +158,7 @@ describe("the docs pages", () => {
       "owasp-asvs": 0,
       "openscan-dast-plan": 0,
       "openscan-gap-fix-plan": 0,
+      "openscan-pentest-expansion-plan": 0,
       "owasp-top10-2025": 0,
       "plan-docs-pages": 0,
       "plan-github-pages": 0,
@@ -457,7 +458,7 @@ describe("new marketing landing pages", () => {
     expect(ci).toContain("--allow-active")
     expect(ci).toMatch(/not\s+certified/)
 
-    expect((pages.get("tools") ?? "").split("\n").find((line) => line.startsWith("# ")) ?? "").toContain("28")
+    expect((pages.get("tools") ?? "").split("\n").find((line) => line.startsWith("# ")) ?? "").toContain("24")
     expect(pages.get("tools") ?? "").toContain("owasp-top10-2025.html")
     expect(pages.get("plugins") ?? "").toContain("adapter_request.yml")
     expect(pages.get("plugins") ?? "").toContain("ci-integration.html")

@@ -8,29 +8,30 @@ import type { ParserId, RawFinding } from "../plugin.ts"
 import { parseBandit } from "./bandit.ts"
 import { parseCheckov } from "./checkov.ts"
 import { parseGitleaks } from "./gitleaks.ts"
-import { parseGrant } from "./grant.ts"
-import { parseKingfisher } from "./kingfisher.ts"
 import { parseGrype } from "./grype.ts"
 import { parseHadolint } from "./hadolint.ts"
 import { parseNjsscan } from "./njsscan.ts"
 import { parseNucleiJsonl } from "./nuclei.ts"
+import { parseNikto } from "./nikto.ts"
 import { parseOsv } from "./osv.ts"
-import { parsePipAudit } from "./pip-audit.ts"
 import { parsePnpmAudit } from "./pnpm-audit.ts"
 import { parseSarif } from "./sarif.ts"
-import { parseSecretlint } from "./secretlint.ts"
 import { parseSemgrep } from "./semgrep.ts"
-import { parseTitus } from "./titus.ts"
 import { parseTrivy } from "./trivy.ts"
 import { parseTrufflehog } from "./trufflehog.ts"
+import { parseDalfox } from "./dalfox.ts"
+import { parseDockle } from "./dockle.ts"
+import { parseHttpx } from "./httpx.ts"
+import { parseKics } from "./kics.ts"
+import { parseKubescape } from "./kubescape.ts"
+import { parseWafw00f } from "./wafw00f.ts"
+import { parseWapiti } from "./wapiti.ts"
 import { parseZap } from "./zap.ts"
 
 export interface ParseContext {
   plugin: string
   /** Run-relative evidence paths attached to every finding. */
   evidence: string[]
-  /** Absolute target path, when the target is a path: lets a parser make tool paths relative. */
-  target?: string
 }
 
 export type Parser = (text: string, context: ParseContext) => RawFinding[]
@@ -81,11 +82,14 @@ const PARSERS: Partial<Record<ParserId, Parser>> = {
   "checkov-json": (text) => parseCheckov(text),
   "hadolint-json": (text) => parseHadolint(text),
   "zap-json": (text) => parseZap(text),
-  "kingfisher-json": (text) => parseKingfisher(text),
-  "titus-json": (text) => parseTitus(text),
-  "secretlint-json": (text, context) => parseSecretlint(text, context.target),
-  "grant-json": (text) => parseGrant(text),
-  "pip-audit-json": (text) => parsePipAudit(text),
+  "httpx-jsonl": (text) => parseHttpx(text),
+  "wafw00f-json": (text) => parseWafw00f(text),
+  "dalfox-json": (text) => parseDalfox(text),
+  "dockle-json": (text) => parseDockle(text),
+  "kics-json": (text) => parseKics(text),
+  "wapiti-json": (text) => parseWapiti(text),
+  "nikto-json": (text) => parseNikto(text),
+  "kubescape-json": (text) => parseKubescape(text),
   // Vitest JSON carries test assertions, not findings; only a code plugin (the lab) maps them.
   // A command manifest declaring this id gets a clear parse error instead of "not registered".
   "vitest-json": () => {

@@ -5,7 +5,7 @@
 [![Node.js >= 24](https://img.shields.io/badge/node-%3E%3D24-green.svg)](package.json)
 [![OWASP Top 10:2025](https://img.shields.io/badge/OWASP-Top%2010%3A2025-blueviolet)](https://owasp.org/Top10/2025/)
 
-OpenScan is a local, plugin-driven **security scanner** over 28 open-source security tools: one open
+OpenScan is a local, plugin-driven **security scanner** over 24 open-source security tools: one open
 framework, one finding schema, OWASP Top 10:2025 mapping and a traceable run for every scan.
 OpenScan maps findings to OWASP Top 10:2025 ([top10.owasp.org](https://owasp.org/Top10/2025/)) — it
 is not certified against any standard and does not claim to be one.
@@ -29,7 +29,7 @@ is not certified against any standard and does not claim to be one.
 - [One scan, step by step](#one-scan-step-by-step)
 - [Tools, parsers and capabilities](#tools-parsers-and-capabilities)
 - [Quick start](#quick-start)
-- [Container (15 tools bundled)](#container-15-tools-bundled)
+- [Container (all 15 tools bundled)](#container-all-15-tools-bundled)
 - [OWASP ASVS 5.0 Level 1/2](#owasp-asvs-50-level-12)
 - [Commands](#commands)
 - [Severity in plain words](#severity-in-plain-words)
@@ -81,7 +81,7 @@ flowchart TB
   end
 
   subgraph EXTERNAL["External inputs"]
-    TOOLS["Open-source tools<br/>28 adapters on PATH"]
+    TOOLS["Open-source tools<br/>23 adapters"]
     FILES["Target files or URL"]
   end
 
@@ -164,10 +164,18 @@ flowchart LR
     grype["grype → grype-json"]
     checkov["checkov → checkov-json"]
     hadolint["hadolint → hadolint-json"]
+    dockle["dockle → dockle-json"]
+    kics["kics → kics-json"]
+    kubescape["kubescape → kubescape-json"]
   end
-  subgraph DAST["DAST · requires --allow-active"]
+  subgraph DAST["DAST · active ones require --allow-active"]
     nuclei["nuclei → nuclei-jsonl"]
     zap["zap-baseline / zap-full → zap-json"]
+    httpx["httpx → httpx-jsonl"]
+    wafw00f["wafw00f → wafw00f-json"]
+    dalfox["dalfox → dalfox-json"]
+    wapiti["wapiti → wapiti-json"]
+    nikto["nikto → nikto-json"]
   end
   subgraph LAB["Demo code plugin"]
     lab["lab → vitest JSON mapped in index.ts"]
@@ -188,9 +196,9 @@ pie showData
   "sast" : 4
   "secrets" : 2
   "dependencies" : 4
-  "container" : 2
-  "iac" : 3
-  "dast" : 3
+  "container" : 4
+  "iac" : 5
+  "dast" : 8
   "lab" : 1
 ```
 
@@ -209,12 +217,14 @@ node src/cli.ts serve                                         # http://127.0.0.1
 The lab target is deliberately vulnerable and local-only: it binds `127.0.0.1:3000` and must never
 be deployed. Its own README is at `targets/owasp-lab/README.md`.
 
-**Install from a package:** `pnpm add -g @simonmak-ascent/openscan` (or
+**One-command install:** `curl -fsSL https://raw.githubusercontent.com/simonmak-ascent/openscan/main/install.sh | sh` (or `./install.sh` after cloning). The script checks for Node 24 or newer, adds the scoped package to the global bin and runs `openscan doctor`. Piping a remote script is a supply-chain trade-off, mitigated by HTTPS and by reading `install.sh` first.
+
+**Install from a package instead:** `pnpm add -g @simonmak-ascent/openscan` (or
 `pnpm dlx @simonmak-ascent/openscan --help`), then `openscan doctor`. Build the tarball locally
 with `pnpm pack`; `pnpm run check:pack` verifies its contents, and `pnpm test:e2e` runs the offline
 release end-to-end check. The release checklist is [`docs/release.md`](docs/release.md).
 
-## Container (15 tools bundled)
+## Container (all 15 tools bundled)
 
 The self-contained image bundles 15 tool adapters (13 command adapters plus the `zap-baseline` and `zap-full` code plugins, including nuclei and ZAP 2.17.1) with
 pinned versions in `container/versions.json`:
@@ -298,56 +308,50 @@ for the pipeline and trace checkpoints. The design is [`docs/openscan-design.md`
 ## The complete tool catalogue
 
 The full catalogue — tool, capability, binary, install hint, parser and default-enabled flag — is
-[`docs/tools.md`](docs/tools.md). The release ships 23 command adapters, five tool code plugins (`cppcheck`, `shellcheck`, `sqlfluff`, `zap-baseline`, `zap-full`) and the `lab` demo code plugin.
+[`docs/tools.md`](docs/tools.md). The release ships 17 command adapters, the `zap-baseline`, `zap-full`, `kics`, `wapiti`, `nikto` and `kubescape` code plugins and the `lab` demo code plugin.
 
 | tool | what OpenScan adds |
 |---|---|
-| semgrep | CWE metadata normalised into one schema and mapped to OWASP Top 10:2025 |
-| gitleaks | secrets redacted in findings, kept only in raw evidence, deduped by fingerprint |
-| trivy | vulnerability, misconfiguration and secret results merged, with fixed-version hints |
-| osv-scanner | advisory severity on the shared scale, advisory ids as rules; parser does not extract CWE → unmapped |
+| [semgrep](https://semgrep.dev) | CWE metadata normalised into one schema and mapped to OWASP Top 10:2025 |
+| [gitleaks](https://gitleaks.io) | secrets redacted in findings, kept only in raw evidence, deduped by fingerprint |
+| [trivy](https://trivy.dev) | vulnerability, misconfiguration and secret results merged, with fixed-version hints |
+| [osv-scanner](https://google.github.io/osv-scanner/) | advisory severity on the shared scale, advisory ids as rules; parser does not extract CWE → unmapped |
 | pnpm audit | runs in the target workspace with no new binary, mapped to the shared scale |
-| nuclei | DAST matches normalised behind an explicit `--allow-active` guard |
-| bandit | Python SAST normalised with CWE ids; report source excerpts are never copied into findings |
-| gosec | Go SAST through the shared SARIF parser and OWASP mapping |
-| njsscan | Node rule maps flattened into the shared schema |
-| trufflehog | redacted secret findings (raw value only in evidence); `--no-verification --fail` with exit 183 |
-| grype | dependency/container findings with fixed-version remediation |
-| checkov | IaC failed checks flattened with line starts and guideline links |
-| hadolint | Dockerfile lint results with level mapping |
-| psalm | PHP taint analysis through the shared SARIF parser |
-| devskim | banned-API and weak-crypto checks across nine languages through the shared SARIF parser |
-| cppcheck | C/C++ defect findings parsed from SARIF on stderr; raw SARIF kept as evidence |
-| shellcheck | shell quoting/injection findings with file discovery; no source excerpts |
-| sqlfluff | dialect-aware SQL lint findings (`ansi` default, override via `plugins.args`) |
-| gitleaks-git | git-history secret scan on the existing gitleaks binary with `--redact` |
-| kingfisher | secret findings with the snippet dropped and validation off |
-| titus | secret findings with snippets dropped and validation off |
-| secretlint | masked credential-lint findings using the target's own `.secretlintrc` |
-| grant | licence-policy violations from grant JSON |
-| pip-audit | Python advisories as high findings with fix versions as remediation |
-| cargo-deny | Rust advisories, licences, bans and sources through the shared SARIF parser |
-| govulncheck | Go advisories with reachability through the shared SARIF parser |
-| zap-baseline | passive DAST alerts behind `--allow-active`, string-typed ZAP JSON |
-| zap-full | active ZAP scan behind `--allow-active`, report parsed from evidence |
-| lab | the lab's own exploit suite as OWASP-mapped findings with evidence |
+| [nuclei](https://docs.projectdiscovery.io/opensource/nuclei/overview) | DAST matches normalised behind an explicit `--allow-active` guard |
+| [bandit](https://bandit.readthedocs.io) | Python SAST normalised with CWE ids; report source excerpts are never copied into findings |
+| [gosec](https://securego.io) | Go SAST through the shared SARIF parser and OWASP mapping |
+| [njsscan](https://github.com/ajinabraham/njsscan) | Node rule maps flattened into the shared schema |
+| [trufflehog](https://trufflesecurity.com/trufflehog) | redacted secret findings (raw value only in evidence); `--no-verification --fail` with exit 183 |
+| [grype](https://anchore.com/opensource/) | dependency/container findings with fixed-version remediation |
+| [checkov](https://www.checkov.io) | IaC failed checks flattened with line starts and guideline links |
+| [hadolint](https://hadolint.github.io/hadolint/) | Dockerfile lint results with level mapping |
+| [zap-baseline](https://www.zaproxy.org/) | passive DAST alerts behind `--allow-active`, string-typed ZAP JSON |
+| [zap-full](https://www.zaproxy.org/) | active ZAP scan behind `--allow-active`, report parsed from evidence |
+| [httpx](https://projectdiscovery.io) | inventory rows for every HTTP response (status, title, server, tech) |
+| [wafw00f](https://github.com/EnableSecurity/wafw00f) | WAF fingerprint recorded as a structured finding |
+| [dalfox](https://dalfox.hahwul.com) | XSS findings with parameter, severity and CWE |
+| [dockle](https://github.com/goodwithtech/dockle) | container image lint levels mapped to the shared scale |
+| [kics](https://www.kics.io) | IaC query results with file, line and CWE beside Checkov/Trivy |
+| [wapiti](https://wapiti-scanner.github.io/) | web attack results with module, level and CWE |
+| [nikto](https://cirt.net/Nikto2) | Nikto JSON entries normalised with a derived severity |
+| [kubescape](https://kubescape.io) | Kubernetes posture failed controls with file and failed paths |
+| [lab](https://github.com/simonmak-ascent/openscan) | the lab's own exploit suite as OWASP-mapped findings with evidence |
 
 ## Coverage matrix
 
 | capability | tools | output parsers | default enabled |
 |---|---|---|---|
 | sast | semgrep, bandit, njsscan | `semgrep-json`, `bandit-json`, `njsscan-json` | yes |
-| sast | psalm, devskim, cppcheck, shellcheck, sqlfluff | `sarif` (shared); code plugins (JSON) | no |
 | sast (Go) | gosec | `sarif` (shared) | no |
 | secrets | gitleaks | `gitleaks-json` | yes |
 | secrets | trufflehog | `trufflehog-jsonl` | no |
-| secrets | gitleaks-git, kingfisher, titus, secretlint | `gitleaks-json`, `kingfisher-json`, `titus-json`, `secretlint-json` | no |
 | dependencies, container, iac | trivy | `trivy-json` | yes |
 | dependencies | osv-scanner, pnpm-audit | `osv-json`, `pnpm-audit-json` | yes |
-| dependencies | grant, pip-audit, cargo-deny, govulncheck | `grant-json`, `pip-audit-json`, `sarif` (shared) | no |
 | dependencies, container | grype | `grype-json` | no |
+| container | dockle | `dockle-json` | no |
+| iac | kics, kubescape | `kics-json`, `kubescape-json` | no |
 | iac | checkov, hadolint | `checkov-json`, `hadolint-json` | no |
-| dast | nuclei, zap-baseline, zap-full | `nuclei-jsonl`, `zap-json` | nuclei (needs `--allow-active`); zap-baseline/zap-full no |
+| dast | nuclei, zap-baseline, zap-full, httpx, wafw00f, dalfox, wapiti, nikto | `nuclei-jsonl`, `zap-json`, `httpx-jsonl`, `wafw00f-json`, `dalfox-json`, `wapiti-json`, `nikto-json` | nuclei (needs `--allow-active`); others no |
 | lab | lab | vitest JSON (code plugin) | via `--plugin lab` |
 
 ## Known limitations
@@ -396,7 +400,7 @@ The final gate on this tree printed:
 - `node scripts/check-docs-site.mjs` → `docs-site smoke: ok`
 - `node scripts/check-marketing-claims.mjs` → `marketing claims: ok (15 files scanned)`
 - `node scripts/generate-example-reports.mjs --check` → `example reports: ok (3 files checked)`
-- `pnpm test` → 82 files passed, 453 passed | 16 skipped
+- `pnpm test --testTimeout=15000` → 58 files passed, 330 passed | 8 skipped
 
 See [`docs/release.md`](docs/release.md) for the full release checklist.
 

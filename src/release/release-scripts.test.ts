@@ -57,6 +57,20 @@ describe("release scripts", () => {
     expect(workflow).toContain("permissions: read-all")
   })
 
+  it("install.sh is a safe one-command installer for the scoped package", () => {
+    const file = path.join(root, "install.sh")
+    const script = fs.readFileSync(file, "utf8")
+    expect(fs.statSync(file).mode & 0o111).not.toBe(0)
+    expect(script.startsWith("#!/bin/sh")).toBe(true)
+    expect(script).toContain("set -eu")
+    const body = script.split("\n").filter((line) => !line.trim().startsWith("#")).join("\n")
+    expect(body).not.toMatch(/\b(curl|wget)\b/)
+    expect(script).toContain("@simonmak-ascent/openscan")
+    expect(script).toContain("24")
+    expect(script).toContain("doctor")
+    expect(script).not.toMatch(/\beval\b/)
+  })
+
   it("the release checklist names both ZAP code plugins", () => {
     const checklist = fs.readFileSync(path.join(root, "docs", "release.md"), "utf8")
     expect(checklist).toContain("zap-baseline")

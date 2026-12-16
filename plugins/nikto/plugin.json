@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "nikto",
+  "name": "Nikto",
+  "version": "0.1.0",
+  "description": "HTTP server scanning via Nikto (active: it sends probe and injection requests, so it needs --allow-active); the JSON report is written into the evidence directory.",
+  "kind": "code",
+  "capabilities": ["dast"],
+  "targets": ["url"],
+  "requires": {
+    "binaries": ["nikto"]
+  },
+  "install": {
+    "hint": "Install Nikto from github.com/sullo/nikto (needs Perl)",
+    "url": "https://github.com/sullo/nikto"
+  },
+  "links": {
+    "homepage": "https://cirt.net/Nikto2",
+    "repository": "https://github.com/sullo/nikto",
+    "license": "GPL-3.0"
+  },
+  "valueAdd": "Normalises Nikto's JSON entries into the shared schema with a severity derived from the message.",
+  "entry": "./index.ts",
+  "exclusive": true
+}

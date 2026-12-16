@@ -45,11 +45,14 @@ export type ParserId =
   | "checkov-json"
   | "hadolint-json"
   | "zap-json"
-  | "kingfisher-json"
-  | "titus-json"
-  | "secretlint-json"
-  | "grant-json"
-  | "pip-audit-json"
+  | "httpx-jsonl"
+  | "wafw00f-json"
+  | "dalfox-json"
+  | "dockle-json"
+  | "kics-json"
+  | "wapiti-json"
+  | "nikto-json"
+  | "kubescape-json"
 
 export interface CommandSpec {
   /** `{target}`, `{workDir}`, `{evidenceDir}` are substituted before spawn. */

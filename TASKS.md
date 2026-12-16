@@ -232,17 +232,3 @@ Plan: `docs/openscan-gap-fix-plan.md` (13 atomic tasks, reviewed to `ship`).
 | 18.11 | Review gate and plan-state close | `reviewer` → `REVIEW-VERDICT: ship`; `security` → safe to ship locally; `plan-state --require-complete` → PASS | **done** |
 | 18.12 | Build and push `ghcr.io/simonmak-ascent/openscan:1.0.2` + `:latest` | `docker push` → `sha256:b418cb86…` (both tags); `docker manifest inspect` ok | **done** |
 | 18.13 | Tag `v1.0.2`, GitHub release and npm 1.0.2 with parity proof | `npm view @simonmak-ascent/openscan version` → 1.0.2; tag `v1.0.2` and the GitHub release are pushed right after this PR merges | **done** |
-
-## Work package 2026-12-16 · Tool expansion Wave 1
-
-Plan: `specs/tool-expansion/wave1-plan.md` (reviewed to `ship`; selection fixed by `specs/tool-expansion/shortlist.md`).
-
-| # | task | gate that was run | status |
-|---|---|---|---|
-| 19.1 | T1 contracts + Batch A shared-SARIF adapters (psalm, devskim, cargo-deny, govulncheck) | `pnpm exec vitest run src/core/schema.test.ts plugins/psalm plugins/devskim plugins/cargo-deny plugins/govulncheck` → passed | **done** |
-| 19.2 | T6-T11 command adapters and new parsers (gitleaks-git, grant, pip-audit, kingfisher, titus, secretlint) | `pnpm exec vitest run src/core/parsers/{kingfisher,titus,secretlint,grant,pip-audit}.test.ts plugins/{gitleaks-git,grant,pip-audit,kingfisher,titus,secretlint}` → passed | **done** |
-| 19.3 | T12-T14 code plugins (cppcheck, shellcheck, sqlfluff) + tsconfig.build and pack-check entries | `pnpm exec vitest run plugins/cppcheck plugins/shellcheck plugins/sqlfluff` → passed; `pnpm run check:pack` → ok | **done** |
-| 19.4 | T15-T18 count test, docs/tools.md, notices, CHANGELOG and the count sweep | `pnpm exec vitest run src/core/tools.test.ts src/docs-pages.test.ts src/docs-site.test.ts` → passed; `node scripts/check-marketing-claims.mjs` → ok | **done** |
-| 19.5 | Full verification gate | `pnpm test` → 82 files, 451 passed, 16 skipped; `pnpm typecheck` clean; `pnpm --filter owasp-lab test` → 21 passed; `pnpm test:e2e` → ok; `pnpm run check:pack` → ok; `pnpm run check:versions` → ok | **done** |
-| 19.6 | Review and security gates over the change-set | `reviewer` round 2 over packet `712c2c7b…` → `REVIEW-VERDICT: ship` (4 LOW notes, non-blocking); `security` re-check → `REVIEW-VERDICT: ship` (secretlint target-config execution closed with an inline config; psalm/pip-audit trust residuals documented); `pre-review.py` → PASS, 0 findings | **done** |
-| 19.7 | Post-merge verification on `main` | `gh pr view 24/25` → MERGED; `gh api .../contents/plugins/sqlfluff` and `.../parsers` list the new files on `main`; `git ls-remote --heads origin` → feature branches deleted; follow-up fixes merged as PR #25 | **done** |
