@@ -1,4 +1,4 @@
-# OpenScan self-contained container: all 15 tool adapters (13 command adapters plus the zap-baseline and zap-full code plugins) + the lab plugin runtime.
+# OpenScan self-contained container: the 15 bundled tool adapters (13 command adapters plus the zap-baseline and zap-full code plugins) + the lab plugin runtime.
 # Dependency versions are pinned here and mirrored in container/versions.json; the
 # versions-check stage fails if they drift. See docs/container.md.
 ARG PNPM_VERSION=10.30.3

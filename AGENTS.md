@@ -84,7 +84,7 @@ pnpm exec vitest run src/core/runner.test.ts -t "never spawns"   # single file /
   CSP `object-src 'none'` and `nosniff` on every response; static files live in `src/web/public`
   (compiled to `dist/src/web/public`); UI renders with `textContent`. Keep it read-only — a
   state-changing route would need a per-launch token.
-- Adapters: 13 command adapters + the `zap-baseline` and `zap-full` code plugins + the `lab` code plugin. Default enable list (`openscan.config.json`):
+- Adapters: 23 command adapters + the `zap-baseline`, `zap-full`, `cppcheck`, `shellcheck` and `sqlfluff` code plugins + the `lab` code plugin (28 tool adapters, 29 plugins). Default enable list (`openscan.config.json`):
   semgrep, gitleaks, trivy, osv-scanner, pnpm-audit, nuclei, bandit, njsscan. Opt-in ones have real
   reasons: gosec exits non-zero on non-Go targets, hadolint needs a root `Dockerfile`, trufflehog
   is heavy/AGPL, grype/checkov/zap-baseline need network/Docker assets. Adapter tests use a
@@ -101,7 +101,7 @@ pnpm exec vitest run src/core/runner.test.ts -t "never spawns"   # single file /
   indirection). GitHub tags/releases `v1.0.0` and `v1.0.1` are protected/immutable; `main` requires PRs
   (`compliance.json`, deploy kind `none` — local-only tool).
 - Container: `container/versions.json` is the single source of dependency versions; the Dockerfile
-  enforces it via `scripts/check-versions.mjs` and installs all 15 tool adapters plus the lab
+  enforces it via `scripts/check-versions.mjs` and installs the 15 bundled tool adapters plus the lab
   runtime into a non-root image (`docs/container.md`; smoke: `scripts/container-smoke.sh`,
   `pnpm run test:container`). The Docker image is published to
   `ghcr.io/simonmak-ascent/openscan`; the npm package version and the image tag are kept identical

@@ -104,6 +104,11 @@ describe("PluginManifestSchema", () => {
       "checkov-json",
       "hadolint-json",
       "zap-json",
+      "kingfisher-json",
+      "titus-json",
+      "secretlint-json",
+      "grant-json",
+      "pip-audit-json",
     ]) {
       const result = PluginManifestSchema.safeParse({
         ...commandManifest,

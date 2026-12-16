@@ -457,7 +457,7 @@ describe("new marketing landing pages", () => {
     expect(ci).toContain("--allow-active")
     expect(ci).toMatch(/not\s+certified/)
 
-    expect((pages.get("tools") ?? "").split("\n").find((line) => line.startsWith("# ")) ?? "").toContain("15")
+    expect((pages.get("tools") ?? "").split("\n").find((line) => line.startsWith("# ")) ?? "").toContain("28")
     expect(pages.get("tools") ?? "").toContain("owasp-top10-2025.html")
     expect(pages.get("plugins") ?? "").toContain("adapter_request.yml")
     expect(pages.get("plugins") ?? "").toContain("ci-integration.html")

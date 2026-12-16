@@ -6,6 +6,18 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Tool-expansion Wave 1: 13 new opt-in adapters (10 command adapters and 3 code plugins) —
+  `psalm`, `devskim`, `cppcheck`, `shellcheck`, `sqlfluff` (SAST), `gitleaks-git`, `kingfisher`,
+  `titus`, `secretlint` (secrets) and `grant`, `pip-audit`, `cargo-deny`, `govulncheck`
+  (dependencies).
+- Five new parser ids: `kingfisher-json`, `titus-json`, `secretlint-json`, `grant-json`,
+  `pip-audit-json`; Psalm, DevSkim, cargo-deny and govulncheck reuse the shared SARIF parser and
+  `gitleaks-git` reuses `gitleaks-json`.
+- Built-in plugins grow from 16 to 29 (28 tool adapters plus the `lab` demo); the container image
+  keeps its 15 bundled adapters.
+
 ## [1.0.2] - 2026-12-16
 
 The full tool catalogue container release: npm 1.0.2 and `ghcr.io/simonmak-ascent/openscan:1.0.2` are the same release.
