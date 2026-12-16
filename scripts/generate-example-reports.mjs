@@ -282,6 +282,9 @@ function generate() {
       pdf: join(tmp, "clean.pdf"),
     }
     const jsonObj = rewriteStrings(JSON.parse(readFileSync(raw.json, "utf8")), reps)
+    // Baseline comparison depends on the authoring machine's run history; drop it so the
+    // committed example is deterministic everywhere.
+    for (const finding of jsonObj.findings ?? []) delete finding.newSinceBaseline
     writeFileSync(clean.json, `${JSON.stringify(jsonObj, null, 2)}\n`, "utf8")
     const sarifObj = rewriteStrings(JSON.parse(readFileSync(raw.sarif, "utf8")), reps)
     writeFileSync(clean.sarif, `${JSON.stringify(sarifObj, null, 2)}\n`, "utf8")

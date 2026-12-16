@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { dedupeFindings, normaliseFindings } from "../../src/core/findings.ts"
-import { challengeOwasp, mapTestResults } from "./index.ts"
+import { challengeOwasp, mapTestResults, toPosix, toRelativeFile } from "./index.ts"
 
 const file = "/repo/targets/owasp-lab/src/server.test.ts"
 
@@ -11,6 +11,34 @@ describe("challengeOwasp", () => {
     expect(challengeOwasp("A05-SQLi")).toBe("A05")
     expect(challengeOwasp("A05-CMD")).toBe("A05")
     expect(challengeOwasp("LLM01")).toBe("LLM01")
+  })
+})
+
+describe("toRelativeFile", () => {
+  it("normalises Windows separators to POSIX on any platform", () => {
+    expect(toPosix("src\\server.test.ts")).toBe("src/server.test.ts")
+    expect(toPosix("src/server.test.ts")).toBe("src/server.test.ts")
+    expect(toPosix("a\\b/c\\d.ts")).toBe("a/b/c/d.ts")
+  })
+
+  it("makes an absolute test path target-relative with POSIX separators", () => {
+    expect(toRelativeFile("/repo/targets/owasp-lab", "/repo/targets/owasp-lab/src/server.test.ts")).toBe(
+      "src/server.test.ts",
+    )
+    expect(toRelativeFile("/repo/targets/owasp-lab", undefined)).toBeUndefined()
+    expect(toRelativeFile("/repo/targets/owasp-lab", "already/relative.ts")).toBe("already/relative.ts")
+  })
+
+  it("gives the same fingerprint for the same test in two different checkouts", () => {
+    const first = normaliseFindings(
+      [{ rule: "A01", severity: "high", message: "m", file: toRelativeFile("/a/targets/owasp-lab", "/a/targets/owasp-lab/src/server.test.ts") }],
+      "lab",
+    )
+    const second = normaliseFindings(
+      [{ rule: "A01", severity: "high", message: "m", file: toRelativeFile("/b/targets/owasp-lab", "/b/targets/owasp-lab/src/server.test.ts") }],
+      "lab",
+    )
+    expect(first[0]?.id).toBe(second[0]?.id)
   })
 })
 
