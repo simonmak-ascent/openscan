@@ -32,6 +32,8 @@ import { parseZap } from "./zap.ts"
 import { parseBetterleaks } from "./betterleaks.ts"
 import { parseCargoAudit } from "./cargo-audit.ts"
 import { parseGrant } from "./grant.ts"
+import { parseFfufJsonl } from "./ffuf.ts"
+import { parseKatanaJsonl } from "./katana.ts"
 import { parseKingfisher } from "./kingfisher.ts"
 import { parsePatty } from "./patty.ts"
 import { parsePipAudit } from "./pip-audit.ts"
@@ -104,6 +106,8 @@ const PARSERS: Partial<Record<ParserId, Parser>> = {
   "betterleaks-json": (text) => parseBetterleaks(text),
   "patty-json": (text) => parsePatty(text),
   "cargo-audit-json": (text) => parseCargoAudit(text),
+  "katana-jsonl": (text) => parseKatanaJsonl(text),
+  "ffuf-jsonl": (text) => parseFfufJsonl(text),
   "httpx-jsonl": (text) => parseHttpx(text),
   "wafw00f-json": (text) => parseWafw00f(text),
   "dalfox-json": (text) => parseDalfox(text),

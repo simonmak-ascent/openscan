@@ -1,9 +1,9 @@
 ---
 layout: default
-title: "OpenScan tool catalogue — 50 open-source security tools"
-description: "OpenScan tool catalogue: 50 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
+title: "OpenScan tool catalogue — 52 open-source security tools"
+description: "OpenScan tool catalogue: 52 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
 ---
-# OpenScan tool catalogue: 50 open-source security tools
+# OpenScan tool catalogue: 52 open-source security tools
 
 Everything OpenScan can run, in one table. Run `node src/cli.ts doctor [--json]` to check which
 tools are installed on this machine, their versions and the install hint for any missing one.
@@ -64,14 +64,16 @@ Related pages: [OWASP Top 10:2025 mapping](owasp-top10-2025.html) ·
 | [syft](https://github.com/anchore/syft) | dependencies | `syft` | release binary | CycloneDX BOM (code plugin) | no |
 | [cdxgen](https://cyclonedx.github.io/cdxgen/) | dependencies | `cdxgen` | `npm install -g @cdxgen/cdxgen` | CycloneDX BOM (code plugin) | no |
 | [cyclonedx](https://cyclonedx.org) | dependencies | `cyclonedx` | release binary | validation report (code plugin) | no |
+| [katana](https://projectdiscovery.io) | dast | `katana` | `go install github.com/projectdiscovery/katana/cmd/katana@latest` | `katana-jsonl` | no (needs `--allow-active`) |
+| [ffuf](https://ffuf.io) | dast | `ffuf` | `go install github.com/ffuf/ffuf/v2@latest` | `ffuf-jsonl` | no (needs `--allow-active`) |
 | [kubera](https://github.com/dmdhrumilmistry/kubera) | secrets | `kubera` | release binary | `sarif` (shared) | no |
 | [spotbugs](https://spotbugs.github.io) | sast | `spotbugs` | SpotBugs release + Find Security Bugs jar (needs a JRE) | `sarif` (shared, code plugin) | no |
 
 ```mermaid
 pie showData
-  title Command adapters: default-enabled vs opt-in (36)
+  title Command adapters: default-enabled vs opt-in (38)
   "default-enabled" : 8
-  "opt-in" : 28
+  "opt-in" : 30
 ```
 
 ## How OpenScan wraps any tool

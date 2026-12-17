@@ -21,6 +21,7 @@ function copyDir(from, to) {
   for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
     const src = path.join(from, entry.name)
     const dest = path.join(to, entry.name)
+    if (entry.isSymbolicLink()) throw new Error(`build: refusing symlink ${src}`)
     if (entry.isDirectory()) copyDir(src, dest)
     else fs.copyFileSync(src, dest)
   }
@@ -42,6 +43,10 @@ for (const entry of fs.readdirSync(pluginsDir, { withFileTypes: true })) {
   const targetDir = path.join(dist, "plugins", entry.name)
   fs.mkdirSync(targetDir, { recursive: true })
   fs.writeFileSync(path.join(targetDir, "plugin.json"), `${JSON.stringify(manifest, null, 2)}\n`)
+  // Bundled assets (wordlists, policies, schemas, rules) travel beside the manifest, because
+  // a manifest that points at {pluginDir}/assets/ resolves under dist/ in the package.
+  const assets = path.join(pluginsDir, entry.name, "assets")
+  if (fs.existsSync(assets)) copyDir(assets, path.join(targetDir, "assets"))
 }
 
 // Web UI assets are read relative to the compiled server, so they travel with it.

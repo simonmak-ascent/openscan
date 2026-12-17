@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "katana",
+  "name": "katana",
+  "version": "0.1.0",
+  "description": "Headless-capable web crawler via katana, JSONL on stdout. The crawl is endpoint discovery for later stages: the parser returns one informational inventory finding and the raw JSONL stays in evidence. URL target behind the DAST gate; bounded rate.",
+  "kind": "command",
+  "capabilities": [
+    "dast"
+  ],
+  "targets": [
+    "url"
+  ],
+  "requires": {
+    "binaries": [
+      "katana"
+    ]
+  },
+  "install": {
+    "hint": "go install github.com/projectdiscovery/katana/cmd/katana@latest",
+    "url": "https://github.com/projectdiscovery/katana"
+  },
+  "links": {
+    "homepage": "https://projectdiscovery.io",
+    "repository": "https://github.com/projectdiscovery/katana",
+    "license": "MIT"
+  },
+  "valueAdd": "Adds JS-aware endpoint discovery to seed later DAST stages, bounded by rate and reduced to one inventory finding.",
+  "command": {
+    "argv": [
+      "katana",
+      "-u={target}",
+      "-jsonl",
+      "-silent",
+      "-rl",
+      "10",
+      "-c",
+      "5",
+      "-duc"
+    ],
+    "parser": "katana-jsonl",
+    "exitCodes": {
+      "findings": [
+        0
+      ]
+    }
+  }
+}

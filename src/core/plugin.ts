@@ -74,6 +74,8 @@ export type ParserId =
   | "betterleaks-json"
   | "patty-json"
   | "cargo-audit-json"
+  | "katana-jsonl"
+  | "ffuf-jsonl"
 
 export interface CommandSpec {
   /** `{target}`, `{host}`, `{workDir}`, `{evidenceDir}` and `{pluginDir}` are substituted before spawn. */

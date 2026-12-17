@@ -52,6 +52,8 @@ OpenScan itself is MIT-licensed under [`LICENSE`](LICENSE).
 | syft | syft | https://github.com/anchore/syft | Apache-2.0 |
 | cdxgen | cdxgen | https://cyclonedx.github.io/cdxgen/ | Apache-2.0 |
 | cyclonedx | cyclonedx-cli | https://cyclonedx.org | Apache-2.0 |
+| katana | katana | https://projectdiscovery.io | MIT |
+| ffuf | ffuf | https://ffuf.io | MIT |
 
 ## Notes
 
