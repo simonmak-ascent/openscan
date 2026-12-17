@@ -226,7 +226,7 @@ release end-to-end check. The release checklist is [`docs/release.md`](docs/rele
 
 ## Container (the tool set bundled)
 
-The self-contained image bundles every adapter whose tool installs as a single binary (all plugins except KICS and Kubescape, including nuclei and ZAP 2.17.1) with
+The self-contained image bundles the pinned container tool set (25 of the 63 plugins, including nuclei and ZAP 2.17.1; KICS, Kubescape and the adapters added later are not bundled) with
 pinned versions in `container/versions.json`:
 
 ```bash
@@ -444,12 +444,12 @@ The final gate on this tree printed:
 
 - `pnpm typecheck` → clean
 - `pnpm --filter owasp-lab test` → 21 passed
-- `pnpm test:e2e` → `release e2e: ok (12 findings, 11 OWASP ids, SARIF 1.1.0, PDF, trace, doctor, template)`
+- `pnpm test:e2e` → `release e2e: ok (12 findings, 11 OWASP ids, SARIF 1.1.0, PDF, trace, doctor, template, AI review)`
 - `pnpm run check:pack` → `pack-check: ok (all required entries present, no forbidden content, packed bin runs)`
 - `node scripts/check-docs-site.mjs` → `docs-site smoke: ok`
-- `node scripts/check-marketing-claims.mjs` → `marketing claims: ok (15 files scanned)`
+- `node scripts/check-marketing-claims.mjs` → `marketing claims: ok (16 files scanned)`
 - `node scripts/generate-example-reports.mjs --check` → `example reports: ok (3 files checked)`
-- `pnpm test --testTimeout=15000` → 58 files passed, 330 passed | 8 skipped
+- `pnpm test` → 146 files passed, 667 passed | 43 skipped
 
 See [`docs/release.md`](docs/release.md) for the full release checklist.
 

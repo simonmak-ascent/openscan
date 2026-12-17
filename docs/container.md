@@ -5,9 +5,9 @@ description: Container build, run contract and pinned dependency versions
 ---
 # OpenScan container
 
-A self-contained image that bundles OpenScan 1.1.0 with every adapter whose tool installs as a
-single binary (all plugins except KICS and Kubescape) and the `lab` plugin's Node/pnpm runtime,
-their versions pinned in `container/versions.json` and enforced
+A self-contained image that bundles OpenScan 1.1.0 with the pinned container set (25 of the 63
+plugins, including the demo `lab` plugin; KICS, Kubescape and adapters added later are not
+bundled) and the tools' versions pinned in `container/versions.json` and enforced
 at build time by `scripts/check-versions.mjs`. The npm package still bundles no tools; the image
 does, under their own licences (`THIRD-PARTY-NOTICES.md`).
 
@@ -77,7 +77,7 @@ into the runtime image.
 
 The smoke enforces a 4096 MB size budget.
 
-Two adapters are deliberately not bundled because upstream ships no single installable binary: KICS (its GitHub releases carry no assets) and Kubescape v4 (split into downloader/server components). Install them yourself from source or their container if you need them.
+KICS and Kubescape are not bundled because upstream ships no single installable binary for them (KICS releases carry no assets; Kubescape v4 is split into downloader/server components); adapters added after the container work are not in the pinned set yet. Install any of them yourself from source or their container if you need them.
 
 The image is **version and checksum pinned, not bit-for-bit reproducible**: apt, PyPI, npm and
 release downloads are version-pinned with release checksums where available, but image rebuilds are
