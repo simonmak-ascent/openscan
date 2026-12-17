@@ -39,6 +39,7 @@ import { parseConftest } from "./conftest.ts"
 import { parseFfufJsonl } from "./ffuf.ts"
 import { parseFloss } from "./floss.ts"
 import { parseGobusterText } from "./gobuster.ts"
+import { parseGuarddog } from "./guarddog.ts"
 import { parseKatanaJsonl } from "./katana.ts"
 import { parseKingfisher } from "./kingfisher.ts"
 import { parseNaabuJsonl } from "./naabu.ts"
@@ -122,6 +123,7 @@ const PARSERS: Partial<Record<ParserId, Parser>> = {
   "kubeconform-json": (text) => parseKubeconform(text),
   "conftest-json": (text) => parseConftest(text),
   "yara-json": (text) => parseYaraJson(text),
+  "guarddog-json": (text) => parseGuarddog(text),
   "httpx-jsonl": (text) => parseHttpx(text),
   "wafw00f-json": (text) => parseWafw00f(text),
   "dalfox-json": (text) => parseDalfox(text),

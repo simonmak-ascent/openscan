@@ -62,6 +62,7 @@ OpenScan itself is MIT-licensed under [`LICENSE`](LICENSE).
 | kubeconform | kubeconform | https://github.com/yannh/kubeconform | Apache-2.0 |
 | conftest | conftest | https://www.conftest.dev | Apache-2.0 |
 | yara-x | yara-x | https://virustotal.github.io/yara-x/ | BSD-3-Clause |
+| guarddog | guarddog | https://github.com/DataDog/guarddog | Apache-2.0 |
 | kubernetes-json-schema (bundled schemas) | kubernetes-json-schema | https://github.com/yannh/kubernetes-json-schema | Apache-2.0 |
 
 ## Notes

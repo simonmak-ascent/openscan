@@ -8,6 +8,9 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ### Added
 
+- `guarddog` adapter (local-path malicious-package heuristics, unsandboxed explicitly) and the
+  `guarddog-json` parser, which drops guarddog's source excerpts and refuses a report whose rules errored.
+
 - Wave 2 batches B to D (part): `betterleaks`, `patty`, `cargo-audit`, `syft`, `cdxgen`, `cyclonedx`,
   `katana`, `ffuf` and `schemathesis` adapters (secrets, dependency audit, SBOM generation/validation,
   bounded URL crawling/discovery and spec-driven API testing), the parser ids `betterleaks-json`,
@@ -17,10 +20,8 @@ All notable changes to OpenScan are recorded here. The format follows
 
 - Tool-expansion Wave 2, Batch A: `opengrep`, `kube-score`, `tflint`, `ansible-lint`, `kubera` and
   `spotbugs` adapters, all opt-in (Opengrep, TFLint, ansible-lint and Kubera are parsed through the
-  shared SARIF parser; kube-score and SpotBugs are code plugins that feed it). `joern` and `guarddog` are deferred: joern-scan exposes no
-  machine-readable findings output, and guarddog's local-path mode still needs registry metadata
-  over the network plus heavy Python deps (semgrep, yara-python, pygit2), so it belongs in a later
-  network-aware batch.
+  shared SARIF parser; kube-score and SpotBugs are code plugins that feed it). `joern` is deferred:
+  joern-scan exposes no machine-readable findings output.
 - Restored the tool-expansion Wave 1 adapters on top of the pentest expansion: `psalm`, `devskim`,
   `cppcheck`, `shellcheck`, `sqlfluff` (SAST), `gitleaks-git`, `kingfisher`, `titus`, `secretlint`
   (secrets), `grant`, `pip-audit`, `cargo-deny`, `govulncheck` (dependencies), with the parser ids

@@ -83,6 +83,7 @@ export type ParserId =
   | "kubeconform-json"
   | "conftest-json"
   | "yara-json"
+  | "guarddog-json"
 
 export interface CommandSpec {
   /** `{target}`, `{host}`, `{workDir}`, `{evidenceDir}` and `{pluginDir}` are substituted before spawn. */
