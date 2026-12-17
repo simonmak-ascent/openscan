@@ -89,8 +89,8 @@ describe("built-in plugin manifests", () => {
     .map((entry) => entry.name)
     .filter((name) => fs.existsSync(path.join(pluginsDir, name, "plugin.json")))
 
-  it("all twenty-six built-ins carry an https homepage and a non-empty valueAdd", () => {
-    expect(dirs).toHaveLength(26)
+  it("all forty-five built-ins carry an https homepage and a non-empty valueAdd", () => {
+    expect(dirs).toHaveLength(45)
     for (const dir of dirs) {
       const manifest = PluginManifestSchema.parse(
         JSON.parse(fs.readFileSync(path.join(pluginsDir, dir, "plugin.json"), "utf8")),
@@ -102,5 +102,31 @@ describe("built-in plugin manifests", () => {
         expect(manifest.links?.repository, `${dir} repository`).toMatch(/^https:\/\//)
       }
     }
+  })
+
+  it("keeps the tool catalogue's pie in step with the manifests and the default-enable list", () => {
+    // The pie in docs/tools.md is the one hand-maintained count: derive it here so a new
+    // adapter cannot land with stale numbers (the drift this assertion exists to stop).
+    const kinds = dirs.map((dir) => {
+      const manifest = PluginManifestSchema.parse(
+        JSON.parse(fs.readFileSync(path.join(pluginsDir, dir, "plugin.json"), "utf8")),
+      )
+      return { dir, kind: manifest.kind }
+    })
+    const command = kinds.filter((entry) => entry.kind === "command").map((entry) => entry.dir)
+    const config = JSON.parse(
+      fs.readFileSync(path.resolve(pluginsDir, "..", "openscan.config.json"), "utf8"),
+    ) as { plugins: { enable: string[] } }
+    const enabledCommand = config.plugins.enable.filter((id) => command.includes(id))
+    const pie = fs.readFileSync(
+      path.resolve(pluginsDir, "..", "docs", "tools.md"),
+      "utf8",
+    )
+    const optIn = Number(/^\s*"opt-in" : (\d+)$/m.exec(pie)?.[1])
+    const defaultEnabled = Number(/^\s*"default-enabled" : (\d+)$/m.exec(pie)?.[1])
+    const pieTotal = Number(/^\s*title Command adapters: .*\((\d+)\)$/m.exec(pie)?.[1])
+    expect(defaultEnabled, "pie default-enabled").toBe(enabledCommand.length)
+    expect(optIn, "pie opt-in").toBe(command.length - enabledCommand.length)
+    expect(pieTotal, "pie total").toBe(command.length)
   })
 })

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "pip-audit",
+  "name": "pip-audit",
+  "version": "0.1.0",
+  "description": "Python project dependency audit via pip-audit. Project mode installs the target's declared dependencies into a temporary virtual environment (pip), so only scan Python projects you trust; it needs network access to PyPI/OSV advisory data. Vulnerability advisories carry no severity field, so each is reported as high with fix versions as remediation.",
+  "kind": "command",
+  "capabilities": [
+    "dependencies"
+  ],
+  "targets": [
+    "path"
+  ],
+  "requires": {
+    "binaries": [
+      "pip-audit"
+    ]
+  },
+  "install": {
+    "hint": "pipx install pip-audit",
+    "url": "https://github.com/pypa/pip-audit"
+  },
+  "links": {
+    "homepage": "https://github.com/pypa/pip-audit",
+    "repository": "https://github.com/pypa/pip-audit",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Adds Python dependency auditing; its JSON shape mirrors the existing npm audit parser, with fix versions turned into remediation hints.",
+  "command": {
+    "argv": [
+      "pip-audit",
+      "--format",
+      "json",
+      "--progress-spinner",
+      "off",
+      "{target}"
+    ],
+    "parser": "pip-audit-json",
+    "exitCodes": {
+      "findings": [
+        0,
+        1
+      ]
+    },
+    "timeoutMs": 180000
+  }
+}

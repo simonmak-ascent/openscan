@@ -6,6 +6,19 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Tool-expansion Wave 2, Batch A: `opengrep`, `kube-score`, `tflint`, `ansible-lint`, `kubera` and
+  `spotbugs` adapters, all opt-in (Opengrep, TFLint, ansible-lint and Kubera are parsed through the
+  shared SARIF parser; kube-score and SpotBugs are code plugins that feed it). `joern` and `guarddog` are deferred: joern-scan exposes no
+  machine-readable findings output, and guarddog's local-path mode still needs registry metadata
+  over the network plus heavy Python deps (semgrep, yara-python, pygit2), so it belongs in a later
+  network-aware batch.
+- Restored the tool-expansion Wave 1 adapters on top of the pentest expansion: `psalm`, `devskim`,
+  `cppcheck`, `shellcheck`, `sqlfluff` (SAST), `gitleaks-git`, `kingfisher`, `titus`, `secretlint`
+  (secrets), `grant`, `pip-audit`, `cargo-deny`, `govulncheck` (dependencies), with the parser ids
+  `kingfisher-json`, `titus-json`, `secretlint-json`, `grant-json`, `pip-audit-json`.
+
 ## [1.0.2] - 2026-12-16
 
 The full tool catalogue container release: npm 1.0.2 and `ghcr.io/simonmak-ascent/openscan:1.0.2` are the same release.

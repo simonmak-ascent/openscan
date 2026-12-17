@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "cppcheck",
+  "name": "Cppcheck",
+  "version": "0.1.0",
+  "description": "C/C++ defect analysis via Cppcheck. Cppcheck writes SARIF to stderr by default; the plugin captures it, keeps the raw report as evidence and parses it with the shared sarif parser. GPL-3.0-or-later, so it stays opt-in like hadolint.",
+  "kind": "code",
+  "capabilities": ["sast"],
+  "targets": ["path"],
+  "requires": { "binaries": ["cppcheck"] },
+  "install": { "hint": "apt install cppcheck (or a release binary)", "url": "https://cppcheck.sourceforge.io" },
+  "links": {
+    "homepage": "https://cppcheck.sourceforge.io",
+    "repository": "https://github.com/danmar/cppcheck",
+    "license": "GPL-3.0-or-later"
+  },
+  "valueAdd": "Closes the C/C++ defect gap (buffer misuse, uninitialised use, dangerous APIs) through the shared SARIF parser, raw SARIF kept as evidence.",
+  "entry": "./index.ts"
+}
