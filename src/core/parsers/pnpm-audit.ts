@@ -38,9 +38,11 @@ export function parsePnpmAudit(text: string): RawFinding[] {
   } catch (error) {
     throw new Error(`pnpm-audit-json: output is not JSON`)
   }
+  if (doc === null || typeof doc !== "object") throw new Error("pnpm-audit-json: expected a JSON object")
   const findings: RawFinding[] = []
-  if (doc.advisories !== undefined) {
+  if (doc.advisories !== undefined && doc.advisories !== null) {
     for (const [id, advisory] of Object.entries(doc.advisories)) {
+      if (advisory === null || typeof advisory !== "object") throw new Error("pnpm-audit-json: malformed advisory entry")
       const cwe = cweList(advisory.cwe)
       findings.push({
         rule: advisory.title !== undefined ? `npm-audit-${id}` : id,

@@ -51,10 +51,13 @@ export function parseTrivy(text: string): RawFinding[] {
   } catch (error) {
     throw new Error(`trivy-json: output is not JSON`)
   }
+  if (doc === null || typeof doc !== "object") throw new Error("trivy-json: expected a JSON object")
   if (!Array.isArray(doc.Results)) throw new Error("trivy-json: no Results[]")
   const findings: RawFinding[] = []
   for (const result of doc.Results) {
+    if (result === null || typeof result !== "object") throw new Error("trivy-json: malformed result entry")
     for (const vuln of result.Vulnerabilities ?? []) {
+      if (vuln === null || typeof vuln !== "object") throw new Error("trivy-json: malformed vulnerability entry")
       const fixed = vuln.FixedVersion !== undefined && vuln.FixedVersion !== ""
       findings.push({
         rule: vuln.VulnerabilityID ?? "trivy-vulnerability",
@@ -68,6 +71,7 @@ export function parseTrivy(text: string): RawFinding[] {
       })
     }
     for (const misconfig of result.Misconfigurations ?? []) {
+      if (misconfig === null || typeof misconfig !== "object") throw new Error("trivy-json: malformed misconfiguration entry")
       findings.push({
         rule: misconfig.ID ?? "trivy-misconfig",
         title: misconfig.Title,
@@ -80,6 +84,7 @@ export function parseTrivy(text: string): RawFinding[] {
       })
     }
     for (const secret of result.Secrets ?? []) {
+      if (secret === null || typeof secret !== "object") throw new Error("trivy-json: malformed secret entry")
       findings.push({
         rule: secret.RuleID ?? "trivy-secret",
         title: secret.Title,

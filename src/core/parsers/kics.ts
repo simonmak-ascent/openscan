@@ -44,6 +44,7 @@ export function parseKics(text: string): RawFinding[] {
   if (!Array.isArray(doc.results)) throw new ParseError("kics-json: no results[]")
   const findings: RawFinding[] = []
   for (const result of doc.results) {
+    if (result === null || typeof result !== "object") throw new ParseError("kics-json: malformed result entry")
     const cwe =
       result.cwe !== undefined && /^CWE-\d+$/i.test(result.cwe) ? [result.cwe.toUpperCase()] : []
     const base = {
@@ -54,6 +55,7 @@ export function parseKics(text: string): RawFinding[] {
       ...(cwe.length > 0 ? { cwe } : {}),
     }
     for (const file of result.files ?? []) {
+      if (file === null || typeof file !== "object") throw new ParseError("kics-json: malformed file entry")
       findings.push({
         ...base,
         ...(file.file_name !== undefined ? { file: file.file_name } : {}),

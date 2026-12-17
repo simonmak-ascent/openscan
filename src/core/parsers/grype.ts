@@ -41,8 +41,10 @@ export function parseGrype(text: string): RawFinding[] {
   } catch {
     throw new Error("grype-json: output is not JSON")
   }
+  if (doc === null || typeof doc !== "object") throw new Error("grype-json: expected a JSON object")
   if (!Array.isArray(doc.matches)) throw new Error("grype-json: no matches[]")
   return doc.matches.map((match) => {
+    if (match === null || typeof match !== "object") throw new Error("grype-json: malformed match entry")
     const vuln = match.vulnerability ?? {}
     const artifact = match.artifact ?? {}
     const fixed = vuln.fix?.versions ?? []
