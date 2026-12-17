@@ -59,6 +59,9 @@ OpenScan itself is MIT-licensed under [`LICENSE`](LICENSE).
 | checkdmarc | checkdmarc | https://domainaware.github.io/checkdmarc/ | Apache-2.0 |
 | gobuster | gobuster | https://github.com/OJ/gobuster | Apache-2.0 |
 | floss | FLOSS | https://github.com/mandiant/flare-floss | Apache-2.0 |
+| kubeconform | kubeconform | https://github.com/yannh/kubeconform | Apache-2.0 |
+| conftest | conftest | https://www.conftest.dev | Apache-2.0 |
+| kubernetes-json-schema (bundled schemas) | kubernetes-json-schema | https://github.com/yannh/kubernetes-json-schema | Apache-2.0 |
 
 ## Notes
 

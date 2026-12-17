@@ -80,6 +80,8 @@ export type ParserId =
   | "checkdmarc-json"
   | "gobuster-text"
   | "floss-json"
+  | "kubeconform-json"
+  | "conftest-json"
 
 export interface CommandSpec {
   /** `{target}`, `{host}`, `{workDir}`, `{evidenceDir}` and `{pluginDir}` are substituted before spawn. */

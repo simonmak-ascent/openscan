@@ -25,6 +25,7 @@ import { parseDalfox } from "./dalfox.ts"
 import { parseDockle } from "./dockle.ts"
 import { parseHttpx } from "./httpx.ts"
 import { parseKics } from "./kics.ts"
+import { parseKubeconform } from "./kubeconform.ts"
 import { parseKubescape } from "./kubescape.ts"
 import { parseWafw00f } from "./wafw00f.ts"
 import { parseWapiti } from "./wapiti.ts"
@@ -33,6 +34,7 @@ import { parseBetterleaks } from "./betterleaks.ts"
 import { parseCargoAudit } from "./cargo-audit.ts"
 import { parseGrant } from "./grant.ts"
 import { parseCheckdmarc } from "./checkdmarc.ts"
+import { parseConftest } from "./conftest.ts"
 import { parseFfufJsonl } from "./ffuf.ts"
 import { parseFloss } from "./floss.ts"
 import { parseGobusterText } from "./gobuster.ts"
@@ -116,6 +118,8 @@ const PARSERS: Partial<Record<ParserId, Parser>> = {
   "checkdmarc-json": (text) => parseCheckdmarc(text),
   "gobuster-text": (text) => parseGobusterText(text),
   "floss-json": (text) => parseFloss(text),
+  "kubeconform-json": (text) => parseKubeconform(text),
+  "conftest-json": (text) => parseConftest(text),
   "httpx-jsonl": (text) => parseHttpx(text),
   "wafw00f-json": (text) => parseWafw00f(text),
   "dalfox-json": (text) => parseDalfox(text),
