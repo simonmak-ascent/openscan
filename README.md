@@ -5,7 +5,7 @@
 [![Node.js >= 24](https://img.shields.io/badge/node-%3E%3D24-green.svg)](package.json)
 [![OWASP Top 10:2025](https://img.shields.io/badge/OWASP-Top%2010%3A2025-blueviolet)](https://owasp.org/Top10/2025/)
 
-OpenScan is a local, plugin-driven **security scanner** over 24 open-source security tools: one open
+OpenScan is a local, plugin-driven **security scanner** over 44 open-source security tools: one open
 framework, one finding schema, OWASP Top 10:2025 mapping and a traceable run for every scan.
 OpenScan maps findings to OWASP Top 10:2025 ([top10.owasp.org](https://owasp.org/Top10/2025/)) — it
 is not certified against any standard and does not claim to be one.
@@ -81,7 +81,7 @@ flowchart TB
   end
 
   subgraph EXTERNAL["External inputs"]
-    TOOLS["Open-source tools<br/>23 adapters"]
+    TOOLS["Open-source tools<br/>44 adapters"]
     FILES["Target files or URL"]
   end
 
@@ -308,7 +308,7 @@ for the pipeline and trace checkpoints. The design is [`docs/openscan-design.md`
 ## The complete tool catalogue
 
 The full catalogue — tool, capability, binary, install hint, parser and default-enabled flag — is
-[`docs/tools.md`](docs/tools.md). The release ships 17 command adapters, the `zap-baseline`, `zap-full`, `kics`, `wapiti`, `nikto` and `kubescape` code plugins and the `lab` demo code plugin.
+[`docs/tools.md`](docs/tools.md). The release ships 33 command adapters, eleven tool code plugins (`zap-baseline`, `zap-full`, `kics`, `wapiti`, `nikto`, `kubescape`, `kube-score`, `spotbugs`, `cppcheck`, `shellcheck`, `sqlfluff`) and the `lab` demo code plugin.
 
 | tool | what OpenScan adds |
 |---|---|
@@ -335,21 +335,50 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 | [wapiti](https://wapiti-scanner.github.io/) | web attack results with module, level and CWE |
 | [nikto](https://cirt.net/Nikto2) | Nikto JSON entries normalised with a derived severity |
 | [kubescape](https://kubescape.io) | Kubernetes posture failed controls with file and failed paths |
+| [ssh-audit](https://github.com/jtesta/ssh-audit) | SSH server algorithm and configuration findings on a host target |
+| [tlsx](https://github.com/projectdiscovery/tlsx) | TLS handshake and certificate data on a host target |
+| [psalm](https://psalm.dev) | PHP taint analysis through the shared SARIF parser |
+| [devskim](https://github.com/microsoft/DevSkim) | banned-API and weak-crypto checks across nine languages via shared SARIF |
+| [cppcheck](https://cppcheck.sourceforge.io) | C/C++ defect findings from SARIF written to a file; raw report kept as evidence |
+| [shellcheck](https://www.shellcheck.net) | shell quoting/injection findings with file discovery; no source excerpts |
+| [sqlfluff](https://sqlfluff.com) | dialect-aware SQL lint findings (`ansi` default, override via `plugins.args`) |
+| [gitleaks-git](https://gitleaks.io) | git-history secret scan on the existing gitleaks binary with `--redact` |
+| [kingfisher](https://github.com/mongodb/kingfisher) | secret findings with the snippet dropped and validation off |
+| [titus](https://github.com/praetorian-inc/titus) | secret findings with snippets dropped and validation off |
+| [secretlint](https://github.com/secretlint/secretlint) | masked credential-lint findings with an inline rule config |
+| [grant](https://github.com/anchore/grant) | licence-policy violations from grant JSON |
+| [pip-audit](https://github.com/pypa/pip-audit) | Python advisories as high findings with fix versions as remediation |
+| [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) | Rust advisories, licences, bans and sources via shared SARIF |
+| [govulncheck](https://go.dev/x/vuln) | Go advisories with reachability via shared SARIF |
 | [lab](https://github.com/simonmak-ascent/openscan) | the lab's own exploit suite as OWASP-mapped findings with evidence |
+| [opengrep](https://opengrep.dev) | cross-file taint and multi-language patterns via the shared SARIF parser (LGPL-2.1) |
+| [kube-score](https://kube-score.readthedocs.io) | Kubernetes manifest security/reliability scoring as SARIF |
+| [tflint](https://tflint.dev) | Terraform linting through the shared SARIF parser |
+| [ansible-lint](https://ansible.readthedocs.io/projects/lint/) | Ansible playbook linting offline as SARIF (GPL opt-in) |
+| [kubera](https://github.com/dmdhrumilmistry/kubera) | redacted secret findings from SARIF; validation never enabled |
+| [spotbugs](https://spotbugs.github.io) | Java bytecode analysis over outermost class roots, SARIF evidence 0600 |
 
 ## Coverage matrix
 
 | capability | tools | output parsers | default enabled |
 |---|---|---|---|
 | sast | semgrep, bandit, njsscan | `semgrep-json`, `bandit-json`, `njsscan-json` | yes |
+| sast | opengrep | `sarif` (shared) | no |
 | sast (Go) | gosec | `sarif` (shared) | no |
 | secrets | gitleaks | `gitleaks-json` | yes |
+| secrets | kubera | `sarif` (shared) | no |
 | secrets | trufflehog | `trufflehog-jsonl` | no |
 | dependencies, container, iac | trivy | `trivy-json` | yes |
 | dependencies | osv-scanner, pnpm-audit | `osv-json`, `pnpm-audit-json` | yes |
 | dependencies, container | grype | `grype-json` | no |
 | container | dockle | `dockle-json` | no |
 | iac | kics, kubescape | `kics-json`, `kubescape-json` | no |
+| iac | kube-score, tflint, ansible-lint | `sarif` (shared) | no |
+| sast (Java) | spotbugs | `sarif` (shared) | no |
+| sast | psalm, devskim, cppcheck, shellcheck, sqlfluff | `sarif` (shared); code plugins (JSON) | no |
+| secrets | gitleaks-git, kingfisher, titus, secretlint | `gitleaks-json`, `kingfisher-json`, `titus-json`, `secretlint-json` | no |
+| dependencies | grant, pip-audit, cargo-deny, govulncheck | `grant-json`, `pip-audit-json`, `sarif` (shared) | no |
+| dast (host) | ssh-audit, tlsx | `ssh-audit-json`, `tlsx-jsonl` | no |
 | iac | checkov, hadolint | `checkov-json`, `hadolint-json` | no |
 | dast | nuclei, zap-baseline, zap-full, httpx, wafw00f, dalfox, wapiti, nikto | `nuclei-jsonl`, `zap-json`, `httpx-jsonl`, `wafw00f-json`, `dalfox-json`, `wapiti-json`, `nikto-json` | nuclei (needs `--allow-active`); others no |
 | lab | lab | vitest JSON (code plugin) | via `--plugin lab` |

@@ -625,3 +625,48 @@ Each task runs the two primary-source calls for its rows (`gh api repos/<owner>/
 46. **I7 · Full gate over the final bytes.** Run verification commands 1-10, then dispatch reviewer and security over the review packet and record the verdicts in the work package's review row.
     blocked by: I6
     verify: `pnpm test && pnpm typecheck && pnpm --filter owasp-lab test && pnpm test:e2e && pnpm run check:pack && pnpm run check:versions && node scripts/check-marketing-claims.mjs && python3 ~/.config/opencode/bin/plan-gate.py specs/tool-expansion/wave2-3-plan.md && python3 ~/.config/opencode/bin/plan-state.py --path ./TASKS.md --require-complete`
+
+## Research round 2026-12-17 — seven briefs, corrections to the batches above
+
+Verified from upstream docs and source by seven parallel researchers. Where a row below differs
+from the tool table above, this section wins.
+
+### Batch A leftovers
+- Joern stays deferred (confirmed): `joern-scan` has no findings JSON/SARIF export; --dump-to is query metadata and findings print as text.
+- guarddog is adoptable after all: `guarddog pypi scan <dir|archive> --output-format json --no-sandbox` scans a local path (v3.2.0, Apache-2.0). Adopt in a later Batch A increment, documenting the Python + semgrep/yara runtime and the sandbox caveat; registry scans stay out.
+
+### Batch B
+- betterleaks: pin `--redact` in argv (the v2 report carries the secret at `findings[].match.value` otherwise) and decide v1 vs v2 before writing the parser (v2 is current; its envelope differs from v1).
+- owasp-dep-scan: v7 CLI is `depscan scan <path> --format json` with `{"scans":[{...,"findings":[...]}]}`; v6 used a different invocation. Pin one major; v7 needs `depscan vdb download` once.
+- cargo-audit: pass a lockfile with --file; without it the tool runs `cargo update --workspace`.
+- cyclonedx-cli: a .NET tool; its JSON field names and exit codes are unverified, so capture a fixture first.
+- syft/cdxgen stay code plugins (BOM written to evidence, one info finding).
+
+### Batch D
+- gobuster has no JSON output (`--format json` does not exist); its text `path (Status: n) [Size: n]` lines need a text parser, or drop gobuster.
+- humble is a Python script (>=3.11) and its JSON is a file export (`-o json -of <file>`), not stdout; the parser reads the `"[n. ...]"` keyed object.
+- katana writes JSONL to stdout; the endpoint is `request.url` (no top-level URL field).
+- Exit-code tables for katana, humble, mdn-http-observatory, gobuster and ffuf are not documented upstream: capture them from a fixture.
+
+### Batch E
+- testssl.sh: `exclusive: true`, target last, --jsonfile-pretty to evidence; exit 0 only (no findings exit code) so parse the JSON for findings; --ids-friendly keeps scans non-intrusive.
+- naabu: `-scan-type c -json -silent -rate 100 -top-ports 100` (connect scan needs no root).
+- checkdmarc: JSON to stdout, no findings exit code; read `*.valid` and `warnings`.
+- OpenSCAP: XML/ARF only (`--results-arf <evidence file>`); exit 2 means a rule failed, so `findings: [0, 2]` with `fatal: [1]`; it audits the local host, datastream via `plugins.args`.
+- iptables-analyzer: AGPL-3.0; `--json`; exit 2 only with `--fail-on`/--min-grade; saved rules file as the path target.
+- cosign: `--local-image <dir>` (path target) with the public key path from the `COSIGN_PUBLIC_KEY` env NAME; the exit code is the finding, so a non-zero exit is a finding, not a fatal.
+- No new target kind is needed for these six.
+
+### Batch F
+- yara has no JSON output at all (text lines only); either write a text parser for rule + file or drop yara in favour of yara-x (`-o json`, stable `{version, matches[]}`).
+- capa: `-j` JSON with embedded rules by default; the parser must drop `Match.captures`/`meta.argv`.
+- FLOSS: `-j` JSON; `strings.*` are decoded plaintext and must stay in evidence only.
+- quark-engine: `-o <file>` writes the JSON report (no stdout JSON) and rules are not bundled (`freshquark`), an operator-run asset decision; GPL-3.0 opt-in.
+- Do not pass string-printing flags (`-s`) for yara/yara-x; add synthetic-token assertions to the yara, yara-x and capa parser tests as well as FLOSS.
+
+### Batch G
+- kubeconform: `-output json` (no SARIF) with `-schema-location <pluginDir>/assets/schemas` to stay offline; schemas from kubernetes-json-schema (licence unverified, prune to a size budget).
+- conftest: `-o json` or `-o sarif` over `-p <pluginDir>/assets/policy`; exit 1 on failures.
+
+### Batch H (Wave 3)
+- 0 promote, 24 keep. Rows 45-47, 59, 63-67, 69, 72, 75, 76 now have verified licences; kube-linter (38) stays blocked on a fixed release for CVE-2026-33186; sshlint (63) stays blocked on maintenance; UAST-Grep (12) has no licence.

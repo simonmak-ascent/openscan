@@ -23,6 +23,9 @@
     "plugins/nikto/index.ts",
     "plugins/kubescape/index.ts",
     "plugins/kube-score/index.ts",
+    "plugins/cppcheck/index.ts",
+    "plugins/shellcheck/index.ts",
+    "plugins/sqlfluff/index.ts",
     "plugins/spotbugs/index.ts"
   ],
   "exclude": ["**/*.test.ts", "node_modules", "dist", "targets"]
