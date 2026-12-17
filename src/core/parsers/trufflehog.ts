@@ -23,6 +23,7 @@ export function parseTrufflehog(text: string): RawFinding[] {
     let entry: TrufflehogLine
     try {
       entry = JSON.parse(line) as TrufflehogLine
+      if (entry === null || typeof entry !== "object") continue
     } catch {
       throw new Error("trufflehog-jsonl: a line is not JSON")
     }

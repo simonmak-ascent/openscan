@@ -72,10 +72,13 @@ export function parseSarif(text: string): RawFinding[] {
   } catch (error) {
     throw new Error(`sarif: output is not JSON`)
   }
+  if (log === null || typeof log !== "object") throw new Error("sarif: expected a JSON object")
   const findings: RawFinding[] = []
   for (const run of log.runs ?? []) {
+    if (run === null || typeof run !== "object") throw new Error("sarif: malformed run entry")
     const rules = run.tool?.driver?.rules ?? []
     for (const result of run.results ?? []) {
+      if (result === null || typeof result !== "object") throw new Error("sarif: malformed result entry")
       if (result.kind === "pass") continue
       const rule = result.ruleId !== undefined ? rules.find((r) => r.id === result.ruleId) : rules[result.ruleIndex ?? -1]
       const location = result.locations?.[0]?.physicalLocation

@@ -47,8 +47,10 @@ export function parseKubescape(text: string): RawFinding[] {
   if (!Array.isArray(doc.results)) throw new ParseError("kubescape-json: no results[]")
   const findings: RawFinding[] = []
   for (const result of doc.results) {
+    if (result === null || typeof result !== "object") throw new ParseError("kubescape-json: malformed result entry")
     const file = result.resourceSource?.relativePath ?? result.resourceSource?.fileName
     for (const control of result.controls ?? []) {
+      if (control === null || typeof control !== "object") throw new ParseError("kubescape-json: malformed control entry")
       if ((control.status?.status ?? "").toLowerCase() !== "failed") continue
       const failedPaths = (control.rules ?? [])
         .flatMap((rule) => rule.paths ?? [])

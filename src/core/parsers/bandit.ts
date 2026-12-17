@@ -33,8 +33,10 @@ export function parseBandit(text: string): RawFinding[] {
   } catch {
     throw new Error("bandit-json: output is not JSON")
   }
+  if (doc === null || typeof doc !== "object") throw new Error("bandit-json: expected a JSON object")
   if (!Array.isArray(doc.results)) throw new Error("bandit-json: no results[]")
   return doc.results.map((result) => {
+    if (result === null || typeof result !== "object") throw new Error("bandit-json: malformed result entry")
     const severity = LEVELS[(result.issue_severity ?? "").toUpperCase()] ?? "info"
     const cwe =
       result.issue_cwe?.id !== undefined ? [`CWE-${result.issue_cwe.id}`] : cwesFrom(result.issue_cwe)

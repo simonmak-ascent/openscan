@@ -29,8 +29,10 @@ export function parseSemgrep(text: string): RawFinding[] {
   } catch (error) {
     throw new Error(`semgrep-json: output is not JSON`)
   }
+  if (doc === null || typeof doc !== "object") throw new Error("semgrep-json: expected a JSON object")
   if (!Array.isArray(doc.results)) throw new Error("semgrep-json: no results[]")
   return doc.results.map((result) => {
+    if (result === null || typeof result !== "object") throw new Error("semgrep-json: malformed result entry")
     const cwe = cwesFrom(result.extra?.metadata?.cwe)
     return {
       rule: result.check_id ?? "semgrep",

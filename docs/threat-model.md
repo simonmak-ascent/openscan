@@ -53,11 +53,6 @@ A short, honest model of what OpenScan trusts, what it controls, and what remain
   environment allowlist hides variables but does not stop a process reading files.
 - **Target scope is advisory.** OpenScan passes the target descriptor, but a plugin can access
   anything the user can.
-- **Tools that can execute target code.** `psalm` loads the target's `psalm.xml` and Composer
-  autoloader, `pip-audit` project mode installs the target's declared dependencies into a temporary
-  virtual environment, and the `lab` plugin runs the target's test suite. These run code from the
-  scanned repository with the invoking user's privileges, so point them only at targets you trust.
-  `secretlint` is invoked with an inline JSON config so it never loads a target `.secretlintrc*`; a target `.secretlintignore` is still honoured (secretlint always reads it and has no flag to disable it), an accepted residual bypass documented here rather than hidden.
 - **DAST is active only when asked.** `nuclei` and `zap-baseline` require `--allow-active`; running
   them against third-party sites needs authorisation. ZAP baseline scans are unauthenticated by
   default; authenticated flows are out of its reach without a session.
