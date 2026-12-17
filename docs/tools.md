@@ -1,9 +1,9 @@
 ---
 layout: default
-title: "OpenScan tool catalogue — 38 open-source security tools"
-description: "OpenScan tool catalogue: 38 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
+title: "OpenScan tool catalogue — 42 open-source security tools"
+description: "OpenScan tool catalogue: 42 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
 ---
-# OpenScan tool catalogue: 38 open-source security tools
+# OpenScan tool catalogue: 42 open-source security tools
 
 Everything OpenScan can run, in one table. Run `node src/cli.ts doctor [--json]` to check which
 tools are installed on this machine, their versions and the install hint for any missing one.
@@ -54,12 +54,16 @@ Related pages: [OWASP Top 10:2025 mapping](owasp-top10-2025.html) ·
 | [pip-audit](https://github.com/pypa/pip-audit) | dependencies | `pip-audit` | `pipx install pip-audit` | `pip-audit-json` | no |
 | [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) | dependencies | `cargo-deny` | `cargo install cargo-deny` | `sarif` (shared) | no |
 | [govulncheck](https://go.dev/x/vuln) | dependencies | `govulncheck` | `go install golang.org/x/vuln/cmd/govulncheck@latest` | `sarif` (shared) | no |
+| [opengrep](https://opengrep.dev) | sast | `opengrep` | release binary | `sarif` (shared) | no |
+| [kube-score](https://kube-score.readthedocs.io) | iac | `kube-score` | release binary | `sarif` (shared, code plugin) | no |
+| [tflint](https://tflint.dev) | iac | `tflint` | release binary | `sarif` (shared) | no |
+| [ansible-lint](https://ansible.readthedocs.io/projects/lint/) | iac | `ansible-lint` | `pipx install ansible-lint` | `sarif` (shared) | no |
 
 ```mermaid
 pie showData
-  title Command adapters: default-enabled vs opt-in (29)
+  title Command adapters: default-enabled vs opt-in (32)
   "default-enabled" : 8
-  "opt-in" : 21
+  "opt-in" : 24
 ```
 
 ## How OpenScan wraps any tool

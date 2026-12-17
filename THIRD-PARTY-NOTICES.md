@@ -40,6 +40,10 @@ OpenScan itself is MIT-licensed under [`LICENSE`](LICENSE).
 | pip-audit | pip-audit | https://github.com/pypa/pip-audit | Apache-2.0 |
 | cargo-deny | cargo-deny | https://github.com/EmbarkStudios/cargo-deny | Apache-2.0 OR MIT |
 | govulncheck | govulncheck | https://go.dev/x/vuln | BSD-3-Clause |
+| opengrep | Opengrep | https://opengrep.dev | LGPL-2.1 |
+| kube-score | kube-score | https://kube-score.readthedocs.io | MIT |
+| tflint | TFLint | https://tflint.dev | MPL-2.0 |
+| ansible-lint | ansible-lint | https://ansible.readthedocs.io/projects/lint/ | GPL-3.0-or-later |
 
 ## Notes
 
