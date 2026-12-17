@@ -20,6 +20,7 @@ const REQUIRED_SURFACES = [
   "docs/_layouts/default.html",
   "docs/tools.md",
   "docs/plugins.md",
+  "specs/marketing/launch-kit.md",
 ]
 
 const THRESHOLD_WORDS =
