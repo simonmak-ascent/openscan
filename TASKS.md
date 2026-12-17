@@ -251,3 +251,17 @@ Plan: `specs/tool-expansion/wave2-3-plan.md` (the plan numbers this package 20; 
 | 19.10 | Adapters still blocked by missing inputs: testssl.sh (no DNS tool), OpenSCAP (no oscap/content), iptables-analyzer (build fails), cosign (asset unresolved, no image), yara classic (text-only, not installed), quark-engine (no APK sample) | each reason verified in this session | **awaiting you** |
 | 19.11 | Review gate and plan-state close over this package | `reviewer` → `ship`; `pre-review.py` → PASS; `plan-state --require-complete` → PASS | **done** |
 | 19.12 | Post-merge verification on `main` | pending after merge | **awaiting you** |
+
+## Work package 2026-12-17 · AI review v2: provenance and offline eval harness
+
+Plan: `specs/ai-review-v2/plan.md` (reviewed to `ship`, round 4).
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 20.1 | Provenance: prompt/rubric versions, sidecar schema v2 with v1 still readable, summary and web-route tests, docs | `pnpm exec vitest run src/core/ai/provider.test.ts src/core/ai/schema.test.ts src/core/ai/annotate.test.ts src/core/ai/summary.test.ts src/web/server.test.ts` → 56 passed | **done** |
+| 20.2 | Gold set: strict schema and the synthetic fixture (10 findings, prompt-injection and secret-shaped cases) | `pnpm exec vitest run src/core/ai/eval/gold.test.ts` → 3 passed | **done** |
+| 20.3 | Pure scorer: accuracy, per-class precision/recall, Cohen's kappa | `pnpm exec vitest run src/core/ai/eval/score.test.ts` → 8 passed | **done** |
+| 20.4 | Self-test harness over the real request path, the invariants, the negative control and operator mode | `pnpm exec vitest run src/core/ai/eval/harness.test.ts` → 6 passed | **done** |
+| 20.5 | CLI `ai eval`, shared endpoint resolution, help and usage errors, `check:ai-eval`, compliance entry | `pnpm exec vitest run src/cli.test.ts -t "ai"` → 25 passed / 16 skipped; `pnpm run check:ai-eval` → `self-test: PASS` | **done** |
+| 20.6 | Docs and CHANGELOG (provenance and the eval harness) | `pnpm exec vitest run src/docs-pages.test.ts src/docs-site.test.ts` → 58 passed | **done** |
+| 20.7 | Full verification gate, review gate and plan-state close | `pnpm test` → 89 files, 506 passed / 17 skipped; `pnpm typecheck` clean; lab 21 passed; `pnpm test:e2e` → ok (SARIF 1.0.2, AI review); `pnpm run check:pack` → ok; `pnpm run check:ai-eval` → self-test: PASS; docs smoke: ok; `pre-review --base HEAD` → PASS (24 files, 0 findings); `reviewer` → `REVIEW-VERDICT: ship` (round 4); `security` → `SECURITY-VERDICT: ship` | **done** |

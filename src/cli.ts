@@ -10,8 +10,14 @@ import path from "node:path"
 import { z } from "zod"
 
 import { runAiExplain } from "./core/ai/annotate.ts"
+import {
+  formatMetrics,
+  meetsThresholds,
+  runEval,
+  runSelfTest,
+} from "./core/ai/eval/harness.ts"
 import { compareFindings } from "./core/compare.ts"
-import { ConfigError, loadConfig } from "./core/config.ts"
+import { ConfigError, loadConfig, type LoadedConfig } from "./core/config.ts"
 import { buildDoctorReport, formatDoctorTable } from "./core/doctor.ts"
 import { RegistryError, registryFromConfig } from "./core/registry.ts"
 import { SEVERITY_RANK, atOrAbove, formatExplain } from "./core/glossary.ts"
@@ -581,10 +587,78 @@ async function serve(args: ParsedArgs, root: string): Promise<number> {
   return 0
 }
 
+interface ResolvedAiEndpoint {
+  baseUrl: string
+  model: string
+  apiKey?: string
+  allowEgress: boolean
+}
+
+/** Shared by `ai explain` and `ai eval`: one parser, one set of messages per command name. */
+function resolveAiEndpoint(
+  args: ParsedArgs,
+  loaded: LoadedConfig,
+  command: string,
+): ResolvedAiEndpoint | null {
+  const ai = loaded.config.ai
+  const rawBaseUrl = last(args, "base-url") ?? ai?.baseUrl
+  const model = (last(args, "model") ?? ai?.model)?.trim()
+  if (rawBaseUrl === undefined) {
+    console.error(`${command}: no endpoint configured (--base-url or ai.baseUrl)`)
+    return null
+  }
+  const checkedUrl = AiBaseUrlSchema.safeParse(rawBaseUrl)
+  if (!checkedUrl.success) {
+    console.error(
+      `${command}: invalid --base-url (${checkedUrl.error.issues.map((issue) => issue.message).join("; ")})`,
+    )
+    return null
+  }
+  if (model === undefined || model === "") {
+    console.error(`${command}: no model configured (--model or ai.model)`)
+    return null
+  }
+  const apiKeyEnv = last(args, "api-key-env") ?? ai?.apiKeyEnv
+  const apiKey = apiKeyEnv === undefined ? undefined : process.env[apiKeyEnv]
+  if (apiKeyEnv !== undefined && (apiKey === undefined || apiKey === "")) {
+    console.error(`${command}: ${apiKeyEnv} is not set`)
+    return null
+  }
+  return {
+    baseUrl: checkedUrl.data,
+    model,
+    ...(apiKey === undefined ? {} : { apiKey }),
+    allowEgress: has(args, "allow-egress") || loaded.config.safety.allowEgress,
+  }
+}
+
+export async function aiEvalCommand(
+  args: ParsedArgs,
+  root: string,
+  deps: { runSelfTest: typeof runSelfTest; runEval: typeof runEval } = { runSelfTest, runEval },
+): Promise<number> {
+  if (has(args, "self-test")) {
+    if (has(args, "base-url") || has(args, "model") || has(args, "api-key-env") || has(args, "allow-egress")) {
+      console.error("ai eval: --self-test takes no endpoint flags")
+      return 1
+    }
+    const result = await deps.runSelfTest()
+    process.stdout.write(`${formatMetrics(result.metrics)}\nself-test: ${result.passed ? "PASS" : "FAIL"}\n`)
+    return result.passed ? 0 : 1
+  }
+  const loaded = loadConfig(root)
+  const endpoint = resolveAiEndpoint(args, loaded, "ai eval")
+  if (endpoint === null) return 1
+  const metrics = await deps.runEval(endpoint)
+  process.stdout.write(`${formatMetrics(metrics)}\n`)
+  return meetsThresholds(metrics) ? 0 : 1
+}
+
 async function aiCommand(args: ParsedArgs, root: string): Promise<number> {
   const sub = args.command[1]
+  if (sub === "eval") return await aiEvalCommand(args, root)
   if (sub !== "explain") {
-    console.error("ai: expected `ai explain <runId>`")
+    console.error("ai: expected `ai explain <runId>` or `ai eval`")
     return 1
   }
   const runId = args.command[2]
@@ -593,32 +667,9 @@ async function aiCommand(args: ParsedArgs, root: string): Promise<number> {
     return 1
   }
   const loaded = loadConfig(root)
-  const ai = loaded.config.ai
-  const rawBaseUrl = last(args, "base-url") ?? ai?.baseUrl
-  const model = (last(args, "model") ?? ai?.model)?.trim()
-  if (rawBaseUrl === undefined) {
-    console.error("ai explain: no endpoint configured (--base-url or ai.baseUrl)")
-    return 1
-  }
-  const checkedUrl = AiBaseUrlSchema.safeParse(rawBaseUrl)
-  if (!checkedUrl.success) {
-    console.error(
-      `ai explain: invalid --base-url (${checkedUrl.error.issues.map((issue) => issue.message).join("; ")})`,
-    )
-    return 1
-  }
-  const baseUrl = checkedUrl.data
-  if (model === undefined || model === "") {
-    console.error("ai explain: no model configured (--model or ai.model)")
-    return 1
-  }
-  const apiKeyEnv = last(args, "api-key-env") ?? ai?.apiKeyEnv
-  const apiKey = apiKeyEnv === undefined ? undefined : process.env[apiKeyEnv]
-  if (apiKeyEnv !== undefined && (apiKey === undefined || apiKey === "")) {
-    console.error(`ai explain: ${apiKeyEnv} is not set`)
-    return 1
-  }
-  const maxRaw = last(args, "max-findings") ?? ai?.maxFindings?.toString()
+  const endpoint = resolveAiEndpoint(args, loaded, "ai explain")
+  if (endpoint === null) return 1
+  const maxRaw = last(args, "max-findings") ?? loaded.config.ai?.maxFindings?.toString()
   let maxFindings: number | undefined
   if (maxRaw !== undefined) {
     const parsed = Number(maxRaw)
@@ -628,14 +679,10 @@ async function aiCommand(args: ParsedArgs, root: string): Promise<number> {
     }
     maxFindings = parsed
   }
-  const allowEgress = has(args, "allow-egress") || loaded.config.safety.allowEgress
   const result = await runAiExplain({
     root,
     runId,
-    baseUrl,
-    model,
-    ...(apiKey === undefined ? {} : { apiKey }),
-    allowEgress,
+    ...endpoint,
     ...(maxFindings === undefined ? {} : { maxFindings }),
   })
   if (has(args, "json")) {
@@ -669,6 +716,8 @@ export function help(): string {
     "  compare <runA> <runB> [--json]  new, fixed and unchanged findings between two runs",
     "  ai explain <runId> [--json] [--base-url <url>] [--model <name>] [--api-key-env <NAME>]",
     "       [--allow-egress] [--max-findings <n>]   advisory AI triage of a finished run (opt-in)",
+    "  ai eval --self-test | ai eval [--base-url <url>] [--model <name>] [--api-key-env <NAME>]",
+    "       [--allow-egress]                       score the triage harness (offline or against a model)",
     "  doctor [--json]           every tool's availability and version (installs nothing)",
     "  config validate",
     "  serve [--port 3001]",

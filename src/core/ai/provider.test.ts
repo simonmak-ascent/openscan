@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { ProjectedFinding } from "./projection.ts"
-import { AiProviderError, assertEgressAllowed, isLoopbackUrl, requestAnnotations } from "./provider.ts"
+import {
+  AiProviderError,
+  assertEgressAllowed,
+  isLoopbackUrl,
+  requestAnnotations,
+  systemPrompt,
+} from "./provider.ts"
+import { AI_PROMPT_VERSION, AI_RUBRIC_VERSION } from "./schema.ts"
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -172,5 +179,14 @@ describe("requestAnnotations", () => {
     await expect(
       requestAnnotations({ ...BASE, fetchImpl: stalled, timeoutMs: 20 }),
     ).rejects.toMatchObject({ kind: "timeout" })
+  })
+})
+
+describe("systemPrompt", () => {
+  it("names the prompt and rubric versions", () => {
+    const prompt = systemPrompt()
+    expect(prompt).toContain(`prompt v${AI_PROMPT_VERSION}`)
+    expect(prompt).toContain(`rubric v${AI_RUBRIC_VERSION}`)
+    expect(prompt).toMatch(/untrusted data/i)
   })
 })

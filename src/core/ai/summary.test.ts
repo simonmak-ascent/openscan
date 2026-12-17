@@ -46,6 +46,12 @@ describe("renderAiSummary", () => {
     expect(text).toMatch(/never changes findings/i)
   })
 
+  it("adds the provenance line only for v2", () => {
+    expect(renderAiSummary(DOC)).not.toMatch(/Prompt v/)
+    const v2 = { ...DOC, schemaVersion: 2 as const, promptVersion: "1", rubricVersion: "3" }
+    expect(renderAiSummary(v2)).toContain("Prompt v1, rubric v3.")
+  })
+
   it("does not claim a model produced a review that made no request", () => {
     const text = renderAiSummary({ ...DOC, stats: { ...DOC.stats, sent: 0 } })
     expect(text).toMatch(/No model request was made/i)

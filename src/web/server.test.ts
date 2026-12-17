@@ -171,6 +171,25 @@ describe("the local web server", () => {
     expect((await get(`/api/runs/${runId}/ai`, { "x-openscan-request": "1" })).status).toBe(404)
   })
 
+  it("serves v1 and v2 AI sidecars in the canonical format", async () => {
+    const runId = "20261215T000000Z-abcdef"
+    const aiDir = path.join(root, ".openscan", "runs", runId, "ai")
+    fs.mkdirSync(aiDir, { recursive: true })
+    const v1 = { schemaVersion: 1, advisory: true }
+    const v2 = { schemaVersion: 2, advisory: true, promptVersion: "1", rubricVersion: "1" }
+    try {
+      for (const doc of [v1, v2]) {
+        const text = `${JSON.stringify(doc, null, 2)}\n`
+        fs.writeFileSync(path.join(aiDir, "annotations.json"), text)
+        const response = await get(`/api/runs/${runId}/ai`, { "x-openscan-request": "1" })
+        expect(response.status).toBe(200)
+        expect(await response.text()).toBe(text)
+      }
+    } finally {
+      fs.rmSync(aiDir, { recursive: true, force: true })
+    }
+  })
+
   it("the AI panel renders with textContent only", () => {
     const app = fs.readFileSync(path.join(import.meta.dirname, "public", "app.js"), "utf8")
     expect(app).toContain("loadAi")
