@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "cyclonedx",
+  "name": "cyclonedx-cli",
+  "version": "0.1.0",
+  "description": "Validates a CycloneDX BOM file via cyclonedx-cli with --fail-on-errors. The target is a BOM file (file path target). The tool's report echoes the BOM, so the finding is fixed text and the raw log is kept as evidence only.",
+  "kind": "code",
+  "capabilities": ["dependencies"],
+  "targets": ["path"],
+  "requires": { "binaries": ["cyclonedx"] },
+  "install": { "hint": "Download the cyclonedx-cli self-contained binary for your platform", "url": "https://github.com/CycloneDX/cyclonedx-cli" },
+  "links": {
+    "homepage": "https://cyclonedx.org",
+    "repository": "https://github.com/CycloneDX/cyclonedx-cli",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Turns a produced SBOM into a checked artefact: schema validation failures become a finding, and the echoed BOM never enters findings.",
+  "entry": "./index.ts"
+}

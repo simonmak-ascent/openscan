@@ -46,6 +46,12 @@ OpenScan itself is MIT-licensed under [`LICENSE`](LICENSE).
 | ansible-lint | ansible-lint | https://ansible.readthedocs.io/projects/lint/ | GPL-3.0-or-later |
 | kubera | Kubera | https://github.com/dmdhrumilmistry/kubera | MIT |
 | spotbugs | SpotBugs | https://spotbugs.github.io | LGPL-2.1-only (Find Security Bugs rules: LGPL-3.0) |
+| betterleaks | Betterleaks | https://github.com/betterleaks/betterleaks | MIT |
+| patty | patty | https://github.com/teemow/patty | MIT |
+| cargo-audit | cargo-audit | https://rustsec.org | Apache-2.0 OR MIT |
+| syft | syft | https://github.com/anchore/syft | Apache-2.0 |
+| cdxgen | cdxgen | https://cyclonedx.github.io/cdxgen/ | Apache-2.0 |
+| cyclonedx | cyclonedx-cli | https://cyclonedx.org | Apache-2.0 |
 
 ## Notes
 
