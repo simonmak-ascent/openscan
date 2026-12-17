@@ -128,6 +128,16 @@ function stripComments(css: string): string {
   return css.replace(/\/\*[\s\S]*?\*\//g, "")
 }
 
+/**
+ * `{{ '/path' | relative_url }}` resolves against the site root (`baseurl`) at any page depth,
+ * unlike a bare relative reference, so the layout's links are validated after unwrapping it.
+ */
+function unwrapRelativeUrls(html: string): string {
+  return html.replace(/\{\{\s*['"](\/?[^'"]*)['"]\s*\|\s*relative_url\s*\}\}/g, (_match, path: string) =>
+    path.replace(/^\//, ""),
+  )
+}
+
 function parseTokenNames(css: string): Set<string> {
   const block = /:root\s*\{([\s\S]*?)\}/.exec(css)?.[1] ?? ""
   const tokens = new Set<string>()
@@ -224,7 +234,8 @@ function mermaidNoticeSection(notices: string): string {
 /** Validate the Jekyll layout, docs stylesheet, config and front matter of the docs pages. */
 export function validateDocsPages(input: DocsPagesInput): string[] {
   const issues: string[] = []
-  const { layoutHtml, docsCss, configYml, siteCss } = input
+  const { layoutHtml: rawLayoutHtml, docsCss, configYml, siteCss } = input
+  const layoutHtml = unwrapRelativeUrls(rawLayoutHtml)
 
   // D1-frontmatter
   const stems = [...input.pages.keys()].sort()
@@ -324,8 +335,8 @@ export function validateDocsPages(input: DocsPagesInput): string[] {
   for (const match of layoutHtml.matchAll(/\bid="([^"]+)"/g)) {
     if (match[1] !== undefined) ids.add(match[1])
   }
-  for (const match of layoutHtml.matchAll(/(?:href|src)\s*=\s*"([^"]*)"/gi)) {
-    const raw = match[1] ?? ""
+  for (const match of layoutHtml.matchAll(/(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
+    const raw = match[1] ?? match[2] ?? ""
     if (raw.includes("{{") || raw.includes("{%")) continue
     if (raw.startsWith("#")) {
       if (!ids.has(raw.slice(1))) issues.push(`D4-no-external: fragment ${raw} has no matching id in the layout`)
@@ -344,6 +355,17 @@ export function validateDocsPages(input: DocsPagesInput): string[] {
       }
     } else if (!input.docsFiles.has(target)) {
       issues.push(`D4-no-external: ${raw} resolves to no file under docs/`)
+    }
+  }
+  // A bare relative reference resolves against the page's own directory, which breaks every page
+  // published below the site root (e.g. the /guides/ permalink). Every local reference must be a
+  // relative_url expression; the loop above then validates its unwrapped path.
+  const depthIndependentRef = /^\{\{[^}]*\|\s*(?:relative_url|absolute_url)\s*\}\}(?:#[^"']*)?$/
+  for (const match of rawLayoutHtml.matchAll(/(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
+    const raw = match[1] ?? match[2] ?? ""
+    if (raw === "" || raw.startsWith("#") || raw.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(raw)) continue
+    if (!depthIndependentRef.test(raw)) {
+      issues.push(`D4-no-external: local reference ${raw} must use the relative_url filter`)
     }
   }
   if (/https?:\/\//i.test(docsCss)) issues.push("D4-no-external: docs.css contains an http(s) URL")
@@ -734,7 +756,7 @@ export function validateDocsPages(input: DocsPagesInput): string[] {
   }
 
   // D8-budget
-  const layoutBytes = Buffer.byteLength(layoutHtml, "utf8")
+  const layoutBytes = Buffer.byteLength(rawLayoutHtml, "utf8")
   const cssBytes = Buffer.byteLength(docsCss, "utf8")
   if (layoutBytes > LAYOUT_BUDGET) {
     issues.push(`D8-budget: docs/_layouts/default.html is ${layoutBytes} bytes, budget ${LAYOUT_BUDGET}`)
