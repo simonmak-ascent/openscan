@@ -928,3 +928,132 @@ describe("ai eval", () => {
     }
   })
 })
+
+describe("authorization scope", () => {
+  function urlWorkspace(): { root: string } {
+    const root = tempDir()
+    const pluginDir = path.join(root, "plugins", "url-demo")
+    fs.mkdirSync(pluginDir, { recursive: true })
+    fs.writeFileSync(
+      path.join(pluginDir, "plugin.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        id: "url-demo",
+        name: "URL demo",
+        version: "0.1.0",
+        description: "fixture",
+        kind: "command",
+        capabilities: ["dast"],
+        targets: ["url"],
+        command: {
+          argv: ["node", "-e", `process.stdout.write(${JSON.stringify(SARIF_ONE_HIGH)})`],
+          parser: "sarif",
+        },
+      }),
+    )
+    return { root }
+  }
+  function recordFile(root: string, over: Record<string, unknown> = {}): string {
+    const file = path.join(root, "auth.json")
+    fs.writeFileSync(
+      file,
+      JSON.stringify({
+        schemaVersion: 1,
+        owner: "o",
+        engagement: "e",
+        hosts: [{ host: "127.0.0.1" }],
+        expiresAt: "2030-01-01T00:00:00Z",
+        ...over,
+      }),
+    )
+    return file
+  }
+  const remote = "https://192.0.2.10/"
+
+  it("runs an in-scope loopback URL and records the summary", async () => {
+    const { root } = urlWorkspace()
+    const { code } = await captureIo(() =>
+      main(
+        ["scan", "--target", "http://127.0.0.1:1/", "--plugin", "url-demo", "--allow-active", "--authorization", recordFile(root), "--format", "json", "--output", path.join(root, "s.json")],
+        root,
+      ),
+    )
+    expect(code).toBe(0)
+    const runId = fs.readdirSync(path.join(root, ".openscan", "runs")).sort().pop()!
+    const meta = JSON.parse(fs.readFileSync(path.join(root, ".openscan", "runs", runId, "run.json"), "utf8")) as {
+      scope?: { authorization?: { outcome: string } }
+    }
+    expect(meta.scope?.authorization?.outcome).toBe("allowed")
+  })
+
+  it("does not replace --allow-remote or --allow-active", async () => {
+    const { root } = urlWorkspace()
+    const inScope = recordFile(root, { hosts: [{ host: "192.0.2.10" }] })
+    const noRemote = await captureIo(() =>
+      main(["scan", "--target", remote, "--plugin", "url-demo", "--allow-active", "--authorization", inScope], root),
+    )
+    expect(noRemote.code).toBe(1)
+    expect(noRemote.err).toMatch(/allow-remote/)
+    const noActive = await captureIo(() =>
+      main(["scan", "--target", remote, "--plugin", "url-demo", "--allow-remote", "--authorization", inScope], root),
+    )
+    expect(noActive.code).toBe(1)
+    const both = await captureIo(() =>
+      main(["scan", "--target", remote, "--plugin", "url-demo", "--allow-active", "--allow-remote", "--authorization", inScope, "--format", "json", "--output", path.join(root, "r.json")], root),
+    )
+    expect(both.code).toBe(0)
+  })
+
+  it("refuses an out-of-scope or expired record even with both flags", async () => {
+    const { root } = urlWorkspace()
+    const listenersBefore = process.listenerCount("SIGINT")
+    const refusedEarly = await captureIo(() =>
+      main(["scan", "--target", remote, "--plugin", "url-demo", "--allow-active", "--allow-remote", "--authorization", recordFile(root, { hosts: [{ host: "example.com" }] })], root),
+    )
+    expect(refusedEarly.code).toBe(1)
+    expect(process.listenerCount("SIGINT")).toBe(listenersBefore)
+    const outOfScope = await captureIo(() =>
+      main(["scan", "--target", remote, "--plugin", "url-demo", "--allow-active", "--allow-remote", "--authorization", recordFile(root, { hosts: [{ host: "example.com" }] })], root),
+    )
+    expect(outOfScope.code).toBe(1)
+    expect(outOfScope.err).toMatch(/authorization/)
+    const expired = await captureIo(() =>
+      main(["scan", "--target", remote, "--plugin", "url-demo", "--allow-active", "--allow-remote", "--authorization", recordFile(root, { expiresAt: "2020-01-01T00:00:00Z" })], root),
+    )
+    expect(expired.code).toBe(1)
+  })
+
+  it("rejects a malformed file, a path target and a bare flag", async () => {
+    const { root } = urlWorkspace()
+    const bad = path.join(root, "bad.json")
+    fs.writeFileSync(bad, "not json")
+    const malformed = await captureIo(() =>
+      main(["scan", "--target", "http://127.0.0.1:1/", "--plugin", "url-demo", "--allow-active", "--authorization", bad], root),
+    )
+    expect(malformed.code).toBe(1)
+    expect(malformed.err).toMatch(/error:/)
+    const { root: pathRoot, targetDir } = workspace()
+    const pathTarget = await captureIo(() =>
+      main(["scan", "--target", targetDir, "--plugin", "demo", "--authorization", recordFile(root)], pathRoot),
+    )
+    expect(pathTarget.code).toBe(1)
+    expect(pathTarget.err).toMatch(/path target/)
+    const bare = await captureIo(() =>
+      main(["scan", "--target", "http://127.0.0.1:1/", "--plugin", "url-demo", "--allow-active", "--authorization"], root),
+    )
+    expect(bare.code).toBe(1)
+    expect(bare.err).toMatch(/needs a file/)
+  })
+
+  it("report passes the record through and fails a refused row", async () => {
+    const { root } = urlWorkspace()
+    fs.writeFileSync(path.join(root, "targets.txt"), `${remote}\n`)
+    const { code } = await captureIo(() =>
+      main(
+        ["report", "--targets", path.join(root, "targets.txt"), "--plugin", "url-demo", "--allow-active", "--allow-remote", "--authorization", recordFile(root, { hosts: [{ host: "example.com" }] }), "--output-dir", path.join(root, "reports")],
+        root,
+      ),
+    )
+    expect(code).toBe(1)
+  })
+})

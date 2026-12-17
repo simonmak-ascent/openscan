@@ -25,6 +25,33 @@ export class TargetError extends Error {}
 
 const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "localhost", "[::1]", "::1"])
 
+/** The loopback exemption used by the URL and host target rules. */
+export function isLoopbackHostname(hostname: string): boolean {
+  return LOOPBACK_HOSTNAMES.has(hostname)
+}
+
+/** `host`, `host:port`, `[v6]` or `[v6]:port` → the bare host and an optional port. */
+export function splitHostPort(value: string): { host: string; port?: string } {
+  const bracketed = /^\[([^\]]+)\](?::(\d+))?$/.exec(value)
+  if (bracketed) {
+    return { host: bracketed[1]!, ...(bracketed[2] === undefined ? {} : { port: bracketed[2] }) }
+  }
+  // Only a single colon is a port: an IPv6 address has several.
+  const first = value.indexOf(":")
+  if (first !== -1 && first === value.lastIndexOf(":")) {
+    return { host: value.slice(0, first), port: value.slice(first + 1) }
+  }
+  return { host: value }
+}
+
+/** Accept a target directory or the descriptor file itself, and return the descriptor path. */
+export function resolveTargetDescriptorPath(dir: string): string {
+  const descriptorPath = path.isAbsolute(dir) ? dir : path.resolve(dir)
+  return descriptorPath.endsWith(TARGET_FILENAME)
+    ? descriptorPath
+    : path.join(descriptorPath, TARGET_FILENAME)
+}
+
 export function readTargetDescriptor(file: string): TargetDescriptor {
   let raw: unknown
   try {
@@ -46,19 +73,12 @@ export function assertTargetAllowed(
     // A CIDR block is judged by its network address (the prefix is kept for the message).
     const slash = descriptor.host.indexOf("/")
     const prefix = slash === -1 ? "" : descriptor.host.slice(slash)
-    const unbracketed = descriptor.host
-      .slice(0, slash === -1 ? undefined : slash)
-      .replace(/^\[([^\]]+)\](?::\d+)?$/, "$1")
-    // Only strip a port when there is a single colon: an IPv6 address has several.
-    const bare =
-      unbracketed.indexOf(":") === unbracketed.lastIndexOf(":")
-        ? unbracketed.replace(/:\d+$/, "")
-        : unbracketed
+    const { host: bare } = splitHostPort(descriptor.host.slice(0, slash === -1 ? undefined : slash))
     const loopbackCidr =
       prefix !== "" &&
       ((bare.startsWith("127.") && Number(prefix.slice(1)) >= 8) ||
         (bare === "::1" && Number(prefix.slice(1)) >= 128))
-    if (!LOOPBACK_HOSTNAMES.has(bare) && !loopbackCidr && !safety.allowRemote) {
+    if (!isLoopbackHostname(bare) && !loopbackCidr && !safety.allowRemote) {
       throw new TargetError(
         `${descriptor.id}: ${bare}${prefix} is not loopback; pass --allow-remote to scan it`,
       )
@@ -70,7 +90,7 @@ export function assertTargetAllowed(
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new TargetError(`${descriptor.id}: URL target must be http(s), got ${url.protocol}`)
   }
-  if (!LOOPBACK_HOSTNAMES.has(url.hostname) && !safety.allowRemote) {
+  if (!isLoopbackHostname(url.hostname) && !safety.allowRemote) {
     throw new TargetError(
       `${descriptor.id}: ${url.hostname} is not loopback; pass --allow-remote to scan it`,
     )
@@ -82,10 +102,7 @@ export function loadTarget(
   dir: string,
   safety: { allowRemote: boolean } = { allowRemote: false },
 ): LoadedTarget {
-  const descriptorPath = path.isAbsolute(dir) ? dir : path.resolve(dir)
-  const file = descriptorPath.endsWith(TARGET_FILENAME)
-    ? descriptorPath
-    : path.join(descriptorPath, TARGET_FILENAME)
+  const file = resolveTargetDescriptorPath(dir)
   const descriptor = readTargetDescriptor(file)
   assertTargetAllowed(descriptor, safety)
   const base = path.dirname(file)

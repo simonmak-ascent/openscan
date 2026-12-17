@@ -9,11 +9,13 @@ OpenScan 1.1.0 is a local, plugin-driven security scanner over open-source tools
 ```bash
 pnpm install
 pnpm test                      # vitest run — root suite (framework, adapters, web, CLI)
-pnpm typecheck                 # tsc --noEmit        (no lint/format config, no CI workflow)
+pnpm typecheck                 # tsc --noEmit        (no lint/format config)
 pnpm --filter owasp-lab test   # the 21 lab tests — unchanged contract
 pnpm test:e2e                  # offline release end-to-end check on targets/owasp-lab
 pnpm run check:pack            # pnpm pack → tarball assertions → runs the packed bin via a symlink
 pnpm run check:versions        # container/versions.json vs Dockerfile/docs/package/installed tools
+pnpm run check:marketing       # claim guard over the docs/README (no unverifiable claims)
+pnpm run check:ai-eval         # offline AI triage harness self-test (fake provider, no network)
 pnpm run test:container        # bash scripts/container-smoke.sh (builds and checks the image)
 pnpm run build                 # compile runtime TS to dist/ (also runs via prepack)
 node src/cli.ts doctor [--json]
@@ -22,6 +24,9 @@ node src/cli.ts scan --target targets/owasp-lab --plugin lab --format json
 pnpm exec vitest run src/core/runner.test.ts -t "never spawns"   # single file / test pattern
 ```
 
+- CI (`.github/workflows/ci.yml`) runs typecheck, the root suite, the lab suite, e2e, pack,
+  versions, docs smoke, marketing and example-report checks on every PR; the container job runs
+  only on `workflow_dispatch`. No lint/format step exists.
 - Workspace: `pnpm-workspace.yaml` owns `targets/*` (the lab is its own package). Root vitest and
   tsconfig exclude `targets`; root tsconfig includes `src`, `plugins`, `templates`, `vitest.config.ts`.
 - TypeScript settings that bite: `allowImportingTsExtensions` (source imports carry `.ts`),
@@ -59,7 +64,8 @@ pnpm exec vitest run src/core/runner.test.ts -t "never spawns"   # single file /
   SIGKILL), code plugins time out at 300 s by default (`scan.codeTimeoutMs` configures it) and are interruptible (CLI wires SIGINT/SIGTERM). A
   missing binary produces one `plugin-unavailable` finding quoting `install.hint` and **never
   spawns** — OpenScan never installs tools. DAST plugins need `--allow-active`; non-loopback URLs
-  need `--allow-remote`. Preflight rejects hostile target names and symlinks escaping the target
+  need `--allow-remote`. A `--authorization` record is an additional bound (host/port/path/window
+  enforced; methods/rate recorded only), never a bypass: the flags stay mandatory. Preflight rejects hostile target names and symlinks escaping the target
   (only links into the target's own ancestor pnpm workspace store are allowed); JSON depth cap 64;
   evidence files 0600 (`O_EXCL|O_NOFOLLOW`) in 0700 dirs.
 - Secrets: secret-scanner findings never contain the secret value (gitleaks/trufflehog redact into
@@ -84,6 +90,13 @@ pnpm exec vitest run src/core/runner.test.ts -t "never spawns"   # single file /
   CSP `object-src 'none'` and `nosniff` on every response; static files live in `src/web/public`
   (compiled to `dist/src/web/public`); UI renders with `textContent`. Keep it read-only — a
   state-changing route would need a per-launch token.
+- AI assistance (`src/core/ai/`): opt-in and advisory only. `ai explain <runId>` projects a
+  redacted finding whitelist (never evidence, logs or source) to an OpenAI-compatible endpoint and
+  writes `ai/annotations.json` (schema v2 with prompt/rubric versions; v1 stays readable) plus
+  `summary.md` under the run directory; it never touches findings, severity, baseline or exit
+  codes. Loopback `http(s)` needs no consent, any other host needs `https` and `--allow-egress`
+  (or `safety.allowEgress`), and the key is named by `--api-key-env`, never stored. `ai eval
+  --self-test` is the offline harness gate; `docs/ai-assistance.md` is the operator contract.
 - Adapters: 45 command adapters + the `zap-baseline`, `zap-full`, `kics`, `wapiti`, `nikto`, `kubescape`, `kube-score`, `spotbugs`, `cppcheck`, `shellcheck`, `sqlfluff`, `syft`, `cdxgen`, `cyclonedx`, `schemathesis`, `yara-x` and `capa` code plugins + the `lab` code plugin (62 tool adapters, 63 plugins). Default enable list (`openscan.config.json`):
   semgrep, gitleaks, trivy, osv-scanner, pnpm-audit, nuclei, bandit, njsscan. Opt-in ones have real
   reasons: gosec exits non-zero on non-Go targets, hadolint needs a root `Dockerfile`, trufflehog
@@ -101,7 +114,7 @@ pnpm exec vitest run src/core/runner.test.ts -t "never spawns"   # single file /
 - Release: npm package is scoped `@simonmak-ascent/openscan` (the unscoped `openscan` belongs to
   another publisher) while the installed binary stays `openscan`. Publishing credentials are
   operator-owned — never put a token in the repo or transcript (use the `NODE_AUTH_TOKEN` env
-  indirection). GitHub tags/releases `v1.0.0` and `v1.0.1` are protected/immutable; `main` requires PRs
+  indirection). GitHub release tags are protected/immutable (`v1.0.0`, `v1.0.2` today); `main` requires PRs
   (`compliance.json`, deploy kind `none` — local-only tool).
 - Container: `container/versions.json` is the single source of dependency versions; the Dockerfile
   enforces it via `scripts/check-versions.mjs` and installs the pinned tools it lists (25 of the 63
