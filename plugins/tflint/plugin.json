@@ -10,7 +10,7 @@
   "requires": { "binaries": ["tflint"] },
   "install": { "hint": "brew install tflint (or download the release binary)", "url": "https://github.com/terraform-linters/tflint" },
   "links": {
-    "homepage": "https://tflint.dev",
+    "homepage": "https://github.com/terraform-linters/tflint",
     "repository": "https://github.com/terraform-linters/tflint",
     "license": "MPL-2.0"
   },

@@ -349,11 +349,11 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 | [grant](https://github.com/anchore/grant) | licence-policy violations from grant JSON |
 | [pip-audit](https://github.com/pypa/pip-audit) | Python advisories as high findings with fix versions as remediation |
 | [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) | Rust advisories, licences, bans and sources via shared SARIF |
-| [govulncheck](https://go.dev/x/vuln) | Go advisories with reachability via shared SARIF |
+| [govulncheck](https://go.dev/doc/security/vuln/) | Go advisories with reachability via shared SARIF |
 | [lab](https://github.com/simonmak-ascent/openscan) | the lab's own exploit suite as OWASP-mapped findings with evidence |
 | [opengrep](https://opengrep.dev) | cross-file taint and multi-language patterns via the shared SARIF parser (LGPL-2.1) |
-| [kube-score](https://kube-score.readthedocs.io) | Kubernetes manifest security/reliability scoring as SARIF |
-| [tflint](https://tflint.dev) | Terraform linting through the shared SARIF parser |
+| [kube-score](https://github.com/zegl/kube-score) | Kubernetes manifest security/reliability scoring as SARIF |
+| [tflint](https://github.com/terraform-linters/tflint) | Terraform linting through the shared SARIF parser |
 | [ansible-lint](https://ansible.readthedocs.io/projects/lint/) | Ansible playbook linting offline as SARIF (GPL opt-in) |
 | [kubera](https://github.com/dmdhrumilmistry/kubera) | redacted secret findings from SARIF; validation never enabled |
 | [spotbugs](https://spotbugs.github.io) | Java bytecode analysis over outermost class roots, SARIF evidence 0600 |
@@ -364,7 +364,7 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 | [cdxgen](https://cyclonedx.github.io/cdxgen/) | CycloneDX SBOM artefact in evidence |
 | [cyclonedx](https://cyclonedx.org) | BOM schema validation with the echoed BOM kept in evidence |
 | [katana](https://projectdiscovery.io) | JS-aware endpoint inventory from a bounded crawl |
-| [ffuf](https://ffuf.io) | wordlist-driven path discovery with status-coded findings |
+| [ffuf](https://github.com/ffuf/ffuf) | wordlist-driven path discovery with status-coded findings |
 | [schemathesis](https://schemathesis.readthedocs.io) | spec-driven API probes; failing checks as findings, report in evidence |
 | [naabu](https://projectdiscovery.io) | open-port inventory from a connect scan on a host target |
 | [checkdmarc](https://domainaware.github.io/checkdmarc/) | SPF/DMARC posture findings for a domain |

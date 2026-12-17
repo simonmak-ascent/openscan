@@ -53,10 +53,10 @@ Related pages: [OWASP Top 10:2025 mapping](owasp-top10-2025.html) ·
 | [grant](https://github.com/anchore/grant) | dependencies | `grant` | `brew install anchore/grant/grant` (or a release binary) | `grant-json` | no |
 | [pip-audit](https://github.com/pypa/pip-audit) | dependencies | `pip-audit` | `pipx install pip-audit` | `pip-audit-json` | no |
 | [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) | dependencies | `cargo-deny` | `cargo install cargo-deny` | `sarif` (shared) | no |
-| [govulncheck](https://go.dev/x/vuln) | dependencies | `govulncheck` | `go install golang.org/x/vuln/cmd/govulncheck@latest` | `sarif` (shared) | no |
+| [govulncheck](https://go.dev/doc/security/vuln/) | dependencies | `govulncheck` | `go install golang.org/x/vuln/cmd/govulncheck@latest` | `sarif` (shared) | no |
 | [opengrep](https://opengrep.dev) | sast | `opengrep` | release binary | `sarif` (shared) | no |
-| [kube-score](https://kube-score.readthedocs.io) | iac | `kube-score` | release binary | `sarif` (shared, code plugin) | no |
-| [tflint](https://tflint.dev) | iac | `tflint` | release binary | `sarif` (shared) | no |
+| [kube-score](https://github.com/zegl/kube-score) | iac | `kube-score` | release binary | `sarif` (shared, code plugin) | no |
+| [tflint](https://github.com/terraform-linters/tflint) | iac | `tflint` | release binary | `sarif` (shared) | no |
 | [ansible-lint](https://ansible.readthedocs.io/projects/lint/) | iac | `ansible-lint` | `pipx install ansible-lint` | `sarif` (shared) | no |
 | [betterleaks](https://github.com/betterleaks/betterleaks) | secrets | `betterleaks` | release binary | `betterleaks-json` | no |
 | [patty](https://github.com/teemow/patty) | secrets | `patty` | release binary | `patty-json` | no |
@@ -65,7 +65,7 @@ Related pages: [OWASP Top 10:2025 mapping](owasp-top10-2025.html) ·
 | [cdxgen](https://cyclonedx.github.io/cdxgen/) | dependencies | `cdxgen` | `npm install -g @cdxgen/cdxgen` | CycloneDX BOM (code plugin) | no |
 | [cyclonedx](https://cyclonedx.org) | dependencies | `cyclonedx` | release binary | validation report (code plugin) | no |
 | [katana](https://projectdiscovery.io) | dast | `katana` | `go install github.com/projectdiscovery/katana/cmd/katana@latest` | `katana-jsonl` | no (needs `--allow-active`) |
-| [ffuf](https://ffuf.io) | dast | `ffuf` | `go install github.com/ffuf/ffuf/v2@latest` | `ffuf-jsonl` | no (needs `--allow-active`) |
+| [ffuf](https://github.com/ffuf/ffuf) | dast | `ffuf` | `go install github.com/ffuf/ffuf/v2@latest` | `ffuf-jsonl` | no (needs `--allow-active`) |
 | [schemathesis](https://schemathesis.readthedocs.io) | dast | `schemathesis` | `pipx install schemathesis` | NDJSON (code plugin) | no (needs `--allow-active`) |
 | [naabu](https://projectdiscovery.io) | dast | `naabu` | `go install github.com/projectdiscovery/naabu/v2/cmd/naabu@latest` | `naabu-jsonl` | no (needs `--allow-active`) |
 | [checkdmarc](https://domainaware.github.io/checkdmarc/) | dast | `checkdmarc` | `pipx install checkdmarc` | `checkdmarc-json` | no (needs `--allow-active`) |

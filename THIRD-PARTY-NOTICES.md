@@ -39,10 +39,10 @@ OpenScan itself is MIT-licensed under [`LICENSE`](LICENSE).
 | grant | grant | https://github.com/anchore/grant | Apache-2.0 |
 | pip-audit | pip-audit | https://github.com/pypa/pip-audit | Apache-2.0 |
 | cargo-deny | cargo-deny | https://github.com/EmbarkStudios/cargo-deny | Apache-2.0 OR MIT |
-| govulncheck | govulncheck | https://go.dev/x/vuln | BSD-3-Clause |
+| govulncheck | govulncheck | https://go.dev/doc/security/vuln/ | BSD-3-Clause |
 | opengrep | Opengrep | https://opengrep.dev | LGPL-2.1 |
-| kube-score | kube-score | https://kube-score.readthedocs.io | MIT |
-| tflint | TFLint | https://tflint.dev | MPL-2.0 |
+| kube-score | kube-score | https://github.com/zegl/kube-score | MIT |
+| tflint | TFLint | https://github.com/terraform-linters/tflint | MPL-2.0 |
 | ansible-lint | ansible-lint | https://ansible.readthedocs.io/projects/lint/ | GPL-3.0-or-later |
 | kubera | Kubera | https://github.com/dmdhrumilmistry/kubera | MIT |
 | spotbugs | SpotBugs | https://spotbugs.github.io | LGPL-2.1-only (Find Security Bugs rules: LGPL-3.0) |
@@ -53,7 +53,7 @@ OpenScan itself is MIT-licensed under [`LICENSE`](LICENSE).
 | cdxgen | cdxgen | https://cyclonedx.github.io/cdxgen/ | Apache-2.0 |
 | cyclonedx | cyclonedx-cli | https://cyclonedx.org | Apache-2.0 |
 | katana | katana | https://projectdiscovery.io | MIT |
-| ffuf | ffuf | https://ffuf.io | MIT |
+| ffuf | ffuf | https://github.com/ffuf/ffuf | MIT |
 | schemathesis | schemathesis | https://schemathesis.readthedocs.io | MIT |
 | naabu | naabu | https://projectdiscovery.io | MIT |
 | checkdmarc | checkdmarc | https://domainaware.github.io/checkdmarc/ | Apache-2.0 |

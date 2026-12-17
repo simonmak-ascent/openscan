@@ -10,7 +10,7 @@
   "requires": { "binaries": ["kube-score"] },
   "install": { "hint": "brew install kube-score (or download the release binary)", "url": "https://github.com/zegl/kube-score" },
   "links": {
-    "homepage": "https://kube-score.readthedocs.io",
+    "homepage": "https://github.com/zegl/kube-score",
     "repository": "https://github.com/zegl/kube-score",
     "license": "MIT"
   },
