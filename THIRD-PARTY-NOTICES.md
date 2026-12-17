@@ -54,6 +54,7 @@ OpenScan itself is MIT-licensed under [`LICENSE`](LICENSE).
 | cyclonedx | cyclonedx-cli | https://cyclonedx.org | Apache-2.0 |
 | katana | katana | https://projectdiscovery.io | MIT |
 | ffuf | ffuf | https://ffuf.io | MIT |
+| schemathesis | schemathesis | https://schemathesis.readthedocs.io | MIT |
 
 ## Notes
 
