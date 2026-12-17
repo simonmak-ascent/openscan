@@ -83,6 +83,11 @@ try {
       "templates/plugin/README.md",
       ...listFiles(path.join(root, "docs")).map((rel) => `docs/${rel}`),
       ...pluginDirs.map((id) => `dist/plugins/${id}/plugin.json`),
+      ...pluginDirs.flatMap((id) => {
+        const assets = path.join(root, "plugins", id, "assets")
+        if (!fs.existsSync(assets)) return []
+        return listFiles(assets).map((rel) => `dist/plugins/${id}/assets/${rel}`)
+      }),
       "dist/plugins/_lib/zap-scan.js",
       "dist/plugins/kics/index.js",
       "dist/plugins/wapiti/index.js",

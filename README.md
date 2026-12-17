@@ -5,7 +5,7 @@
 [![Node.js >= 24](https://img.shields.io/badge/node-%3E%3D24-green.svg)](package.json)
 [![OWASP Top 10:2025](https://img.shields.io/badge/OWASP-Top%2010%3A2025-blueviolet)](https://owasp.org/Top10/2025/)
 
-OpenScan is a local, plugin-driven **security scanner** over 50 open-source security tools: one open
+OpenScan is a local, plugin-driven **security scanner** over 52 open-source security tools: one open
 framework, one finding schema, OWASP Top 10:2025 mapping and a traceable run for every scan.
 OpenScan maps findings to OWASP Top 10:2025 ([top10.owasp.org](https://owasp.org/Top10/2025/)) — it
 is not certified against any standard and does not claim to be one.
@@ -81,7 +81,7 @@ flowchart TB
   end
 
   subgraph EXTERNAL["External inputs"]
-    TOOLS["Open-source tools<br/>50 adapters"]
+    TOOLS["Open-source tools<br/>52 adapters"]
     FILES["Target files or URL"]
   end
 
@@ -308,7 +308,7 @@ for the pipeline and trace checkpoints. The design is [`docs/openscan-design.md`
 ## The complete tool catalogue
 
 The full catalogue — tool, capability, binary, install hint, parser and default-enabled flag — is
-[`docs/tools.md`](docs/tools.md). The release ships 36 command adapters, fourteen tool code plugins (`zap-baseline`, `zap-full`, `kics`, `wapiti`, `nikto`, `kubescape`, `kube-score`, `spotbugs`, `cppcheck`, `shellcheck`, `sqlfluff`) and the `lab` demo code plugin.
+[`docs/tools.md`](docs/tools.md). The release ships 38 command adapters, fourteen tool code plugins (`zap-baseline`, `zap-full`, `kics`, `wapiti`, `nikto`, `kubescape`, `kube-score`, `spotbugs`, `cppcheck`, `shellcheck`, `sqlfluff`) and the `lab` demo code plugin.
 
 | tool | what OpenScan adds |
 |---|---|
@@ -363,6 +363,8 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 | [syft](https://github.com/anchore/syft) | CycloneDX SBOM artefact in evidence |
 | [cdxgen](https://cyclonedx.github.io/cdxgen/) | CycloneDX SBOM artefact in evidence |
 | [cyclonedx](https://cyclonedx.org) | BOM schema validation with the echoed BOM kept in evidence |
+| [katana](https://projectdiscovery.io) | JS-aware endpoint inventory from a bounded crawl |
+| [ffuf](https://ffuf.io) | wordlist-driven path discovery with status-coded findings |
 
 ## Coverage matrix
 
@@ -388,7 +390,7 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 | secrets | betterleaks, patty | `betterleaks-json`, `patty-json` | no |
 | dependencies | cargo-audit, syft, cdxgen, cyclonedx | `cargo-audit-json`; CycloneDX BOM (code plugins) | no |
 | iac | checkov, hadolint | `checkov-json`, `hadolint-json` | no |
-| dast | nuclei, zap-baseline, zap-full, httpx, wafw00f, dalfox, wapiti, nikto | `nuclei-jsonl`, `zap-json`, `httpx-jsonl`, `wafw00f-json`, `dalfox-json`, `wapiti-json`, `nikto-json` | nuclei (needs `--allow-active`); others no |
+| dast | nuclei, zap-baseline, zap-full, httpx, wafw00f, dalfox, wapiti, nikto, katana, ffuf | `nuclei-jsonl`, `zap-json`, `httpx-jsonl`, `wafw00f-json`, `dalfox-json`, `wapiti-json`, `nikto-json`, `katana-jsonl`, `ffuf-jsonl` | nuclei (needs `--allow-active`); others no |
 | lab | lab | vitest JSON (code plugin) | via `--plugin lab` |
 
 ## Known limitations

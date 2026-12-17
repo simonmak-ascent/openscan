@@ -76,6 +76,8 @@ export const ParserIdSchema = z.enum([
   "betterleaks-json",
   "patty-json",
   "cargo-audit-json",
+  "katana-jsonl",
+  "ffuf-jsonl",
 ])
 
 const IdentifierSchema = z.string().regex(/^[a-z][a-z0-9-]*$/, "must match /^[a-z][a-z0-9-]*$/")

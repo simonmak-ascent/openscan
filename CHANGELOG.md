@@ -8,10 +8,12 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ### Added
 
-- Wave 2 batches B and C: `betterleaks`, `patty`, `cargo-audit`, `syft`, `cdxgen` and `cyclonedx`
-  adapters (secrets, dependency audit and SBOM generation/validation), the parser ids
-  `betterleaks-json`, `patty-json` and `cargo-audit-json`, plus the `binary` and `mobile` capability
-  values, a `{pluginDir}` argv placeholder, CIDR host values and regular-file path targets.
+- Wave 2 batches B to D (part): `betterleaks`, `patty`, `cargo-audit`, `syft`, `cdxgen`, `cyclonedx`,
+  `katana` and `ffuf` adapters (secrets, dependency audit, SBOM generation/validation and bounded
+  URL crawling/discovery), the parser ids `betterleaks-json`, `patty-json`, `cargo-audit-json`,
+  `katana-jsonl` and `ffuf-jsonl`, plus the `binary` and `mobile` capability values, a `{pluginDir}`
+  argv placeholder, CIDR host values, regular-file path targets, and a bundled-asset pipeline that
+  copies `plugins/<id>/assets/` into the package and asserts every file in the tarball.
 
 - Tool-expansion Wave 2, Batch A: `opengrep`, `kube-score`, `tflint`, `ansible-lint`, `kubera` and
   `spotbugs` adapters, all opt-in (Opengrep, TFLint, ansible-lint and Kubera are parsed through the
