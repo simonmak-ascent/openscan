@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "yara-x",
+  "name": "yara-x",
+  "version": "0.1.0",
+  "description": "YARA rule scanning via yara-x (yr) over a path target, JSON output. A code plugin because yr needs --recursive for a directory but rejects it for a single file, so the plugin stats the target first. The bundled base rules live under the plugin's assets directory ({pluginDir}/assets/rules) and are authored in-repo. Capability binary; strings are never printed (-s is never passed), so matched bytes stay out of findings.",
+  "kind": "code",
+  "capabilities": [
+    "binary"
+  ],
+  "targets": [
+    "path"
+  ],
+  "requires": {
+    "binaries": [
+      "yr"
+    ]
+  },
+  "install": {
+    "hint": "cargo install --locked yara-x-cli",
+    "url": "https://virustotal.github.io/yara-x/"
+  },
+  "links": {
+    "homepage": "https://virustotal.github.io/yara-x/",
+    "repository": "https://github.com/VirusTotal/yara-x",
+    "license": "BSD-3-Clause"
+  },
+  "valueAdd": "Adds rule-driven signature scanning with a bundled, in-repo base rule set, normalised into the shared schema without ever exposing matched bytes.",
+  "entry": "./index.ts"
+}
