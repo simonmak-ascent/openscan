@@ -8,8 +8,8 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ## [1.1.0] - 2026-12-17
 
-The suite release: 62 tool adapters (63 plugins with the demo lab), a container that bundles every
-adapter whose tool installs as a single binary, and the AI review harness.
+The suite release: 62 tool adapters (63 plugins with the demo lab), a container that bundles the
+pinned container tool set, and the AI review harness.
 
 ### Added
 
@@ -33,10 +33,11 @@ adapter whose tool installs as a single binary, and the AI review harness.
 
 ### Changed
 
-- The container installs every adapter whose tool ships as a single binary, pinned and SHA-256
-  verified (`httpx`, `dalfox`, `tlsx`, `dockle`, `wafw00f`, `ssh-audit`, Wapiti, Nikto), with the Go
-  `httpx` preferred over the Python console script and one ZAP data directory per ZAP process.
-  KICS and Kubescape are documented exceptions (no single upstream binary).
+- The container installs the pinned tool set from `container/versions.json` (25 of the 63 plugins),
+  with the new binaries pinned and SHA-256 verified where upstream publishes a digest (`httpx`,
+  `dalfox`, `tlsx`, `dockle`, `wafw00f`, `ssh-audit`, Wapiti, Nikto), the Go `httpx` preferred over
+  the Python console script and one ZAP data directory per ZAP process. KICS and Kubescape are not
+  bundled (no single upstream binary); adapters added later are not in the pinned set yet.
 
 ## [1.0.2] - 2026-12-16
 

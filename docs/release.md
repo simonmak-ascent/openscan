@@ -67,7 +67,7 @@ docker push ghcr.io/simonmak-ascent/openscan:1.1.0
 docker push ghcr.io/simonmak-ascent/openscan:latest
 ```
 
-It bundles 13 command adapters plus the `zap-baseline` and `zap-full` code plugins (and the `lab` runtime) with pinned versions in `container/versions.json`; see
+It bundles the pinned container tool set recorded in `container/versions.json`, including the `zap-baseline` and `zap-full` code plugins (see `docs/container.md` for exactly which plugins are included); see
 `docs/container.md` for the run contract and ZAP notes. To roll back an image, delete the bad
 `ghcr.io/simonmak-ascent/openscan:1.1.0`/`:latest` package versions in GitHub Packages or re-tag and
 push the previous digest to restore `:latest`.

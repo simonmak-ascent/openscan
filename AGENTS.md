@@ -104,8 +104,9 @@ pnpm exec vitest run src/core/runner.test.ts -t "never spawns"   # single file /
   indirection). GitHub tags/releases `v1.0.0` and `v1.0.1` are protected/immutable; `main` requires PRs
   (`compliance.json`, deploy kind `none` — local-only tool).
 - Container: `container/versions.json` is the single source of dependency versions; the Dockerfile
-  enforces it via `scripts/check-versions.mjs` and installs all 15 tool adapters plus the lab
-  runtime into a non-root image (`docs/container.md`; smoke: `scripts/container-smoke.sh`,
+  enforces it via `scripts/check-versions.mjs` and installs the pinned tools it lists (25 of the 63
+  plugins today, including `lab`: the container set; KICS, Kubescape and the adapters added later are not
+  bundled) plus the lab runtime into a non-root image (`docs/container.md`; smoke: `scripts/container-smoke.sh`,
   `pnpm run test:container`). The Docker image is published to
   `ghcr.io/simonmak-ascent/openscan`; the npm package version and the image tag are kept identical
   (`1.1.0`), so a release bumps both together. OWASP ASVS 5.0 L1/L2 coverage and presets are in
