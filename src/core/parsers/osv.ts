@@ -87,6 +87,7 @@ function severityOf(vuln: OsvVulnerability): Severity {
   const named = vuln.database_specific?.severity?.toLowerCase()
   if (named !== undefined && LEVELS[named] !== undefined) return LEVELS[named]
   for (const entry of vuln.severity ?? []) {
+    if (entry === null || typeof entry !== "object") continue
     const score = Number(entry.score)
     if (Number.isFinite(score)) return severityFromCvss(score)
     const fromVector = cvssV3BaseScore(entry.score)
@@ -97,8 +98,10 @@ function severityOf(vuln: OsvVulnerability): Severity {
 
 function fixedVersion(vuln: OsvVulnerability): string | undefined {
   for (const affected of vuln.affected ?? []) {
+    if (affected === null || typeof affected !== "object") continue
     for (const range of affected.ranges ?? []) {
-      for (const event of range.events ?? []) if (event.fixed !== undefined) return event.fixed
+      if (range === null || typeof range !== "object") continue
+      for (const event of range.events ?? []) if (event !== null && event.fixed !== undefined) return event.fixed
     }
   }
   return undefined

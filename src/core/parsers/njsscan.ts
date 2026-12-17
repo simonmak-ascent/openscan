@@ -41,6 +41,7 @@ export function parseNjsscan(text: string): RawFinding[] {
       const severity = severityFromSemgrep(entry.metadata?.severity ?? "INFO")
       const message = entry.metadata?.description ?? rule
       for (const file of entry.files ?? []) {
+        if (file === null || typeof file !== "object") throw new Error("njsscan-json: malformed file entry")
         findings.push({
           rule,
           title: rule,

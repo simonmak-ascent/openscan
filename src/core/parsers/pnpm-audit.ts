@@ -57,9 +57,10 @@ export function parsePnpmAudit(text: string): RawFinding[] {
     }
     return findings
   }
-  if (doc.vulnerabilities !== undefined) {
+  if (doc.vulnerabilities !== undefined && doc.vulnerabilities !== null) {
     for (const [name, vulnerability] of Object.entries(doc.vulnerabilities)) {
-      const via = (vulnerability.via ?? []).find((entry) => typeof entry === "object")
+      if (vulnerability === null || typeof vulnerability !== "object") throw new Error("pnpm-audit-json: malformed vulnerability entry")
+      const via = (vulnerability.via ?? []).find((entry) => entry !== null && typeof entry === "object")
       const title = typeof via === "object" ? via.title : undefined
       const url = typeof via === "object" ? via.url : undefined
       findings.push({
