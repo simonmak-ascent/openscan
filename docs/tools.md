@@ -289,7 +289,7 @@ flowchart LR
   F --> E["evidence: lab/vitest.json"]
   F --> N["shared schema + dedupe"]
 ```
-The self-contained container image (`docs/container.md`) bundles 15 tool adapters (13 command adapters plus the `zap-baseline` and `zap-full` code plugins) with
+The self-contained container image (`docs/container.md`) bundles every adapter whose tool installs as a single binary (KICS and Kubescape excepted) with
 pinned versions in `container/versions.json`; `--preset owasp-l1` and `--preset owasp-l2` select
 the OWASP ASVS-oriented tool sets (see `docs/owasp-asvs.md`).
 

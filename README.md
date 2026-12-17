@@ -29,7 +29,7 @@ is not certified against any standard and does not claim to be one.
 - [One scan, step by step](#one-scan-step-by-step)
 - [Tools, parsers and capabilities](#tools-parsers-and-capabilities)
 - [Quick start](#quick-start)
-- [Container (all 15 tools bundled)](#container-all-15-tools-bundled)
+- [Container (the tool set bundled)](#container-the-tool-set-bundled)
 - [OWASP ASVS 5.0 Level 1/2](#owasp-asvs-50-level-12)
 - [Commands](#commands)
 - [Severity in plain words](#severity-in-plain-words)
@@ -224,9 +224,9 @@ be deployed. Its own README is at `targets/owasp-lab/README.md`.
 with `pnpm pack`; `pnpm run check:pack` verifies its contents, and `pnpm test:e2e` runs the offline
 release end-to-end check. The release checklist is [`docs/release.md`](docs/release.md).
 
-## Container (all 15 tools bundled)
+## Container (the tool set bundled)
 
-The self-contained image bundles 15 tool adapters (13 command adapters plus the `zap-baseline` and `zap-full` code plugins, including nuclei and ZAP 2.17.1) with
+The self-contained image bundles every adapter whose tool installs as a single binary (all plugins except KICS and Kubescape, including nuclei and ZAP 2.17.1) with
 pinned versions in `container/versions.json`:
 
 ```bash
