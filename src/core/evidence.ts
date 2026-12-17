@@ -9,6 +9,7 @@ import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
 
+import type { AuthorizationSummary } from "./scope.ts"
 import type { ToolInfo } from "./tools.ts"
 
 export const OPENSCAN_DIR = ".openscan"
@@ -44,7 +45,7 @@ export interface RunMeta {
   tools: ToolInfo[]
   reportFormats: string[]
   /** Operator-supplied scan scope (target/owner statement) recorded before active DAST. */
-  scope?: { note: string; owner?: string; recordedAt: string }
+  scope?: { note?: string; owner?: string; recordedAt: string; authorization?: AuthorizationSummary }
   exitCode?: number
 }
 

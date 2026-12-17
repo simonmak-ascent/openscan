@@ -178,6 +178,23 @@ events as a run timeline. The PDF's **What was not checked** section is derived 
 - The local web server binds `127.0.0.1`, is read-only, requires `x-openscan-request: 1` plus a
   loopback `Host` and same-origin `Origin`/`Sec-Fetch-Site`, and sets CSP `object-src 'none'` and
   `X-Content-Type-Options: nosniff` on every response.
+- Consent is the `--allow-active` / `--allow-remote` flags AND, when a record is supplied, an
+  in-scope authorization record (`--authorization <file>`): a record can only narrow a run. Host,
+  port, initial path and the validity window are enforced; methods and rate are recorded only.
+
+## Authorization scope
+
+`scan --authorization <file>` loads a strict JSON record (`src/core/scope.ts`): `owner`,
+`engagement`, optional `contact` and `note`, `hosts[]` (exact host, `*.suffix` wildcard, IP or CIDR,
+each with optional `ports`, `pathPrefixes`, `methods`), optional `rate`, exactly one of `window` or
+`expiresAt`, and optional `evidence {ref, sha256?}`. It never replaces `--allow-active` /
+`--allow-remote`: the CLI refuses an out-of-scope target before any run directory exists, and the
+runner re-checks before every spawn (a `scope-refused` outcome, trace event and finding). Loopback
+targets are exempt. The decision summary is written to run.json as `scope.authorization` (outcome,
+hosts, union of entry fields, the record's SHA-256 and `evaluatedAt`) beside the existing
+`--scope-note` / `--scope-owner` fields. There is no signature: the record is a *recorded*
+authorisation, not a verified one, because no local trust anchor exists. Methods and rate are
+recorded, not enforced: the runner cannot see or throttle requests inside an external tool.
 
 ## What OpenScan adds
 

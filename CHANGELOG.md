@@ -6,6 +6,13 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `scan --authorization <file>`: a strict authorization scope record (hosts, ports, path prefixes,
+  validity window) enforced at the CLI and in the runner preflight (`scope-refused` outcome and trace
+  event), and recorded in run.json as `scope.authorization`. It bounds a run and never replaces
+  `--allow-active` / `--allow-remote`.
+
 ## [1.1.0] - 2026-12-17
 
 The suite release: 62 tool adapters (63 plugins with the demo lab), a container that bundles the

@@ -265,3 +265,16 @@ Plan: `specs/ai-review-v2/plan.md` (reviewed to `ship`, round 4).
 | 20.5 | CLI `ai eval`, shared endpoint resolution, help and usage errors, `check:ai-eval`, compliance entry | `pnpm exec vitest run src/cli.test.ts -t "ai"` → 25 passed / 16 skipped; `pnpm run check:ai-eval` → `self-test: PASS` | **done** |
 | 20.6 | Docs and CHANGELOG (provenance and the eval harness) | `pnpm exec vitest run src/docs-pages.test.ts src/docs-site.test.ts` → 58 passed | **done** |
 | 20.7 | Full verification gate, review gate and plan-state close | `pnpm test` → 89 files, 506 passed / 17 skipped; `pnpm typecheck` clean; lab 21 passed; `pnpm test:e2e` → ok (SARIF 1.0.2, AI review); `pnpm run check:pack` → ok; `pnpm run check:ai-eval` → self-test: PASS; docs smoke: ok; `pre-review --base HEAD` → PASS (24 files, 0 findings); `reviewer` → `REVIEW-VERDICT: ship` (round 4); `security` → `SECURITY-VERDICT: ship` | **done** |
+
+## Work package 2026-12-17 · Authorization scope policy
+
+Plan: `specs/scope-policy/plan.md`.
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 21.1 | Host/target helpers plus the strict authorization-record schema and loader (`src/core/target.ts`, `src/core/scope.ts`) | `pnpm exec vitest run src/core/target.test.ts src/core/scope.test.ts` → 22 passed | **done** |
+| 21.2 | Pure `decide` (loopback exemption, wildcard, CIDR, port defaults, path boundary, window) and the run summary | `pnpm exec vitest run src/core/scope.test.ts` → 18 passed | **done** |
+| 21.3 | Run metadata and runner preflight refusal (new outcome and trace event), runner tests | `pnpm exec vitest run src/core/runner.test.ts -t "scope"` → 5 passed | **done** |
+| 21.4 | CLI `--authorization`: consent, refusals, usage errors, help, `report` pass-through, CLI tests | `pnpm exec vitest run src/cli.test.ts -t "authorization"` → 5 passed | **done** |
+| 21.5 | Docs, AGENTS and CHANGELOG (architecture Trust model, README command line, durable rule) | `pnpm run check:marketing` → ok (16 files); `pnpm exec vitest run src/docs-pages.test.ts src/docs-site.test.ts` → 58 passed | **done** |
+| 21.6 | Full gate, review gate and plan-state close | `pnpm test` → 148 files, 700 passed / 43 skipped; `pnpm typecheck` clean; lab 21 passed; `pnpm test:e2e` → ok (SARIF 1.0.2, AI review); `pnpm run check:pack` → ok; `pnpm run check:versions` → ok; example reports ok; docs smoke ok; `pre-review --base HEAD` → PASS (17 files, 0 findings); `reviewer` → `REVIEW-VERDICT: ship` (round 4); `security` → `SECURITY-VERDICT: ship` (round 4) | **done** |

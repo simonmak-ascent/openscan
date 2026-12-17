@@ -33,6 +33,7 @@ import { buildToolInventory } from "./core/tools.ts"
 import { readTrace } from "./core/trace.ts"
 import { AiBaseUrlSchema, HostSchema, PluginManifestSchema } from "./core/schema.ts"
 import { TargetError, assertTargetAllowed, loadTarget, loadTargets } from "./core/target.ts"
+import { decide, loadScope, type LoadedScope } from "./core/scope.ts"
 import type { Finding } from "./core/findings.ts"
 import type { Severity, Target } from "./core/plugin.ts"
 import { DEFAULT_PORT, startServer } from "./web/server.ts"
@@ -205,6 +206,29 @@ async function scan(args: ParsedArgs, root: string): Promise<number> {
   // leave stale once-listeners behind.
   const concurrency = numberFlag(args, "concurrency")
   const keepRuns = numberFlag(args, "keep-runs")
+  const authorizationFile = last(args, "authorization")
+  let authorization: LoadedScope | undefined
+  let authorizationNow: Date | undefined
+  if (authorizationFile !== undefined) {
+    if (authorizationFile === "true") {
+      console.error("scan: --authorization needs a file")
+      return 1
+    }
+    if (target.kind === "path") {
+      console.error("scan: --authorization does not apply to a path target")
+      return 1
+    }
+    const file = path.isAbsolute(authorizationFile)
+      ? authorizationFile
+      : path.resolve(root, authorizationFile)
+    authorization = loadScope(file)
+    authorizationNow = new Date()
+    const decision = decide(target, authorization.record, authorizationNow)
+    if (!decision.allowed) {
+      console.error(`scan: authorization: ${decision.reason ?? "out of scope"}`)
+      return 1
+    }
+  }
   const controller = new AbortController()
   const onSignal = (): void => controller.abort()
   process.once("SIGINT", onSignal)
@@ -216,8 +240,15 @@ async function scan(args: ParsedArgs, root: string): Promise<number> {
     plugins: runnableSelection,
     pluginArgs: loaded.config.plugins.args,
     allowActive,
-    ...(scopeNote !== undefined
-      ? { scope: { note: scopeNote, ...(scopeOwner !== undefined ? { owner: scopeOwner } : {}) } }
+    ...(authorization === undefined ? {} : { authorization }),
+    ...(authorizationNow === undefined ? {} : { now: authorizationNow }),
+    ...(scopeNote !== undefined || authorization !== undefined
+      ? {
+          scope: {
+            ...(scopeNote === undefined ? {} : { note: scopeNote }),
+            ...(scopeOwner === undefined ? {} : { owner: scopeOwner }),
+          },
+        }
       : {}),
     reportFormats: [format],
     skipped: skippedDast.map((plugin) => ({
@@ -284,7 +315,8 @@ async function scan(args: ParsedArgs, root: string): Promise<number> {
       (plugin) =>
         plugin.outcome === "error" ||
         plugin.outcome === "timeout" ||
-        plugin.outcome === "parse-error",
+        plugin.outcome === "parse-error" ||
+        plugin.outcome === "scope-refused",
     )
   ) {
     return 1
@@ -486,7 +518,7 @@ async function reportCommand(args: ParsedArgs, root: string): Promise<number> {
     const value = last(args, flag)
     if (value !== undefined) passThrough.push(`--${flag}`, value)
   }
-  for (const flag of ["scope-note", "scope-owner"]) {
+  for (const flag of ["scope-note", "scope-owner", "authorization"]) {
     const value = last(args, flag)
     if (value !== undefined) passThrough.push(`--${flag}`, value)
   }
@@ -706,12 +738,12 @@ export function help(): string {
     "  scan --target <dir|url|host:name> [--plugin <id>]... [--preset owasp-l1|owasp-l2]",
     "       [--format json|sarif|pdf] [--output <file>]",
     "       [--sort relevance|severity] [--explain] [--allow-active] [--allow-remote]",
-    "       [--scope-note <text>] [--scope-owner <who>]",
+    "       [--scope-note <text>] [--scope-owner <who>] [--authorization <file>]",
     "  plugins list [--json] | plugins validate <dir> | plugins init <id>",
     "  targets list [--json]",
     "  report --targets <file> [--format json|sarif|pdf] [--output-dir <dir>] [--keep-going]",
     "         [--plugin <id>]... [--preset <p>] [--sort <m>] [--fail-on <severity>] [--concurrency <n>]",
-    "         [--allow-active] [--allow-remote] [--scope-note <text>] [--scope-owner <who>]",
+    "         [--allow-active] [--allow-remote] [--scope-note <text>] [--scope-owner <who>] [--authorization <file>]",
     "  trace <runId> [--json]    the checkpoints a run recorded",
     "  compare <runA> <runB> [--json]  new, fixed and unchanged findings between two runs",
     "  ai explain <runId> [--json] [--base-url <url>] [--model <name>] [--api-key-env <NAME>]",

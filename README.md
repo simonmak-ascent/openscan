@@ -253,7 +253,7 @@ pinned versions table.
 ```bash
 node src/cli.ts scan --target <dir|url> [--plugin <id>]... [--preset owasp-l1|owasp-l2] [--format json|sarif|pdf]
      [--output <file>] [--sort relevance|severity] [--explain] [--fail-on <severity>]
-     [--scope-note <text>] [--scope-owner <who>]
+     [--scope-note <text>] [--scope-owner <who>] [--authorization <file>]
      [--allow-active] [--allow-remote]
 node src/cli.ts doctor [--json]       # every tool's availability, version and install hint
 node src/cli.ts plugins list [--json] | plugins validate <dir> | plugins init <id>
@@ -274,6 +274,8 @@ node src/cli.ts serve [--port 3001]
 - `--format pdf` writes `openscan-<runId>.pdf` (or `--output`); it is deterministic and
   dependency-free.
 - `--allow-active` is required before any DAST plugin (like `nuclei`, `zap-baseline` or `zap-full`) will run.
+- `--authorization <file>` bounds a run to a recorded authorisation scope (hosts, ports, path
+  prefixes, validity window). It never replaces `--allow-active` / `--allow-remote`.
 - `doctor [--json]` checks every catalogued tool and never installs anything.
 - `ai explain <runId>` sends a redacted finding projection to an explicitly configured
   OpenAI-compatible endpoint and writes `.openscan/runs/<runId>/ai/annotations.json` plus

@@ -128,6 +128,12 @@ minimal context snippet:
 `run.json` (`scope: { note, owner?, recordedAt }`). When active DAST runs without a note, the trace
 records a `scope-unconfirmed` checkpoint; it is never blocked.
 
+`scan --authorization <file>` adds a strict authorization record. It is a bound, never a bypass:
+`--allow-active` / `--allow-remote` stay required, and an out-of-scope or expired record refuses the
+run. run.json records `scope.authorization` (outcome, hosts, record SHA-256, `evaluatedAt`) beside
+the note. Host, port, initial path and the validity window are enforced; methods and rate are
+recorded only.
+
 ## ZAP in the container
 
 ZAP 2.17.1 is installed under `/zap` and started locally by the vendored `zap-baseline.py` (and

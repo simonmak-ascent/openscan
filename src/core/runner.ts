@@ -27,6 +27,7 @@ import {
   type RunPluginMeta,
 } from "./evidence.ts"
 import { dedupeFindings, normaliseFindings, type Finding } from "./findings.ts"
+import { decide, summarizeScope, type LoadedScope } from "./scope.ts"
 import { ParseDepthError, ParseTimeoutError, parseOutput } from "./parsers/index.ts"
 import type {
   ExecResult,
@@ -163,12 +164,23 @@ export interface RunnerOptions {
   /** Whether active DAST was allowed; recorded in the scope trace. */
   allowActive?: boolean
   /** Operator-supplied scan scope, recorded in run.json. */
-  scope?: { note: string; owner?: string }
+  scope?: { note?: string; owner?: string }
+  /** A loaded authorization record: bounds the run, never widens it. */
+  authorization?: LoadedScope
+  /** One evaluation time per run, injected by tests. */
+  now?: Date
   signal?: AbortSignal
   log?: (message: string) => void
 }
 
-export type PluginOutcome = "ok" | "findings" | "error" | "timeout" | "unavailable" | "parse-error"
+export type PluginOutcome =
+  | "ok"
+  | "findings"
+  | "error"
+  | "timeout"
+  | "unavailable"
+  | "parse-error"
+  | "scope-refused"
 
 export interface PluginRunResult {
   plugin: string
@@ -358,9 +370,19 @@ async function runPlugin(
   }
 
   trace.write("plugin-start", pluginId, { kind: plugin.manifest.kind })
+  if (options.authorization !== undefined) {
+    const decision = decide(options.target, options.authorization.record, options.now ?? new Date())
+    if (!decision.allowed) {
+      const reason = `authorization refused for ${pluginId}: ${decision.reason ?? "out of scope"}`
+      trace.write("scope-refused", pluginId, { reason })
+      const findings = normaliseFindings([stubFinding("scope-refused", reason, "medium")], pluginId)
+      return { ...base, outcome: "scope-refused", findings, durationMs: Date.now() - started }
+    }
+  }
   if (
     options.allowActive === true &&
     options.scope === undefined &&
+    options.authorization === undefined &&
     plugin.manifest.capabilities.includes("dast")
   ) {
     trace.write("scope-unconfirmed", pluginId, {
@@ -744,6 +766,10 @@ export async function runScan(options: RunnerOptions): Promise<RunResult> {
   }
   const paths = createRunPaths(options.root, options.runId ?? newRunId())
   const startedAt = new Date().toISOString()
+  // One evaluation time per run: mid-run expiry is documented as not enforced.
+  const evaluationNow = options.now ?? new Date()
+  const effectiveOptions: RunnerOptions =
+    options.now === undefined ? { ...options, now: evaluationNow } : options
   const log = options.log ?? (() => {})
   const pluginsMeta: RunPluginMeta[] = options.plugins.map((plugin) => ({
     id: plugin.manifest.id,
@@ -754,7 +780,15 @@ export async function runScan(options: RunnerOptions): Promise<RunResult> {
       ? { args: options.pluginArgs?.[plugin.manifest.id] }
       : {}),
   }))
-  const tools = buildToolInventory(options.plugins)
+  // A run the record refuses must not spawn even version probes: no target traffic, no child at all.
+  const authorizationDecision =
+    options.authorization === undefined
+      ? undefined
+      : decide(options.target, options.authorization.record, evaluationNow)
+  const tools =
+    authorizationDecision !== undefined && !authorizationDecision.allowed
+      ? []
+      : buildToolInventory(options.plugins)
   const versionByPlugin = new Map(tools.map((tool) => [tool.id, tool.version]))
   const meta: RunMeta = {
     runId: paths.id,
@@ -770,7 +804,23 @@ export async function runScan(options: RunnerOptions): Promise<RunResult> {
     plugins: pluginsMeta,
     tools,
     reportFormats: options.reportFormats ?? [],
-    ...(options.scope !== undefined ? { scope: { ...options.scope, recordedAt: startedAt } } : {}),
+    ...(options.scope !== undefined || options.authorization !== undefined
+      ? {
+          scope: {
+            ...(options.scope ?? {}),
+            ...(options.authorization === undefined
+              ? {}
+              : {
+                  authorization: summarizeScope(
+                    options.authorization,
+                    options.target,
+                    evaluationNow,
+                  ),
+                }),
+            recordedAt: startedAt,
+          },
+        }
+      : {}),
   }
 
   const trace = new TraceWriter(paths.tracePath)
@@ -793,7 +843,7 @@ export async function runScan(options: RunnerOptions): Promise<RunResult> {
       results.push(
         await runPlugin(
           next,
-          options,
+          effectiveOptions,
           paths,
           log,
           trace,
@@ -813,7 +863,7 @@ export async function runScan(options: RunnerOptions): Promise<RunResult> {
       batch.map((plugin) =>
         runPlugin(
           plugin,
-          options,
+          effectiveOptions,
           paths,
           log,
           trace,
