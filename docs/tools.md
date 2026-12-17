@@ -1,9 +1,9 @@
 ---
 layout: default
-title: "OpenScan tool catalogue — 59 open-source security tools"
-description: "OpenScan tool catalogue: 59 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
+title: "OpenScan tool catalogue — 60 open-source security tools"
+description: "OpenScan tool catalogue: 60 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
 ---
-# OpenScan tool catalogue: 59 open-source security tools
+# OpenScan tool catalogue: 60 open-source security tools
 
 Everything OpenScan can run, in one table. Run `node src/cli.ts doctor [--json]` to check which
 tools are installed on this machine, their versions and the install hint for any missing one.
@@ -73,6 +73,7 @@ Related pages: [OWASP Top 10:2025 mapping](owasp-top10-2025.html) ·
 | [floss](https://github.com/mandiant/flare-floss) | binary | `floss` | `pipx install flare-floss` | `floss-json` | no |
 | [kubeconform](https://github.com/yannh/kubeconform) | iac | `kubeconform` | release binary | `kubeconform-json` | no |
 | [conftest](https://www.conftest.dev) | iac | `conftest` | release binary | `conftest-json` | no |
+| [yara-x](https://virustotal.github.io/yara-x/) | binary | `yr` | `cargo install --locked yara-x-cli` | `yara-json` | no |
 | [kubera](https://github.com/dmdhrumilmistry/kubera) | secrets | `kubera` | release binary | `sarif` (shared) | no |
 | [spotbugs](https://spotbugs.github.io) | sast | `spotbugs` | SpotBugs release + Find Security Bugs jar (needs a JRE) | `sarif` (shared, code plugin) | no |
 

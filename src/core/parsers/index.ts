@@ -26,6 +26,7 @@ import { parseDockle } from "./dockle.ts"
 import { parseHttpx } from "./httpx.ts"
 import { parseKics } from "./kics.ts"
 import { parseKubeconform } from "./kubeconform.ts"
+import { parseYaraJson } from "./yara.ts"
 import { parseKubescape } from "./kubescape.ts"
 import { parseWafw00f } from "./wafw00f.ts"
 import { parseWapiti } from "./wapiti.ts"
@@ -120,6 +121,7 @@ const PARSERS: Partial<Record<ParserId, Parser>> = {
   "floss-json": (text) => parseFloss(text),
   "kubeconform-json": (text) => parseKubeconform(text),
   "conftest-json": (text) => parseConftest(text),
+  "yara-json": (text) => parseYaraJson(text),
   "httpx-jsonl": (text) => parseHttpx(text),
   "wafw00f-json": (text) => parseWafw00f(text),
   "dalfox-json": (text) => parseDalfox(text),

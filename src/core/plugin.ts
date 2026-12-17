@@ -82,6 +82,7 @@ export type ParserId =
   | "floss-json"
   | "kubeconform-json"
   | "conftest-json"
+  | "yara-json"
 
 export interface CommandSpec {
   /** `{target}`, `{host}`, `{workDir}`, `{evidenceDir}` and `{pluginDir}` are substituted before spawn. */

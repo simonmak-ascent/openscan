@@ -30,6 +30,7 @@
     "plugins/syft/index.ts",
     "plugins/cdxgen/index.ts",
     "plugins/cyclonedx/index.ts",
+    "plugins/yara-x/index.ts",
     "plugins/schemathesis/index.ts"
   ],
   "exclude": ["**/*.test.ts", "node_modules", "dist", "targets"]
