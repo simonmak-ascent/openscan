@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "capa",
+  "name": "capa",
+  "version": "0.1.0",
+  "description": "Capability detection for binaries via capa, JSON output. A code plugin because the rule set is operator-supplied and must precede the sample path: pass -r <rules dir> through plugins.args (capa exits 10 without rules). The parser keeps rule name and namespace only - captures, argv and sample hashes never enter findings. Capability binary.",
+  "kind": "code",
+  "capabilities": [
+    "binary"
+  ],
+  "targets": [
+    "path"
+  ],
+  "requires": {
+    "binaries": [
+      "capa"
+    ]
+  },
+  "install": {
+    "hint": "pipx install flare-capa (plus a capa-rules checkout passed via plugins.args)",
+    "url": "https://github.com/mandiant/capa"
+  },
+  "links": {
+    "homepage": "https://mandiant.github.io/capa/",
+    "repository": "https://github.com/mandiant/capa",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Turns binary capability matches into normalised findings with a severity hint from the rule namespace, while keeping every capture out of the report.",
+  "entry": "./index.ts"
+}

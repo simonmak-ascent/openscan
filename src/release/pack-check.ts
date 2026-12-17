@@ -99,6 +99,7 @@ try {
       "dist/plugins/cdxgen/index.js",
       "dist/plugins/cyclonedx/index.js",
       "dist/plugins/yara-x/index.js",
+      "dist/plugins/capa/index.js",
       "dist/plugins/schemathesis/index.js",
       "dist/plugins/sqlfluff/index.js",
       "dist/plugins/shellcheck/index.js",

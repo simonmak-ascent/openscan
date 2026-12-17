@@ -86,6 +86,7 @@ export const ParserIdSchema = z.enum([
   "conftest-json",
   "yara-json",
   "guarddog-json",
+  "capa-json",
 ])
 
 const IdentifierSchema = z.string().regex(/^[a-z][a-z0-9-]*$/, "must match /^[a-z][a-z0-9-]*$/")
