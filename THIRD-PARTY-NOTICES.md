@@ -58,6 +58,7 @@ OpenScan itself is MIT-licensed under [`LICENSE`](LICENSE).
 | naabu | naabu | https://projectdiscovery.io | MIT |
 | checkdmarc | checkdmarc | https://domainaware.github.io/checkdmarc/ | Apache-2.0 |
 | gobuster | gobuster | https://github.com/OJ/gobuster | Apache-2.0 |
+| floss | FLOSS | https://github.com/mandiant/flare-floss | Apache-2.0 |
 
 ## Notes
 

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "floss",
+  "name": "FLOSS",
+  "version": "0.1.0",
+  "description": "Extracts obfuscated strings from a binary via FLOSS (JSON output). The parser reports category counts only: every extracted string value is plaintext from the sample and stays in raw evidence. Capability binary; needs a file or directory target and a Python runtime.",
+  "kind": "command",
+  "capabilities": ["binary"],
+  "targets": ["path"],
+  "requires": { "binaries": ["floss"] },
+  "install": { "hint": "pipx install flare-floss", "url": "https://github.com/mandiant/flare-floss" },
+  "links": {
+    "homepage": "https://github.com/mandiant/flare-floss",
+    "repository": "https://github.com/mandiant/flare-floss",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Adds decoded/stack/tight string extraction to the binary capability while guaranteeing the extracted plaintext never enters a finding.",
+  "command": {
+    "argv": ["floss", "-j", "{target}"],
+    "parser": "floss-json",
+    "exitCodes": { "findings": [0] },
+    "timeoutMs": 600000
+  }
+}
