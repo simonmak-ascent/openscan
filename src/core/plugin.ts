@@ -76,6 +76,9 @@ export type ParserId =
   | "cargo-audit-json"
   | "katana-jsonl"
   | "ffuf-jsonl"
+  | "naabu-jsonl"
+  | "checkdmarc-json"
+  | "gobuster-text"
 
 export interface CommandSpec {
   /** `{target}`, `{host}`, `{workDir}`, `{evidenceDir}` and `{pluginDir}` are substituted before spawn. */

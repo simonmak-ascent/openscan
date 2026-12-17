@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "gobuster",
+  "name": "gobuster",
+  "version": "0.1.0",
+  "description": "Directory discovery via gobuster on a URL target with a bundled wordlist, one thread and a delay. Output is text (gobuster has no JSON mode), parsed line by line. DAST capability behind --allow-active.",
+  "kind": "command",
+  "capabilities": [
+    "dast"
+  ],
+  "targets": [
+    "url"
+  ],
+  "requires": {
+    "binaries": [
+      "gobuster"
+    ]
+  },
+  "install": {
+    "hint": "go install github.com/OJ/gobuster/v3@latest",
+    "url": "https://github.com/OJ/gobuster"
+  },
+  "links": {
+    "homepage": "https://github.com/OJ/gobuster",
+    "repository": "https://github.com/OJ/gobuster",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Adds wordlist-driven directory discovery whose text output is normalised into the shared schema, with the wordlist bundled and pinned.",
+  "command": {
+    "argv": [
+      "gobuster",
+      "dir",
+      "-u={target}",
+      "-w",
+      "{pluginDir}/assets/dirs.txt",
+      "--delay",
+      "100ms",
+      "--timeout",
+      "10s",
+      "-t",
+      "1"
+    ],
+    "parser": "gobuster-text",
+    "exitCodes": {
+      "findings": [
+        0
+      ]
+    },
+    "timeoutMs": 7200000
+  }
+}

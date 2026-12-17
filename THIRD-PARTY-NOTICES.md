@@ -55,6 +55,9 @@ OpenScan itself is MIT-licensed under [`LICENSE`](LICENSE).
 | katana | katana | https://projectdiscovery.io | MIT |
 | ffuf | ffuf | https://ffuf.io | MIT |
 | schemathesis | schemathesis | https://schemathesis.readthedocs.io | MIT |
+| naabu | naabu | https://projectdiscovery.io | MIT |
+| checkdmarc | checkdmarc | https://domainaware.github.io/checkdmarc/ | Apache-2.0 |
+| gobuster | gobuster | https://github.com/OJ/gobuster | Apache-2.0 |
 
 ## Notes
 
