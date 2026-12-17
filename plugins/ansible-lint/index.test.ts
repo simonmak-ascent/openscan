@@ -1,7 +1,25 @@
+const SARIF = JSON.stringify({
+  version: "2.1.0",
+  runs: [
+    {
+      tool: { driver: { name: "ansible-lint", rules: [{ id: "ansible", shortDescription: { text: "no-changed-when" } }] } },
+      results: [
+        {
+          ruleId: "ansible",
+          level: "error",
+          message: { text: "no-changed-when" },
+          locations: [{ physicalLocation: { artifactLocation: { uri: "playbook.yml" }, region: { startLine: 7 } } }],
+        },
+      ],
+    },
+  ],
+})
+
 import { spawnSync } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
+import { parseOutput } from "../../src/core/parsers/index.ts"
 
 import { binaryAvailable } from "../../src/core/registry.ts"
 import { withTargetSeparator } from "../../src/core/runner.ts"
@@ -12,7 +30,11 @@ const manifest = PluginManifestSchema.parse(
 )
 
 describe("ansible-lint adapter", () => {
-  it("declares a command manifest parsed as shared SARIF", () => {
+    it("parses a captured SARIF finding through the shared parser", () => {
+    const findings = parseOutput("sarif", SARIF, { plugin: "ansible-lint", evidence: [] })
+    expect(findings[0]).toMatchObject({ rule: "ansible", severity: "high", file: "playbook.yml", line: 7 })
+  })
+it("declares a command manifest parsed as shared SARIF", () => {
     expect(manifest.id).toBe("ansible-lint")
     expect(manifest.kind).toBe("command")
     expect(manifest.targets).toEqual(["path"])

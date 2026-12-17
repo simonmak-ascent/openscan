@@ -1,10 +1,14 @@
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { spawnSync } from "node:child_process"
 import { afterEach, describe, expect, it } from "vitest"
+
+import { PluginManifestSchema } from "../../src/core/schema.ts"
 
 import type { ExecResult, RunContext } from "../../src/core/plugin.ts"
 import plugin from "./index.ts"
+import { binaryAvailable } from "../../src/core/registry.ts"
 
 const scratch: string[] = []
 function tempDir(): string {
@@ -40,6 +44,15 @@ function makeCtx(code: number, stdout = ""): { ctx: RunContext; calls: string[][
 }
 
 describe("cyclonedx code plugin", () => {
+  it("parses as a valid manifest with an https homepage and a licence", () => {
+    const manifest = PluginManifestSchema.parse(
+      JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "plugin.json"), "utf8")),
+    )
+    expect(manifest.links?.homepage).toMatch(/^https:\/\//)
+    expect(manifest.links?.license).toBeTruthy()
+    expect(manifest.valueAdd?.length ?? 0).toBeGreaterThan(0)
+  })
+
   it("validates with --fail-on-errors and returns no findings on success", async () => {
     const { ctx, calls } = makeCtx(0, "BOM validated successfully.")
     expect(await plugin.run(ctx)).toEqual([])
@@ -62,5 +75,13 @@ describe("cyclonedx code plugin", () => {
   it("throws a fixed error when the failure is not a validation failure", async () => {
     const { ctx } = makeCtx(1, "error: input file not found")
     await expect(plugin.run(ctx)).rejects.toThrow(/could not validate the BOM/)
+  })
+})
+
+describe("cyclonedx integration (skipped when the binary is absent)", () => {
+  it.skipIf(!binaryAvailable("cyclonedx"))("pins the installed binary's help or version output", () => {
+    const result = spawnSync("cyclonedx", ["--version"], { encoding: "utf8", timeout: 30_000 })
+    expect(result.error).toBeUndefined()
+    expect(`${result.stdout}${result.stderr}`.trim().length).toBeGreaterThan(0)
   })
 })

@@ -1,11 +1,13 @@
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { spawnSync } from "node:child_process"
 import { afterEach, describe, expect, it } from "vitest"
 
 import type { ExecResult, RunContext } from "../../src/core/plugin.ts"
 import { PluginManifestSchema } from "../../src/core/schema.ts"
 import plugin from "./index.ts"
+import { binaryAvailable } from "../../src/core/registry.ts"
 
 const scratch: string[] = []
 function tempDir(): string {
@@ -63,5 +65,13 @@ describe("capa code plugin", () => {
     const findings = await plugin.run(ctx)
     expect(JSON.stringify(findings)).not.toContain('"cap"')
     expect(JSON.stringify(findings)).not.toContain("/bin/ls")
+  })
+})
+
+describe("capa integration (skipped when the binary is absent)", () => {
+  it.skipIf(!binaryAvailable("capa"))("pins the installed binary's help or version output", () => {
+    const result = spawnSync("capa", ["-h"], { encoding: "utf8", timeout: 30_000 })
+    expect(result.error).toBeUndefined()
+    expect(`${result.stdout}${result.stderr}`.trim().length).toBeGreaterThan(0)
   })
 })

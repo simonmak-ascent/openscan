@@ -1,4 +1,7 @@
+import path from "node:path"
+import fs from "node:fs"
 import { describe, expect, it } from "vitest"
+import { PluginManifestSchema } from "../../src/core/schema.ts"
 
 import { dedupeFindings, normaliseFindings } from "../../src/core/findings.ts"
 import { challengeOwasp, mapTestResults, toPosix, toRelativeFile } from "./index.ts"
@@ -80,5 +83,16 @@ describe("mapTestResults", () => {
     expect(new Set(deduped.map((finding) => finding.owasp))).toEqual(
       new Set(["A01:2025", "A05:2025"]),
     )
+  })
+})
+
+describe("lab manifest", () => {
+  it("parses as a valid code plugin with a valueAdd", () => {
+    const manifest = PluginManifestSchema.parse(
+      JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "plugin.json"), "utf8")),
+    )
+    expect(manifest.kind).toBe("code")
+    expect(manifest.capabilities).toEqual(["lab"])
+    expect(manifest.valueAdd?.length ?? 0).toBeGreaterThan(0)
   })
 })
