@@ -18,10 +18,10 @@
   },
   "install": {
     "hint": "go install golang.org/x/vuln/cmd/govulncheck@latest",
-    "url": "https://go.dev/x/vuln"
+    "url": "https://go.dev/doc/security/vuln/"
   },
   "links": {
-    "homepage": "https://go.dev/x/vuln",
+    "homepage": "https://go.dev/doc/security/vuln/",
     "repository": "https://github.com/golang/vuln",
     "license": "BSD-3-Clause"
   },
