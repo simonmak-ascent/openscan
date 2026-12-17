@@ -95,6 +95,8 @@ const withLlms = (mutate: (source: string) => string): string[] =>
 const withFavicon = (mutate: (source: string) => string): string[] =>
   validateDocsPages({ ...input, faviconSvg: mutate(faviconSvg) })
 const has = (issues: string[], code: string): boolean => issues.some((issue) => issue.startsWith(code))
+/** The depth-independent form every site-local reference in the default layout must use. */
+const rel = (path: string): string => `{{ '${path}' | relative_url }}`
 
 describe("the docs pages", () => {
   it("validate with zero issues", () => {
@@ -207,8 +209,8 @@ describe("rejects the known-bad fixtures", () => {
   })
 
   it("(e) rejects root-absolute or protocol-relative layout links", () => {
-    expect(has(withLayout((s) => s.replace('href="index.html#tools"', 'href="/openscan/tools.html"')), "D4-no-external")).toBe(true)
-    expect(has(withLayout((s) => s.replace('href="index.html#tools"', 'href="//example.test/tools.html"')), "D4-no-external")).toBe(true)
+    expect(has(withLayout((s) => s.replace(`href="${rel("/index.html")}#tools"`, 'href="/openscan/tools.html"')), "D4-no-external")).toBe(true)
+    expect(has(withLayout((s) => s.replace(`href="${rel("/index.html")}#tools"`, 'href="//example.test/tools.html"')), "D4-no-external")).toBe(true)
   })
 
   it("(f) rejects a raw hex colour or :root in docs.css", () => {
@@ -226,7 +228,7 @@ describe("rejects the known-bad fixtures", () => {
   })
 
   it("(i) rejects a missing docs.css link or lab warning in the layout", () => {
-    expect(has(withLayout((s) => s.replace('href="assets/docs.css"', "")), "D7-layout-links")).toBe(true)
+    expect(has(withLayout((s) => s.replace(`href="${rel("/assets/docs.css")}"`, "")), "D7-layout-links")).toBe(true)
     expect(has(withLayout((s) => s.replace("never be deployed", "be kept local")), "D7-layout-links")).toBe(true)
   })
 
@@ -249,24 +251,13 @@ describe("rejects the known-bad fixtures", () => {
   })
 
   it("(n) rejects disallowed, root-absolute, protocol-relative, duplicated or query-string scripts", () => {
-    expect(has(withLayout((s) => s.replace('src="assets/diagrams.js"', 'src="assets/other.js"')), "D4-no-external")).toBe(true)
-    expect(has(withLayout((s) => s.replace('src="assets/mermaid.min.js"', 'src="/openscan/assets/mermaid.min.js"')), "D4-no-external")).toBe(true)
-    expect(has(withLayout((s) => s.replace('src="assets/mermaid.min.js"', 'src="//cdn.example/x.js"')), "D4-no-external")).toBe(true)
-    expect(
-      has(
-        withLayout((s) =>
-          s.replace('<script src="assets/diagrams.js" defer></script>', '<script src="assets/diagrams.js" defer></script><script src="assets/diagrams.js" defer></script>'),
-        ),
-        "D4-no-external",
-      ),
-    ).toBe(true)
-    expect(has(withLayout((s) => s.replace('src="assets/diagrams.js"', 'src="assets/diagrams.js?v=1"')), "D4-no-external")).toBe(true)
-    expect(
-      has(
-        withLayout((s) => s.replace('<script src="assets/diagrams.js" defer></script>', '<script src="assets/diagrams.js" defer onload="x"></script>')),
-        "D4-no-external",
-      ),
-    ).toBe(true)
+    const diagrams = `<script src="${rel("/assets/diagrams.js")}" defer></script>`
+    expect(has(withLayout((s) => s.replace(`src="${rel("/assets/diagrams.js")}"`, `src="${rel("/assets/other.js")}"`)), "D4-no-external")).toBe(true)
+    expect(has(withLayout((s) => s.replace(`src="${rel("/assets/mermaid.min.js")}"`, 'src="/openscan/assets/mermaid.min.js"')), "D4-no-external")).toBe(true)
+    expect(has(withLayout((s) => s.replace(`src="${rel("/assets/mermaid.min.js")}"`, 'src="//cdn.example/x.js"')), "D4-no-external")).toBe(true)
+    expect(has(withLayout((s) => s.replace(diagrams, diagrams + diagrams)), "D4-no-external")).toBe(true)
+    expect(has(withLayout((s) => s.replace(`src="${rel("/assets/diagrams.js")}"`, `src="${rel("/assets/diagrams.js")}?v=1"`)), "D4-no-external")).toBe(true)
+    expect(has(withLayout((s) => s.replace(diagrams, diagrams.replace(" defer>", ' defer onload="x">'))), "D4-no-external")).toBe(true)
   })
 
   it("(o) rejects the allowed scripts when the Liquid conditional is removed or weakened", () => {
@@ -431,6 +422,22 @@ describe("rejects the known-bad fixtures", () => {
   it("(af) accepts backticked or fenced <script> mentions in a page body", () => {
     const mention = `${"\n"}See \`<script>alert(1)</script>\` in a backticked example.\n\n\`\`\`html\n<script>alert(1)</script>\n\`\`\`\n`
     expect(has(withPage("tools", (s) => `${s}${mention}`), "D13-jsonld")).toBe(false)
+  })
+
+  it("(ag) rejects a bare relative layout reference that skips relative_url", () => {
+    expect(has(withLayout((s) => s.replace(`href="${rel("/index.html")}"`, 'href="index.html"')), "D4-no-external")).toBe(true)
+    expect(has(withLayout((s) => s.replace(`href="${rel("/assets/site.css")}"`, 'href="assets/site.css"')), "D4-no-external")).toBe(true)
+    expect(has(withLayout((s) => s.replace(`href="${rel("/index.html")}"`, "href='index.html'")), "D4-no-external")).toBe(true)
+    expect(has(withLayout((s) => s.replace(`href="${rel("/index.html")}"`, 'href="{{ \'/index.html\' }}"')), "D4-no-external")).toBe(true)
+    expect(has(withLayout((s) => s.replace(`href="${rel("/index.html")}"`, 'href="{{ site.url }}/index.html"')), "D4-no-external")).toBe(true)
+    expect(has(withLayout((s) => s.replace(`href="${rel("/assets/favicon.svg")}"`, "href='{{ \"/assets/favicon.svg\" | relative_url }}'")), "D4-no-external")).toBe(false)
+  })
+
+  it("(ah) measures the layout budget in raw bytes, not unwrapped bytes", () => {
+    const unwrapped = layoutHtml.replace(/\{\{\s*['"](\/?[^'"]*)['"]\s*\|\s*relative_url\s*\}\}/g, (_m, p: string) => p.replace(/^\//, ""))
+    const pad = 8_192 - Buffer.byteLength(unwrapped, "utf8")
+    expect(pad).toBeGreaterThan(0)
+    expect(has(withLayout((s) => `${s}${"x".repeat(pad)}`), "D8-budget")).toBe(true)
   })
 })
 

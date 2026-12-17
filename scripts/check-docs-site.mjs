@@ -154,8 +154,8 @@ try {
   const layout = existsSync(layoutFile) ? readFileSync(layoutFile, "utf8") : ""
   if (layout === "") fail("docs/_layouts/default.html is missing")
   const layoutRefs = new Set()
-  for (const match of layout.matchAll(/(?:href|src)\s*=\s*"([^"]*)"/gi)) {
-    const raw = match[1] ?? ""
+  for (const match of layout.matchAll(/(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
+    const raw = (match[1] ?? match[2] ?? "").replace(/\{\{\s*['"](\/?[^'"]*)['"]\s*\|\s*relative_url\s*\}\}/g, (_m, p) => p.replace(/^\//, ""))
     if (raw === "" || raw.startsWith("#") || /\{\{|\{%/.test(raw)) continue
     if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) continue
     if (raw.startsWith("/")) {
@@ -164,6 +164,7 @@ try {
     }
     layoutRefs.add(raw.split("#")[0].split("?")[0])
   }
+  if (layoutRefs.size === 0) fail("no local references found in docs/_layouts/default.html")
   for (const ref of layoutRefs) {
     if (ref === "") continue
     const response = await fetch(`${base}/openscan/${ref}`)
