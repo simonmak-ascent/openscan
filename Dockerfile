@@ -6,6 +6,9 @@ ARG SEMGREP_VERSION=1.185.0
 ARG BANDIT_VERSION=1.9.4
 ARG NJJSSCAN_VERSION=1.0.2
 ARG CHECKOV_VERSION=3.4.15
+ARG WAFW00F_VERSION=2.4.2
+ARG SSH_AUDIT_VERSION=3.9.0
+ARG WAPITI_VERSION=3.2.3
 ARG ZAPROXY_VERSION=0.6.0
 ARG PYYAML_VERSION=6.0.5
 ARG GITLEAKS_VERSION=8.30.1
@@ -18,6 +21,9 @@ ARG TRUFFLEHOG_VERSION=3.100.1
 ARG GRYPE_VERSION=0.122.1
 ARG GOSEC_VERSION=2.30.0
 ARG ZAP_VERSION=2.17.1
+ARG HTTPX_VERSION=1.13.1
+ARG DALFOX_VERSION=3.3.0
+ARG TLSX_VERSION=1.5.0
 
 FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS versions-check
 WORKDIR /opt/openscan
@@ -31,7 +37,7 @@ ARG PNPM_VERSION=10.30.3
 ENV DEBIAN_FRONTEND=noninteractive
 ENV HOME=/home/openscan
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl unzip tar python3 python3-venv python3-pip default-jre-headless \
+ && apt-get install -y --no-install-recommends ca-certificates curl unzip tar perl libwww-perl libnet-ssleay-perl libxml-writer-perl python3 python3-venv python3-pip default-jre-headless \
  && rm -rf /var/lib/apt/lists/*
 RUN groupadd --gid 10001 openscan \
  && useradd --uid 10001 --gid 10001 --create-home --home-dir /home/openscan --shell /bin/bash openscan
@@ -48,6 +54,10 @@ ARG NUCLEI_VERSION=3.11.1
 ARG TRUFFLEHOG_VERSION=3.100.1
 ARG GRYPE_VERSION=0.122.1
 ARG GOSEC_VERSION=2.30.0
+ARG HTTPX_VERSION=1.13.1
+ARG DALFOX_VERSION=3.3.0
+ARG TLSX_VERSION=1.5.0
+ARG DOCKLE_VERSION=0.4.15
 RUN set -eux; \
     curl -fsSL -o /tmp/gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"; \
     echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tgz" | sha256sum -c -; \
@@ -71,9 +81,21 @@ RUN set -eux; \
     curl -fsSL -o /tmp/gosec.tgz "https://github.com/securego/gosec/releases/download/v${GOSEC_VERSION}/gosec_${GOSEC_VERSION}_linux_amd64.tar.gz"; \
     echo "3fcce2c4e802ff4169217874602a7df355e9a37bcb6ffaa34b08f3d5f336cdfb  /tmp/gosec.tgz" | sha256sum -c -; \
     tar -xzf /tmp/gosec.tgz -C /usr/local/bin gosec; \
-    chmod 0755 /usr/local/bin/gitleaks /usr/local/bin/trivy /usr/local/bin/osv-scanner /usr/local/bin/hadolint /usr/local/bin/nuclei /usr/local/bin/trufflehog /usr/local/bin/grype /usr/local/bin/gosec; \
-    tz=UTC; gitleaks version 2>&1 | grep -q "${GITLEAKS_VERSION}"; trivy --version 2>&1 | grep -q "${TRIVY_VERSION}"; osv-scanner --version 2>&1 | grep -q "${OSV_SCANNER_VERSION}"; hadolint --version 2>&1 | grep -q "${HADOLINT_VERSION}"; nuclei -version 2>&1 | grep -q "${NUCLEI_VERSION}"; trufflehog --version 2>&1 | grep -q "${TRUFFLEHOG_VERSION}"; grype --version 2>&1 | grep -q "${GRYPE_VERSION}"; gosec --version 2>&1 | grep -q "${GOSEC_VERSION}"; \
-    rm -rf /tmp/gitleaks.tgz /tmp/trivy.tgz /tmp/nuclei.zip /tmp/nuclei /tmp/trufflehog.tgz /tmp/grype.tgz /tmp/gosec.tgz
+    curl -fsSL -o /tmp/httpx.zip "https://github.com/projectdiscovery/httpx/releases/download/v${HTTPX_VERSION}/httpx_${HTTPX_VERSION}_linux_amd64.zip"; \
+    echo "04c90929d8b20afec1ba859036beb86277cefa91e48adeff770137c9b37a9866  /tmp/httpx.zip" | sha256sum -c -; \
+    unzip -o -q /tmp/httpx.zip -d /tmp/httpx && mv /tmp/httpx/httpx /usr/local/bin/httpx; \
+    curl -fsSL -o /tmp/dalfox.tgz "https://github.com/hahwul/dalfox/releases/download/v${DALFOX_VERSION}/dalfox-v${DALFOX_VERSION}-linux-x86_64.tar.gz"; \
+    echo "7b6deb400cda5a100b7a8978e46ef974133df61e9ad1df5ed014c37093037a1c  /tmp/dalfox.tgz" | sha256sum -c -; \
+    mkdir -p /tmp/dalfox && tar -xzf /tmp/dalfox.tgz -C /tmp/dalfox && find /tmp/dalfox -type f -name dalfox -exec mv {} /usr/local/bin/dalfox \; ; \
+    curl -fsSL -o /tmp/tlsx.zip "https://github.com/projectdiscovery/tlsx/releases/download/v${TLSX_VERSION}/tlsx_${TLSX_VERSION}_linux_amd64.zip"; \
+    echo "9458e2066d311f9d96973a6a103922fe2529ee98f1061eff464917f6f22809d4  /tmp/tlsx.zip" | sha256sum -c -; \
+    unzip -o -q /tmp/tlsx.zip -d /tmp/tlsx && mv /tmp/tlsx/tlsx /usr/local/bin/tlsx; \
+    curl -fsSL -o /tmp/dockle.tgz "https://github.com/goodwithtech/dockle/releases/download/v${DOCKLE_VERSION}/dockle_${DOCKLE_VERSION}_Linux-64bit.tar.gz"; \
+    echo "8bfc9183d1d3d67800edb45bea4bb63ddf1d28bec5f89944075a07007d79caad  /tmp/dockle.tgz" | sha256sum -c -; \
+    tar -xzf /tmp/dockle.tgz -C /usr/local/bin dockle; \
+    chmod 0755 /usr/local/bin/gitleaks /usr/local/bin/trivy /usr/local/bin/osv-scanner /usr/local/bin/hadolint /usr/local/bin/nuclei /usr/local/bin/trufflehog /usr/local/bin/grype /usr/local/bin/gosec /usr/local/bin/httpx /usr/local/bin/dalfox /usr/local/bin/tlsx /usr/local/bin/dockle; \
+    tz=UTC; httpx -version 2>&1 | grep -q "${HTTPX_VERSION}"; dalfox version 2>&1 | grep -q "${DALFOX_VERSION}"; tlsx -version 2>&1 | grep -q "${TLSX_VERSION}"; gitleaks version 2>&1 | grep -q "${GITLEAKS_VERSION}"; trivy --version 2>&1 | grep -q "${TRIVY_VERSION}"; osv-scanner --version 2>&1 | grep -q "${OSV_SCANNER_VERSION}"; hadolint --version 2>&1 | grep -q "${HADOLINT_VERSION}"; nuclei -version 2>&1 | grep -q "${NUCLEI_VERSION}"; trufflehog --version 2>&1 | grep -q "${TRUFFLEHOG_VERSION}"; grype --version 2>&1 | grep -q "${GRYPE_VERSION}"; gosec --version 2>&1 | grep -q "${GOSEC_VERSION}"; \
+    rm -rf /tmp/gitleaks.tgz /tmp/trivy.tgz /tmp/nuclei.zip /tmp/nuclei /tmp/trufflehog.tgz /tmp/grype.tgz /tmp/gosec.tgz /tmp/httpx.zip /tmp/httpx /tmp/dalfox.tgz /tmp/tlsx.zip /tmp/tlsx /tmp/dockle.tgz
 
 FROM base AS python-tools
 ARG SEMGREP_VERSION=1.185.0
@@ -82,6 +104,9 @@ ARG NJJSSCAN_VERSION=1.0.2
 ARG CHECKOV_VERSION=3.4.15
 ARG ZAPROXY_VERSION=0.6.0
 ARG PYYAML_VERSION=6.0.5
+ARG WAFW00F_VERSION=2.4.2
+ARG SSH_AUDIT_VERSION=3.9.0
+ARG WAPITI_VERSION=3.2.3
 RUN python3 -m venv /opt/openscan-venv \
  && /opt/openscan-venv/bin/pip install --no-cache-dir --upgrade pip \
  && /opt/openscan-venv/bin/pip install --no-cache-dir \
@@ -89,21 +114,35 @@ RUN python3 -m venv /opt/openscan-venv \
       "bandit==${BANDIT_VERSION}" \
       "checkov==${CHECKOV_VERSION}" \
       "zaproxy==${ZAPROXY_VERSION}" \
-      "pyyaml==${PYYAML_VERSION}"
+      "pyyaml==${PYYAML_VERSION}" \
+      "wafw00f==${WAFW00F_VERSION}" \
+      "ssh-audit==${SSH_AUDIT_VERSION}"
+# wapiti3 pins packaging==24.1, incompatible with checkov, so it gets its own venv and wrapper.
+RUN python3 -m venv /opt/wapiti-venv \
+ && /opt/wapiti-venv/bin/pip install --no-cache-dir --upgrade pip \
+ && /opt/wapiti-venv/bin/pip install --no-cache-dir "wapiti3==${WAPITI_VERSION}" \
+ && printf '#!/bin/sh\nexec /opt/wapiti-venv/bin/wapiti "$@"\n' > /usr/local/bin/wapiti \
+ && chmod 0755 /usr/local/bin/wapiti
 # njsscan 1.0.2 pins semgrep==1.172.0, so it gets its own venv and a wrapper on PATH.
 RUN python3 -m venv /opt/njsscan-venv \
  && /opt/njsscan-venv/bin/pip install --no-cache-dir --upgrade pip \
  && /opt/njsscan-venv/bin/pip install --no-cache-dir "njsscan==${NJJSSCAN_VERSION}" \
  && printf '#!/bin/sh\nexec /opt/njsscan-venv/bin/njsscan "$@"\n' > /usr/local/bin/njsscan \
  && chmod 0755 /usr/local/bin/njsscan
-ENV PATH="/opt/openscan-venv/bin:${PATH}"
+# /usr/local/bin first so the Go httpx wins over the Python httpx console script in the venv.
+ENV PATH="/usr/local/bin:/opt/openscan-venv/bin:${PATH}"
+RUN curl -fsSL -o /tmp/nikto.tgz https://github.com/sullo/nikto/archive/refs/tags/2.6.1.tar.gz \
+ && echo "d1ca1acb05d81a5a6f374c0afdd76b33afa0089278631a20673c0210a71d992f  /tmp/nikto.tgz" | sha256sum -c - \
+ && mkdir -p /opt/nikto && tar -xzf /tmp/nikto.tgz --strip-components=1 -C /opt/nikto \
+ && printf '#!/bin/sh\nexec perl /opt/nikto/program/nikto.pl "$@"\n' > /usr/local/bin/nikto \
+ && chmod 0755 /usr/local/bin/nikto && rm -f /tmp/nikto.tgz
 RUN semgrep --version | grep -q "^${SEMGREP_VERSION}$"; bandit --version | grep -qE "[0-9]+\.[0-9]+"; njsscan --version | grep -qE "[0-9]+\.[0-9]+"; checkov --version | grep -qE "[0-9]+\.[0-9]+"; python3 -c "import zapv2, yaml"
 
 FROM python-tools AS tools
 ARG NUCLEI_TEMPLATES_VERSION=v10.5.4
 ARG ZAP_VERSION=2.17.1
 ENV HOME=/home/openscan
-COPY --from=binaries /usr/local/bin/gitleaks /usr/local/bin/trivy /usr/local/bin/osv-scanner /usr/local/bin/hadolint /usr/local/bin/nuclei /usr/local/bin/trufflehog /usr/local/bin/grype /usr/local/bin/gosec /usr/local/bin/
+COPY --from=binaries /usr/local/bin/gitleaks /usr/local/bin/trivy /usr/local/bin/osv-scanner /usr/local/bin/hadolint /usr/local/bin/nuclei /usr/local/bin/trufflehog /usr/local/bin/grype /usr/local/bin/gosec /usr/local/bin/httpx /usr/local/bin/dalfox /usr/local/bin/tlsx /usr/local/bin/dockle /usr/local/bin/
 COPY docker/zap-baseline.py docker/zap-full-scan.py docker/zap_common.py /usr/local/bin/
 COPY docker/zap-x.sh /zap/zap-x.sh
 RUN set -eux; \

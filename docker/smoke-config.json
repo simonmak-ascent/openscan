@@ -1,23 +1,33 @@
 {
-  "pluginDirs": ["./plugins"],
+  "pluginDirs": [
+    "./plugins"
+  ],
   "plugins": {
     "enable": [
-      "semgrep",
+      "bandit",
+      "checkov",
+      "dalfox",
+      "dockle",
       "gitleaks",
-      "trivy",
+      "gosec",
+      "grype",
+      "hadolint",
+      "httpx",
+      "lab",
+      "nikto",
+      "njsscan",
+      "nuclei",
       "osv-scanner",
       "pnpm-audit",
-      "nuclei",
-      "bandit",
-      "gosec",
-      "njsscan",
+      "semgrep",
+      "ssh-audit",
+      "tlsx",
+      "trivy",
       "trufflehog",
-      "grype",
-      "checkov",
-      "hadolint",
+      "wafw00f",
+      "wapiti",
       "zap-baseline",
-      "zap-full",
-      "lab"
+      "zap-full"
     ],
     "disable": [],
     "override": {}

@@ -46,7 +46,7 @@ docker run --rm --entrypoint sh "$IMAGE" -c '
 docker run --rm --entrypoint node "$IMAGE" /opt/openscan/scripts/check-versions.mjs --installed --package /app/package.json \
   || fail "check-versions --installed failed"
 
-# Doctor with the 16 enabled plugins from the mounted smoke config; 26 rows are discovered (cwd must be /tmp/cfg).
+# Doctor with the enabled plugins from the mounted smoke config; 26 rows are discovered (cwd must be /tmp/cfg).
 docker run --rm -v "$ROOT/docker/smoke-config.json:/tmp/cfg/openscan.config.json:ro" -w /tmp/cfg "$IMAGE" doctor --json > "$TMP/doctor.json"
 node -e '
   const fs = require("node:fs");

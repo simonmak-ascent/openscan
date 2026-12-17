@@ -37,6 +37,22 @@
     {
       "name": "default-jre-headless",
       "version": "2:1.17-74"
+    },
+    {
+      "name": "perl",
+      "version": "5.36.0-7+deb12u4"
+    },
+    {
+      "name": "libwww-perl",
+      "version": "6.68-1"
+    },
+    {
+      "name": "libnet-ssleay-perl",
+      "version": "1.92-2+b1"
+    },
+    {
+      "name": "libxml-writer-perl",
+      "version": "0.900-2"
     }
   ],
   "dependencies": [
@@ -307,6 +323,112 @@
         "-version"
       ],
       "versionPattern": "2\\.17\\.1"
+    },
+    {
+      "id": "httpx",
+      "kind": "binary",
+      "version": "1.13.1",
+      "source": "github-release",
+      "dockerArg": "HTTPX",
+      "asset": "https://github.com/projectdiscovery/httpx/releases/download/v1.13.1/httpx_1.13.1_linux_amd64.zip",
+      "sha256": "04c90929d8b20afec1ba859036beb86277cefa91e48adeff770137c9b37a9866",
+      "versionCommand": [
+        "httpx",
+        "-version"
+      ],
+      "versionPattern": "1\\.13\\.1"
+    },
+    {
+      "id": "dalfox",
+      "kind": "binary",
+      "version": "3.3.0",
+      "source": "github-release",
+      "dockerArg": "DALFOX",
+      "asset": "https://github.com/hahwul/dalfox/releases/download/v3.3.0/dalfox-v3.3.0-linux-x86_64.tar.gz",
+      "sha256": "7b6deb400cda5a100b7a8978e46ef974133df61e9ad1df5ed014c37093037a1c",
+      "versionCommand": [
+        "dalfox",
+        "version"
+      ],
+      "versionPattern": "3\\.3\\.0"
+    },
+    {
+      "id": "tlsx",
+      "kind": "binary",
+      "version": "1.5.0",
+      "source": "github-release",
+      "dockerArg": "TLSX",
+      "asset": "https://github.com/projectdiscovery/tlsx/releases/download/v1.5.0/tlsx_1.5.0_linux_amd64.zip",
+      "sha256": "9458e2066d311f9d96973a6a103922fe2529ee98f1061eff464917f6f22809d4",
+      "versionCommand": [
+        "tlsx",
+        "-version"
+      ],
+      "versionPattern": "1\\.5\\.0"
+    },
+    {
+      "id": "wafw00f",
+      "kind": "pip",
+      "version": "2.4.2",
+      "source": "pypi",
+      "versionCommand": [
+        "wafw00f",
+        "--version"
+      ],
+      "versionPattern": "2\\.4\\.2",
+      "dockerArg": "WAFW00F"
+    },
+    {
+      "id": "wapiti",
+      "kind": "pip",
+      "version": "3.2.3",
+      "source": "pypi",
+      "versionCommand": [
+        "wapiti",
+        "--version"
+      ],
+      "versionPattern": "3\\.2\\.3",
+      "dockerArg": "WAPITI"
+    },
+    {
+      "id": "ssh-audit",
+      "kind": "pip",
+      "version": "3.9.0",
+      "source": "pypi",
+      "versionCommand": [
+        "python3",
+        "-c",
+        "import importlib.metadata as m;print(m.version('ssh-audit'))"
+      ],
+      "versionPattern": "^3\\.9\\.0$",
+      "dockerArg": "SSH_AUDIT"
+    },
+    {
+      "id": "nikto",
+      "kind": "binary",
+      "version": "2.6.1",
+      "source": "github",
+      "versionCommand": [
+        "nikto",
+        "-Version"
+      ],
+      "versionPattern": "2\\.6\\.1",
+      "asset": "https://github.com/sullo/nikto/archive/refs/tags/2.6.1.tar.gz",
+      "sha256": "d1ca1acb05d81a5a6f374c0afdd76b33afa0089278631a20673c0210a71d992f"
+    },
+    {
+      "id": "dockle",
+      "kind": "binary",
+      "version": "0.4.15",
+      "source": "github-release",
+      "dockerArg": "DOCKLE",
+      "asset": "https://github.com/goodwithtech/dockle/releases/download/v0.4.15/dockle_0.4.15_Linux-64bit.tar.gz",
+      "sha256": "8bfc9183d1d3d67800edb45bea4bb63ddf1d28bec5f89944075a07007d79caad",
+      "versionCommand": [
+        "dockle",
+        "--version"
+      ],
+      "versionPattern": "0\\.4\\.15"
     }
   ]
 }

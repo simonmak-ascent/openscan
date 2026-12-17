@@ -5,9 +5,9 @@ description: Container build, run contract and pinned dependency versions
 ---
 # OpenScan container
 
-A self-contained image that bundles OpenScan 1.0.2 with all 15 tool adapters (13 command adapters
-plus the `zap-baseline` and `zap-full` code plugins) and the
-`lab` plugin's Node/pnpm runtime), their versions pinned in `container/versions.json` and enforced
+A self-contained image that bundles OpenScan 1.0.2 with every adapter whose tool installs as a
+single binary (all plugins except KICS and Kubescape) and the `lab` plugin's Node/pnpm runtime,
+their versions pinned in `container/versions.json` and enforced
 at build time by `scripts/check-versions.mjs`. The npm package still bundles no tools; the image
 does, under their own licences (`THIRD-PARTY-NOTICES.md`).
 
@@ -66,15 +66,18 @@ artefacts back on the host.
 
 The Dockerfile has seven stages: `versions-check`, `base` (node:24-bookworm-slim pinned by digest,
 apt packages, user 10001, pinned pnpm), `binaries` (gitleaks, trivy, osv-scanner, hadolint, nuclei,
-trufflehog, grype, gosec with SHA-256 checks), `python-tools` (venv with semgrep, bandit, checkov,
-zaproxy, pyyaml; a separate venv for njsscan because njsscan pins an older semgrep), `tools`
+trufflehog, grype, gosec, httpx, dalfox, tlsx, dockle with SHA-256 checks), `python-tools` (venv with
+semgrep, bandit, checkov, zaproxy, pyyaml, wafw00f, ssh-audit; separate venvs for njsscan and
+wapiti because they pin conflicting dependencies; Nikto with its Perl modules), `tools`
 (ZAP 2.17.1, `/zap/wrk`, vendored baseline and full-scan scripts, pinned nuclei-templates v10.5.4, and
 `check-versions --installed`), `builder` (pnpm install/build, dist + production node_modules) and
 `runtime` (`/app` with dist/node_modules/package.json/docs, `/work/openscan.config.json`, smoke
 fixture at `/opt/openscan-smoke`, `USER 10001:10001`). `targets/` (the OWASP lab) is never copied
 into the runtime image.
 
-The image is about 2.9 GB; the smoke enforces a 4096 MB size budget.
+The smoke enforces a 4096 MB size budget.
+
+Two adapters are deliberately not bundled because upstream ships no single installable binary: KICS (its GitHub releases carry no assets) and Kubescape v4 (split into downloader/server components). Install them yourself from source or their container if you need them.
 
 The image is **version and checksum pinned, not bit-for-bit reproducible**: apt, PyPI, npm and
 release downloads are version-pinned with release checksums where available, but image rebuilds are
@@ -199,4 +202,12 @@ The table below is verified against `container/versions.json` by `node scripts/c
 | grype | 0.122.1 | github-release | https://github.com/anchore/grype/releases/download/v0.122.1/grype_0.122.1_linux_amd64.tar.gz sha256:f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538 |
 | gosec | 2.30.0 | github-release | https://github.com/securego/gosec/releases/download/v2.30.0/gosec_2.30.0_linux_amd64.tar.gz sha256:3fcce2c4e802ff4169217874602a7df355e9a37bcb6ffaa34b08f3d5f336cdfb |
 | zap | 2.17.1 | github-release | https://github.com/zaproxy/zaproxy/releases/download/v2.17.1/ZAP_2.17.1_Linux.tar.gz sha256:422ef5424c291a6ed7154894e83df3f4e6fbad511465c0ceaf0fc47b0eb24a58 |
+| httpx | 1.13.1 | github-release | https://github.com/projectdiscovery/httpx/releases/download/v1.13.1/httpx_1.13.1_linux_amd64.zip sha256:04c90929d8b20afec1ba859036beb86277cefa91e48adeff770137c9b37a9866 |
+| dalfox | 3.3.0 | github-release | https://github.com/hahwul/dalfox/releases/download/v3.3.0/dalfox-v3.3.0-linux-x86_64.tar.gz sha256:7b6deb400cda5a100b7a8978e46ef974133df61e9ad1df5ed014c37093037a1c |
+| tlsx | 1.5.0 | github-release | https://github.com/projectdiscovery/tlsx/releases/download/v1.5.0/tlsx_1.5.0_linux_amd64.zip sha256:9458e2066d311f9d96973a6a103922fe2529ee98f1061eff464917f6f22809d4 |
+| wafw00f | 2.4.2 | pypi | pypi |
+| wapiti | 3.2.3 | pypi | pypi |
+| ssh-audit | 3.9.0 | pypi | pypi |
+| nikto | 2.6.1 | github | https://github.com/sullo/nikto/archive/refs/tags/2.6.1.tar.gz sha256:d1ca1acb05d81a5a6f374c0afdd76b33afa0089278631a20673c0210a71d992f |
+| dockle | 0.4.15 | github-release | https://github.com/goodwithtech/dockle/releases/download/v0.4.15/dockle_0.4.15_Linux-64bit.tar.gz sha256:8bfc9183d1d3d67800edb45bea4bb63ddf1d28bec5f89944075a07007d79caad |
 <!-- versions-table:end -->
