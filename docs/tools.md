@@ -1,9 +1,9 @@
 ---
 layout: default
-title: "OpenScan tool catalogue — 44 open-source security tools"
-description: "OpenScan tool catalogue: 44 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
+title: "OpenScan tool catalogue — 50 open-source security tools"
+description: "OpenScan tool catalogue: 50 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
 ---
-# OpenScan tool catalogue: 44 open-source security tools
+# OpenScan tool catalogue: 50 open-source security tools
 
 Everything OpenScan can run, in one table. Run `node src/cli.ts doctor [--json]` to check which
 tools are installed on this machine, their versions and the install hint for any missing one.
@@ -58,14 +58,20 @@ Related pages: [OWASP Top 10:2025 mapping](owasp-top10-2025.html) ·
 | [kube-score](https://kube-score.readthedocs.io) | iac | `kube-score` | release binary | `sarif` (shared, code plugin) | no |
 | [tflint](https://tflint.dev) | iac | `tflint` | release binary | `sarif` (shared) | no |
 | [ansible-lint](https://ansible.readthedocs.io/projects/lint/) | iac | `ansible-lint` | `pipx install ansible-lint` | `sarif` (shared) | no |
+| [betterleaks](https://github.com/betterleaks/betterleaks) | secrets | `betterleaks` | release binary | `betterleaks-json` | no |
+| [patty](https://github.com/teemow/patty) | secrets | `patty` | release binary | `patty-json` | no |
+| [cargo-audit](https://rustsec.org) | dependencies | `cargo-audit` | `cargo install cargo-audit` | `cargo-audit-json` | no |
+| [syft](https://github.com/anchore/syft) | dependencies | `syft` | release binary | CycloneDX BOM (code plugin) | no |
+| [cdxgen](https://cyclonedx.github.io/cdxgen/) | dependencies | `cdxgen` | `npm install -g @cdxgen/cdxgen` | CycloneDX BOM (code plugin) | no |
+| [cyclonedx](https://cyclonedx.org) | dependencies | `cyclonedx` | release binary | validation report (code plugin) | no |
 | [kubera](https://github.com/dmdhrumilmistry/kubera) | secrets | `kubera` | release binary | `sarif` (shared) | no |
 | [spotbugs](https://spotbugs.github.io) | sast | `spotbugs` | SpotBugs release + Find Security Bugs jar (needs a JRE) | `sarif` (shared, code plugin) | no |
 
 ```mermaid
 pie showData
-  title Command adapters: default-enabled vs opt-in (33)
+  title Command adapters: default-enabled vs opt-in (36)
   "default-enabled" : 8
-  "opt-in" : 25
+  "opt-in" : 28
 ```
 
 ## How OpenScan wraps any tool

@@ -43,15 +43,24 @@ export function assertTargetAllowed(
   safety: { allowRemote: boolean },
 ): void {
   if (descriptor.kind === "host" && descriptor.host !== undefined) {
-    const unbracketed = descriptor.host.replace(/^\[([^\]]+)\](?::\d+)?$/, "$1")
+    // A CIDR block is judged by its network address (the prefix is kept for the message).
+    const slash = descriptor.host.indexOf("/")
+    const prefix = slash === -1 ? "" : descriptor.host.slice(slash)
+    const unbracketed = descriptor.host
+      .slice(0, slash === -1 ? undefined : slash)
+      .replace(/^\[([^\]]+)\](?::\d+)?$/, "$1")
     // Only strip a port when there is a single colon: an IPv6 address has several.
     const bare =
       unbracketed.indexOf(":") === unbracketed.lastIndexOf(":")
         ? unbracketed.replace(/:\d+$/, "")
         : unbracketed
-    if (!LOOPBACK_HOSTNAMES.has(bare) && !safety.allowRemote) {
+    const loopbackCidr =
+      prefix !== "" &&
+      ((bare.startsWith("127.") && Number(prefix.slice(1)) >= 8) ||
+        (bare === "::1" && Number(prefix.slice(1)) >= 128))
+    if (!LOOPBACK_HOSTNAMES.has(bare) && !loopbackCidr && !safety.allowRemote) {
       throw new TargetError(
-        `${descriptor.id}: ${bare} is not loopback; pass --allow-remote to scan it`,
+        `${descriptor.id}: ${bare}${prefix} is not loopback; pass --allow-remote to scan it`,
       )
     }
     return

@@ -1,0 +1,59 @@
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import { afterEach, describe, expect, it } from "vitest"
+
+import type { ExecResult, RunContext } from "../../src/core/plugin.ts"
+import plugin from "./index.ts"
+
+const scratch: string[] = []
+function tempDir(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "openscan-cdxgen-"))
+  scratch.push(dir)
+  return dir
+}
+afterEach(() => {
+  for (const dir of scratch.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
+})
+
+const BOM = JSON.stringify({ bomFormat: "CycloneDX", specVersion: "1.7", components: [] })
+
+function makeCtx(writeBom = true): { ctx: RunContext; calls: string[][] } {
+  const calls: string[][] = []
+  const ctx: RunContext = {
+    runId: "cdxgen-run",
+    target: { id: "s", kind: "path", path: tempDir() },
+    workDir: tempDir(),
+    evidenceDir: tempDir(),
+    log: () => {},
+    trace: () => {},
+    args: [],
+    signal: new AbortController().signal,
+    exec: async (command, args): Promise<ExecResult> => {
+      calls.push([command, ...args])
+      if (writeBom) {
+        const file = args[args.indexOf("-o") + 1]
+        if (file !== undefined) fs.writeFileSync(file, BOM)
+      }
+      return { code: 0, signal: null, stdout: "", stderr: "", timedOut: false, truncated: false }
+    },
+  }
+  return { ctx, calls }
+}
+
+describe("cdxgen code plugin", () => {
+  it("writes the BOM to evidence 0600 and reports one info finding", async () => {
+    const { ctx, calls } = makeCtx()
+    const findings = await plugin.run(ctx)
+    expect(calls[0]?.[0]).toBe("cdxgen")
+    expect(calls[0]).toContain(path.join(ctx.evidenceDir, "bom.cdx.json"))
+    expect(findings).toHaveLength(1)
+    expect(findings[0]).toMatchObject({ rule: "sbom-generated", severity: "info", evidence: "cdxgen/bom.cdx.json" })
+    expect(fs.statSync(path.join(ctx.evidenceDir, "bom.cdx.json")).mode & 0o777).toBe(0o600)
+  })
+
+  it("throws when cdxgen wrote no BOM", async () => {
+    const { ctx } = makeCtx(false)
+    await expect(plugin.run(ctx)).rejects.toThrow(/wrote no SBOM/)
+  })
+})

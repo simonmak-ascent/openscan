@@ -52,6 +52,18 @@ describe("PluginManifestSchema", () => {
     }
   })
 
+  it("accepts the binary and mobile capability values and rejects an unknown one", () => {
+    for (const capability of ["binary", "mobile"]) {
+      expect(
+        PluginManifestSchema.safeParse({ ...commandManifest, capabilities: [capability] }).success,
+        capability,
+      ).toBe(true)
+    }
+    expect(
+      PluginManifestSchema.safeParse({ ...commandManifest, capabilities: ["malware"] }).success,
+    ).toBe(false)
+  })
+
   it("rejects a command manifest without command and a code manifest without entry", () => {
     const { command: _command, ...noCommand } = commandManifest
     void _command
@@ -279,6 +291,15 @@ describe("TargetDescriptorSchema", () => {
     expect(TargetDescriptorSchema.safeParse({ id: "h", kind: "host", host: "-x" }).success).toBe(false)
     expect(TargetDescriptorSchema.safeParse({ id: "h", kind: "host", host: "a b" }).success).toBe(false)
     expect(TargetDescriptorSchema.safeParse({ id: "h", kind: "host" }).success).toBe(false)
+  })
+
+  it("accepts a CIDR host block and rejects a malformed prefix", () => {
+    for (const host of ["10.0.0.0/24", "192.168.1.0/16", "2001:db8::/32", "127.0.0.0/8"]) {
+      expect(TargetDescriptorSchema.safeParse({ id: "h", kind: "host", host }).success, host).toBe(true)
+    }
+    for (const host of ["10.0.0.0/33", "10.0.0.0/abc", "10.0.0.0/", "example.test/24", "2001:db8::/129"]) {
+      expect(TargetDescriptorSchema.safeParse({ id: "h", kind: "host", host }).success, host).toBe(false)
+    }
   })
 
   it("rejects a kind without its locator and a malformed url", () => {

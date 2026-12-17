@@ -14,7 +14,7 @@ mobile/binary/fuzzing/compliance) gathered 2026-12-16. Companion artefacts:
 - Default-enabled set (`openscan.config.json:4`): semgrep, gitleaks, trivy, osv-scanner, pnpm-audit,
   nuclei, bandit, njsscan. Opt-in: gosec, trufflehog, grype, checkov, hadolint, zap-baseline,
   zap-full (`docs/tools.md:16-33`).
-- Targets are a path or a URL only (`src/core/plugin.ts:5`: `TargetKind = "path" | "url"`).
+- Targets were a path or a URL only when this analysis was written (`src/core/plugin.ts:14` now also has `host`).
 - Presets `owasp-l1` / `owasp-l2` select subsets of the same adapters (`src/core/presets.ts:6-23`).
 - Runner contract: argv array with no shell, env allowlist, stdout 10 MiB / stderr 1 MiB caps,
   process-group timeout, code plugins default 300 s; a missing binary yields one

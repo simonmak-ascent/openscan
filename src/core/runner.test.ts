@@ -511,6 +511,36 @@ describe("runner hardening", () => {
     expect(result.findings[0]?.message).toBe(tricky)
   })
 
+  it("accepts a regular file as a path target", async () => {
+    const root = tempDir()
+    const file = path.join(root, "Cargo.lock")
+    fs.writeFileSync(file, "version = 3\n")
+    const sarifEcho = `process.stdout.write(JSON.stringify({version:'2.1.0',runs:[{tool:{driver:{name:'x',rules:[]}},results:[{ruleId:'r',level:'note',message:{text:process.argv[1]}}]}]}))`
+    const plugin = fixture(
+      root,
+      manifest("file-tool", {
+        command: { argv: ["node", "-e", sarifEcho, "{target}"], parser: "sarif" },
+      }),
+    )
+    const opts = options(root, [plugin])
+    opts.target = { id: "file", kind: "path", path: file }
+    const result = await runScan(opts)
+    expect(result.findings[0]?.message).toBe(file)
+  })
+
+  it("substitutes {pluginDir} with the adapter's own directory once", async () => {
+    const root = tempDir()
+    const sarifEcho = `process.stdout.write(JSON.stringify({version:'2.1.0',runs:[{tool:{driver:{name:'x',rules:[]}},results:[{ruleId:'r',level:'note',message:{text:process.argv[1]}}]}]}))`
+    const plugin = fixture(
+      root,
+      manifest("dir-tool", {
+        command: { argv: ["node", "-e", sarifEcho, "{pluginDir}"], parser: "sarif" },
+      }),
+    )
+    const result = await runScan(options(root, [plugin]))
+    expect(result.findings[0]?.message).toBe(path.join(root, "plugins", "dir-tool"))
+  })
+
   it("never copies raw tool output into a parse-error finding or the trace", async () => {
     const root = tempDir()
     const secret = "AKIA-RAW-SECRET-IN-OUTPUT"

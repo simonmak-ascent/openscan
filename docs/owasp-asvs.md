@@ -71,5 +71,7 @@ node src/cli.ts scan --target targets/owasp-lab --preset owasp-l2 --format pdf
 | V6, V13, V14 | secrets (`gitleaks`, `trufflehog`) | hardcoded credentials only |
 | V13, V14, V15 | dependencies / container (`trivy`, `osv-scanner`, `pnpm-audit`, `grype`) | known CVEs; not reachability |
 | V13 | iac (`checkov`, `hadolint`) | configuration/IaC only |
+| V12, V14, V15 | binary (no adapter shipped yet) | static analysis of a binary artefact; no runtime behaviour |
+| V1, V5, V11, V12, V14 | mobile (no adapter shipped yet) | static APK/IPA analysis only; dynamic analysis is out of scope |
 | V1, V3–V5, V12–V14, V16 | dast (`nuclei`, `zap-baseline`, `zap-full`) | passive/default rules by default, active only with `zap-full`; unauthenticated; `--allow-active` required |
 | V1–V17 manual | — | architecture, documentation, auth/session flow design, access-control design, business logic: `not-covered`, manual verification required |

@@ -55,6 +55,8 @@ export const CAPABILITY_CHAPTERS: Record<Capability, string[]> = {
   container: ["V13", "V14"],
   iac: ["V13"],
   dast: ["V1", "V3", "V4", "V5", "V12", "V13", "V14", "V16"],
+  binary: ["V12", "V14", "V15"],
+  mobile: ["V1", "V5", "V11", "V12", "V14"],
   lab: [],
 }
 

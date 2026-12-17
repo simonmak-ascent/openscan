@@ -29,8 +29,11 @@ import { parseKubescape } from "./kubescape.ts"
 import { parseWafw00f } from "./wafw00f.ts"
 import { parseWapiti } from "./wapiti.ts"
 import { parseZap } from "./zap.ts"
+import { parseBetterleaks } from "./betterleaks.ts"
+import { parseCargoAudit } from "./cargo-audit.ts"
 import { parseGrant } from "./grant.ts"
 import { parseKingfisher } from "./kingfisher.ts"
+import { parsePatty } from "./patty.ts"
 import { parsePipAudit } from "./pip-audit.ts"
 import { parseSecretlint } from "./secretlint.ts"
 import { parseTitus } from "./titus.ts"
@@ -98,6 +101,9 @@ const PARSERS: Partial<Record<ParserId, Parser>> = {
   "secretlint-json": (text, context) => parseSecretlint(text, context.target),
   "grant-json": (text) => parseGrant(text),
   "pip-audit-json": (text) => parsePipAudit(text),
+  "betterleaks-json": (text) => parseBetterleaks(text),
+  "patty-json": (text) => parsePatty(text),
+  "cargo-audit-json": (text) => parseCargoAudit(text),
   "httpx-jsonl": (text) => parseHttpx(text),
   "wafw00f-json": (text) => parseWafw00f(text),
   "dalfox-json": (text) => parseDalfox(text),

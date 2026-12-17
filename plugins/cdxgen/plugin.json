@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "cdxgen",
+  "name": "cdxgen",
+  "version": "0.1.0",
+  "description": "Generates a CycloneDX SBOM of a path target via cdxgen and writes it into the run's evidence directory (0600) instead of returning vulnerabilities. One informational finding names the BOM. Needs Node >= 24 (or the standalone binary); registry licence lookups stay off unless FETCH_LICENSE is set.",
+  "kind": "code",
+  "capabilities": ["dependencies"],
+  "targets": ["path"],
+  "requires": { "binaries": ["cdxgen"] },
+  "install": { "hint": "npm install -g @cdxgen/cdxgen", "url": "https://github.com/CycloneDX/cdxgen" },
+  "links": {
+    "homepage": "https://cyclonedx.github.io/cdxgen/",
+    "repository": "https://github.com/CycloneDX/cdxgen",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Adds a second SBOM generator for ecosystems syft covers thinly, with the BOM kept as a evidence artefact rather than console output.",
+  "entry": "./index.ts"
+}

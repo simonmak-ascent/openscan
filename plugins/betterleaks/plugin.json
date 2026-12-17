@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "betterleaks",
+  "name": "Betterleaks",
+  "version": "0.1.0",
+  "description": "Secret scanning of a path via Betterleaks with --redact, so the JSON report carries no secret value (the parser never reads match fields). Findings map confidence onto the severity scale.",
+  "kind": "command",
+  "capabilities": [
+    "secrets"
+  ],
+  "targets": [
+    "path"
+  ],
+  "requires": {
+    "binaries": [
+      "betterleaks"
+    ]
+  },
+  "install": {
+    "hint": "Download the betterleaks release binary for your platform",
+    "url": "https://github.com/betterleaks/betterleaks"
+  },
+  "links": {
+    "homepage": "https://github.com/betterleaks/betterleaks",
+    "repository": "https://github.com/betterleaks/betterleaks",
+    "license": "MIT"
+  },
+  "valueAdd": "Adds a second rule set over the Gitleaks lineage with redaction pinned in argv and values never copied into findings.",
+  "command": {
+    "argv": [
+      "betterleaks",
+      "filesystem",
+      "--redact",
+      "--output",
+      "-",
+      "{target}"
+    ],
+    "parser": "betterleaks-json",
+    "exitCodes": {
+      "findings": [
+        0,
+        1
+      ]
+    }
+  }
+}
