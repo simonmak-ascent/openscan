@@ -45,6 +45,8 @@ describe("parser dispatch", () => {
       ["njsscan-json", '{"nodejs":{"r":{"files":[null]}}}'],
       ["osv-json", '{"results":[{"packages":[{"vulnerabilities":[{"id":"x","severity":[null]}]}]}]}'],
       ["kubescape-json", '{"results":[{"controls":[{"status":{"status":"failed"},"rules":[null]}]}]}'],
+      ["kubescape-json", '{"results":[{"controls":[{"status":{"status":"failed"},"rules":[{"paths":[null]}]}]}]}'],
+      ["osv-json", '{"results":[{"packages":[{"vulnerabilities":[{"id":"x","affected":[null]}]}]}]}'],
       ["trivy-json", '{"Results":[{"Vulnerabilities":[{"VulnerabilityID":"x","CweIDs":null}]}]}'],
     ]
     for (const [id, document] of cases) {
