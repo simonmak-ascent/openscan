@@ -34,6 +34,7 @@ import { parseCargoAudit } from "./cargo-audit.ts"
 import { parseGrant } from "./grant.ts"
 import { parseCheckdmarc } from "./checkdmarc.ts"
 import { parseFfufJsonl } from "./ffuf.ts"
+import { parseFloss } from "./floss.ts"
 import { parseGobusterText } from "./gobuster.ts"
 import { parseKatanaJsonl } from "./katana.ts"
 import { parseKingfisher } from "./kingfisher.ts"
@@ -114,6 +115,7 @@ const PARSERS: Partial<Record<ParserId, Parser>> = {
   "naabu-jsonl": (text) => parseNaabuJsonl(text),
   "checkdmarc-json": (text) => parseCheckdmarc(text),
   "gobuster-text": (text) => parseGobusterText(text),
+  "floss-json": (text) => parseFloss(text),
   "httpx-jsonl": (text) => parseHttpx(text),
   "wafw00f-json": (text) => parseWafw00f(text),
   "dalfox-json": (text) => parseDalfox(text),

@@ -79,6 +79,7 @@ export type ParserId =
   | "naabu-jsonl"
   | "checkdmarc-json"
   | "gobuster-text"
+  | "floss-json"
 
 export interface CommandSpec {
   /** `{target}`, `{host}`, `{workDir}`, `{evidenceDir}` and `{pluginDir}` are substituted before spawn. */

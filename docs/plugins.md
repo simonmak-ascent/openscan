@@ -21,7 +21,7 @@ Related pages: [tool catalogue](tools.html) · [CI integration](ci-integration.h
 **Command adapter** (`"kind": "command"`) wraps a CLI tool: argv, a named parser, declared exit
 codes. `{target}`, `{host}`, `{workDir}`, `{evidenceDir}` and `{pluginDir}` are substituted before spawn (`{pluginDir}` is the adapter's own directory, for bundled assets). Put a standalone
 `{target}` after `--` (or use `--flag={target}`) so a hostile path cannot be read as an option.
-Built-in parser ids: `betterleaks-json`, `patty-json`, `cargo-audit-json`, `semgrep-json`, `gitleaks-json`, `trivy-json`, `osv-json`,
+Built-in parser ids: `floss-json`, `betterleaks-json`, `patty-json`, `cargo-audit-json`, `semgrep-json`, `gitleaks-json`, `trivy-json`, `osv-json`,
 `pnpm-audit-json`, `nuclei-jsonl`, `sarif` (shared; gosec uses it too), `vitest-json`,
 `bandit-json`, `njsscan-json`, `trufflehog-jsonl`, `grype-json`, `checkov-json`,
 `hadolint-json`, `zap-json`, `httpx-jsonl`, `wafw00f-json`, `dalfox-json`, `dockle-json`, `kics-json`, `wapiti-json`, `nikto-json`, `kubescape-json`. Run `node src/cli.ts doctor [--json]` to see every plugin's
