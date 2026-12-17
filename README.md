@@ -230,9 +230,9 @@ The self-contained image bundles every adapter whose tool installs as a single b
 pinned versions in `container/versions.json`:
 
 ```bash
-docker pull ghcr.io/simonmak-ascent/openscan:1.0.2
-docker run --rm ghcr.io/simonmak-ascent/openscan:1.0.2 doctor --json
-docker run --rm -v "$PWD/project:/work/project" ghcr.io/simonmak-ascent/openscan:1.0.2 \
+docker pull ghcr.io/simonmak-ascent/openscan:1.1.0
+docker run --rm ghcr.io/simonmak-ascent/openscan:1.1.0 doctor --json
+docker run --rm -v "$PWD/project:/work/project" ghcr.io/simonmak-ascent/openscan:1.1.0 \
   scan --target /work/project --plugin gitleaks --format json
 ```
 
@@ -444,7 +444,7 @@ The final gate on this tree printed:
 
 - `pnpm typecheck` → clean
 - `pnpm --filter owasp-lab test` → 21 passed
-- `pnpm test:e2e` → `release e2e: ok (12 findings, 11 OWASP ids, SARIF 1.0.2, PDF, trace, doctor, template)`
+- `pnpm test:e2e` → `release e2e: ok (12 findings, 11 OWASP ids, SARIF 1.1.0, PDF, trace, doctor, template)`
 - `pnpm run check:pack` → `pack-check: ok (all required entries present, no forbidden content, packed bin runs)`
 - `node scripts/check-docs-site.mjs` → `docs-site smoke: ok`
 - `node scripts/check-marketing-claims.mjs` → `marketing claims: ok (15 files scanned)`

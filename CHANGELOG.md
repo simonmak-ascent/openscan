@@ -6,28 +6,37 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-17
+
+The suite release: 62 tool adapters (63 plugins with the demo lab), a container that bundles every
+adapter whose tool installs as a single binary, and the AI review harness.
+
 ### Added
 
-- AI provenance: `promptVersion`/`rubricVersion` in the `ai explain` sidecar (schema v2; v1 files stay readable) and the prompt names both.
-- `ai eval`: an offline self-test of the triage harness (gold set, scorer with Cohen's kappa, negative control) plus operator mode against a configured model endpoint, and the `check:ai-eval` script.
-- `guarddog` adapter (local-path malicious-package heuristics, unsandboxed explicitly) and the
-  `guarddog-json` parser, which drops guarddog's source excerpts and refuses a report whose rules errored.
+- `host` target kind (`host:<name-or-ip>`, `{host}` substitution) with the shared loopback /
+  `--allow-remote` gate, plus `ssh-audit` and `tlsx` adapters.
+- Batch reporting: `report --targets <file>` scans a list of URLs, IPs and hostnames and writes
+  one report per target plus a JSON/Markdown index.
+- `install.sh` one-command installer.
+- The full pentest adapter set (httpx, wafw00f, dalfox, dockle, kics, wapiti, nikto, kubescape and
+  more), each with upstream back-links, plus Wave 2 batches A to D (betterleaks, patty,
+  cargo-audit, syft, cdxgen, cyclonedx, katana, ffuf, schemathesis, opengrep, kube-score, tflint,
+  ansible-lint, kubera, spotbugs, guarddog; the restored Wave 1 adapters psalm, devskim, cppcheck,
+  shellcheck, sqlfluff, gitleaks-git, kingfisher, titus, secretlint, grant, pip-audit,
+  cargo-deny, govulncheck), the `binary` and `mobile` capability values, a `{pluginDir}` argv
+  placeholder, CIDR host values, regular-file path targets, and a bundled-asset pipeline.
+- AI provenance: `promptVersion`/`rubricVersion` in the `ai explain` sidecar (schema v2; v1 files
+  stay readable) and the prompt names both.
+- `ai eval`: an offline self-test of the triage harness (gold set, scorer with Cohen's kappa,
+  negative control) plus operator mode against a configured model endpoint, and the
+  `check:ai-eval` script.
 
-- Wave 2 batches B to D (part): `betterleaks`, `patty`, `cargo-audit`, `syft`, `cdxgen`, `cyclonedx`,
-  `katana`, `ffuf` and `schemathesis` adapters (secrets, dependency audit, SBOM generation/validation,
-  bounded URL crawling/discovery and spec-driven API testing), the parser ids `betterleaks-json`,
-  `patty-json`, `cargo-audit-json`, `katana-jsonl` and `ffuf-jsonl`, plus the `binary` and `mobile` capability values, a `{pluginDir}`
-  argv placeholder, CIDR host values, regular-file path targets, and a bundled-asset pipeline that
-  copies `plugins/<id>/assets/` into the package and asserts every file in the tarball.
+### Changed
 
-- Tool-expansion Wave 2, Batch A: `opengrep`, `kube-score`, `tflint`, `ansible-lint`, `kubera` and
-  `spotbugs` adapters, all opt-in (Opengrep, TFLint, ansible-lint and Kubera are parsed through the
-  shared SARIF parser; kube-score and SpotBugs are code plugins that feed it). `joern` is deferred:
-  joern-scan exposes no machine-readable findings output.
-- Restored the tool-expansion Wave 1 adapters on top of the pentest expansion: `psalm`, `devskim`,
-  `cppcheck`, `shellcheck`, `sqlfluff` (SAST), `gitleaks-git`, `kingfisher`, `titus`, `secretlint`
-  (secrets), `grant`, `pip-audit`, `cargo-deny`, `govulncheck` (dependencies), with the parser ids
-  `kingfisher-json`, `titus-json`, `secretlint-json`, `grant-json`, `pip-audit-json`.
+- The container installs every adapter whose tool ships as a single binary, pinned and SHA-256
+  verified (`httpx`, `dalfox`, `tlsx`, `dockle`, `wafw00f`, `ssh-audit`, Wapiti, Nikto), with the Go
+  `httpx` preferred over the Python console script and one ZAP data directory per ZAP process.
+  KICS and Kubescape are documented exceptions (no single upstream binary).
 
 ## [1.0.2] - 2026-12-16
 
