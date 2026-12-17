@@ -84,6 +84,7 @@ export type ParserId =
   | "conftest-json"
   | "yara-json"
   | "guarddog-json"
+  | "capa-json"
 
 export interface CommandSpec {
   /** `{target}`, `{host}`, `{workDir}`, `{evidenceDir}` and `{pluginDir}` are substituted before spawn. */

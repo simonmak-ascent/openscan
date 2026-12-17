@@ -38,6 +38,7 @@ import { parseCheckdmarc } from "./checkdmarc.ts"
 import { parseConftest } from "./conftest.ts"
 import { parseFfufJsonl } from "./ffuf.ts"
 import { parseFloss } from "./floss.ts"
+import { parseCapaJson } from "./capa.ts"
 import { parseGobusterText } from "./gobuster.ts"
 import { parseGuarddog } from "./guarddog.ts"
 import { parseKatanaJsonl } from "./katana.ts"
@@ -124,6 +125,7 @@ const PARSERS: Partial<Record<ParserId, Parser>> = {
   "conftest-json": (text) => parseConftest(text),
   "yara-json": (text) => parseYaraJson(text),
   "guarddog-json": (text) => parseGuarddog(text),
+  "capa-json": (text) => parseCapaJson(text),
   "httpx-jsonl": (text) => parseHttpx(text),
   "wafw00f-json": (text) => parseWafw00f(text),
   "dalfox-json": (text) => parseDalfox(text),
