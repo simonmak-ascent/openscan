@@ -293,7 +293,7 @@ node src/cli.ts serve [--port 3001]
 
 Severity says how bad a finding is *if* exploited; it is not a risk score for your setup.
 
-Use the [security report handoff template](https://simonmak-ascent.github.io/openscan/reporting-handoff.html)
+Use the [security report handoff template](https://simonmak-ascent.github.io/openscan/guides/reporting-handoff.html)
 to assign an owner, agree on a deadline and record what evidence will close the ticket.
 
 ## Plugin model

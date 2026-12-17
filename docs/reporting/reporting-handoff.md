@@ -1,5 +1,6 @@
 ---
 layout: default
+permalink: /guides/reporting-handoff.html
 title: "From security report to action: a handoff template for small teams"
 description: "A copyable decision record for assigning ownership, setting a review date and documenting closure."
 ---
