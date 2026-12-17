@@ -5,7 +5,7 @@
 [![Node.js >= 24](https://img.shields.io/badge/node-%3E%3D24-green.svg)](package.json)
 [![OWASP Top 10:2025](https://img.shields.io/badge/OWASP-Top%2010%3A2025-blueviolet)](https://owasp.org/Top10/2025/)
 
-OpenScan is a local, plugin-driven **security scanner** over 52 open-source security tools: one open
+OpenScan is a local, plugin-driven **security scanner** over 53 open-source security tools: one open
 framework, one finding schema, OWASP Top 10:2025 mapping and a traceable run for every scan.
 OpenScan maps findings to OWASP Top 10:2025 ([top10.owasp.org](https://owasp.org/Top10/2025/)) — it
 is not certified against any standard and does not claim to be one.
@@ -81,7 +81,7 @@ flowchart TB
   end
 
   subgraph EXTERNAL["External inputs"]
-    TOOLS["Open-source tools<br/>52 adapters"]
+    TOOLS["Open-source tools<br/>53 adapters"]
     FILES["Target files or URL"]
   end
 
@@ -365,6 +365,7 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 | [cyclonedx](https://cyclonedx.org) | BOM schema validation with the echoed BOM kept in evidence |
 | [katana](https://projectdiscovery.io) | JS-aware endpoint inventory from a bounded crawl |
 | [ffuf](https://ffuf.io) | wordlist-driven path discovery with status-coded findings |
+| [schemathesis](https://schemathesis.readthedocs.io) | spec-driven API probes; failing checks as findings, report in evidence |
 
 ## Coverage matrix
 

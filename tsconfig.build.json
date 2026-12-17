@@ -29,7 +29,8 @@
     "plugins/spotbugs/index.ts",
     "plugins/syft/index.ts",
     "plugins/cdxgen/index.ts",
-    "plugins/cyclonedx/index.ts"
+    "plugins/cyclonedx/index.ts",
+    "plugins/schemathesis/index.ts"
   ],
   "exclude": ["**/*.test.ts", "node_modules", "dist", "targets"]
 }
