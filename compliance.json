@@ -9,7 +9,8 @@
     "node src/cli.ts plugins validate templates/plugin",
     "node src/cli.ts scan --target targets/owasp-lab --plugin lab --format json --output /tmp/openscan-compliance.json",
     "pnpm test:e2e",
-    "node src/release/pack-check.ts"
+    "node src/release/pack-check.ts",
+    "pnpm run check:ai-eval"
   ],
   "required_checks": [],
   "deploy": {

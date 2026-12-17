@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { createRunPaths, writePrivate, writeRunMeta } from "../evidence.ts"
 import type { Finding } from "../findings.ts"
-import { runAiExplain } from "./annotate.ts"
+import { acceptedAnnotations, runAiExplain } from "./annotate.ts"
 import type { AiAnnotations } from "./schema.ts"
 
 const scratch: string[] = []
@@ -93,6 +93,11 @@ describe("runAiExplain", () => {
     expect(fs.statSync(result.summaryPath).mode & 0o777).toBe(0o600)
     const doc = JSON.parse(fs.readFileSync(result.annotationsPath, "utf8")) as AiAnnotations
     expect(doc.advisory).toBe(true)
+    expect(doc.schemaVersion).toBe(2)
+    if (doc.schemaVersion === 2) {
+      expect(doc.promptVersion).toBe("1")
+      expect(doc.rubricVersion).toBe("1")
+    }
     expect(doc.provider).toEqual({
       kind: "openai-compatible",
       baseUrl: BASE.baseUrl,
@@ -352,5 +357,23 @@ describe("runAiExplain guards", () => {
     const annotate = sources.find((source) => source.name === "annotate.ts")
     expect(annotate?.text).toContain("aiDirectory(")
     expect(annotate?.text).toContain("writePrivate(")
+  })
+})
+
+describe("acceptedAnnotations", () => {
+  it("keeps the first occurrence per sent id and drops control-only rationales", () => {
+    const output = {
+      summary: "s",
+      correlations: [],
+      annotations: [
+        { findingId: "f1", verdict: "needs-review" as const, rationale: "first", confidence: 0.5 },
+        { findingId: "f1", verdict: "likely-true-positive" as const, rationale: "dup", confidence: 0.5 },
+        { findingId: "f2", verdict: "needs-review" as const, rationale: "\u001b ", confidence: 0.5 },
+        { findingId: "ghost", verdict: "needs-review" as const, rationale: "x", confidence: 0.5 },
+      ],
+    }
+    const accepted = acceptedAnnotations(output, new Set(["f1", "f2"]))
+    expect(accepted).toHaveLength(1)
+    expect(accepted[0]).toMatchObject({ findingId: "f1", rationale: "first" })
   })
 })

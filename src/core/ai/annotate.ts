@@ -14,7 +14,16 @@ import { AiBaseUrlSchema } from "../schema.ts"
 import type { Finding } from "../findings.ts"
 import { projectFinding, selectFindings, stripControl } from "./projection.ts"
 import { assertEgressAllowed, requestAnnotations, systemPrompt } from "./provider.ts"
-import { AI_LIMITS, AiAnnotationsSchema, type AiAnnotations, type ModelOutput } from "./schema.ts"
+import {
+  AI_LIMITS,
+  AI_PROMPT_VERSION,
+  AI_RUBRIC_VERSION,
+  AiAnnotationsSchema,
+  type AiAnnotations,
+  type ModelCorrelation,
+  type ModelFindingAnnotation,
+  type ModelOutput,
+} from "./schema.ts"
 import { renderAiSummary } from "./summary.ts"
 
 export interface AiExplainOptions {
@@ -40,6 +49,67 @@ export interface AiExplainResult {
 
 function sha256(text: string): string {
   return crypto.createHash("sha256").update(text).digest("hex")
+}
+
+/**
+ * The model annotations that survive: a known sent id, its first occurrence, and a rationale
+ * that is non-empty once control characters are stripped. Shared with the eval harness so
+ * `ai eval` scores exactly what `ai explain` would persist.
+ */
+export function acceptedAnnotations(
+  output: ModelOutput,
+  sentIds: Set<string>,
+): ModelFindingAnnotation[] {
+  const seen = new Set<string>()
+  const accepted: ModelFindingAnnotation[] = []
+  for (const annotation of output.annotations) {
+    if (!sentIds.has(annotation.findingId) || seen.has(annotation.findingId)) continue
+    // Sanitise before the persisted-contract check: a control-only string must be dropped, not
+    // become an empty required field that throws after the request.
+    const rationale = stripControl(annotation.rationale).trim()
+    if (rationale === "") continue
+    seen.add(annotation.findingId)
+    accepted.push({
+      ...annotation,
+      rationale,
+      ...(annotation.remediationDraft === undefined
+        ? {}
+        : { remediationDraft: stripControl(annotation.remediationDraft).trim() }),
+    })
+  }
+  return accepted
+}
+
+export interface AiDocumentInput {
+  runId: string
+  target: { id: string; kind: string }
+  baseUrl: string
+  model: string
+  promptSha256: string
+  summary: string
+  annotations: ModelFindingAnnotation[]
+  correlations: ModelCorrelation[]
+  stats: AiAnnotations["stats"]
+  generatedAt: string
+}
+
+/** The one place the persisted sidecar is assembled; the eval self-test parses this too. */
+export function buildAiAnnotations(input: AiDocumentInput): AiAnnotations {
+  return AiAnnotationsSchema.parse({
+    schemaVersion: 2,
+    promptVersion: AI_PROMPT_VERSION,
+    rubricVersion: AI_RUBRIC_VERSION,
+    advisory: true,
+    generatedAt: input.generatedAt,
+    runId: input.runId,
+    target: input.target,
+    provider: { kind: "openai-compatible", baseUrl: input.baseUrl, model: input.model },
+    promptSha256: input.promptSha256,
+    summary: stripControl(input.summary).trim() || "The model returned an empty summary.",
+    annotations: input.annotations,
+    correlations: input.correlations,
+    stats: input.stats,
+  } satisfies AiAnnotations)
 }
 
 export async function runAiExplain(options: AiExplainOptions): Promise<AiExplainResult> {
@@ -97,23 +167,7 @@ export async function runAiExplain(options: AiExplainOptions): Promise<AiExplain
 
   // The model may only speak about findings it was given, once each; anything else is dropped.
   const sentIds = new Set(projected.map((finding) => finding.id))
-  const seen = new Set<string>()
-  const annotations = []
-  for (const annotation of output.annotations) {
-    if (!sentIds.has(annotation.findingId) || seen.has(annotation.findingId)) continue
-    // Sanitise before the persisted-contract check: a control-only string must be dropped, not
-    // become an empty required field that throws after the request.
-    const rationale = stripControl(annotation.rationale).trim()
-    if (rationale === "") continue
-    seen.add(annotation.findingId)
-    annotations.push({
-      ...annotation,
-      rationale,
-      ...(annotation.remediationDraft === undefined
-        ? {}
-        : { remediationDraft: stripControl(annotation.remediationDraft).trim() }),
-    })
-  }
+  const annotations = acceptedAnnotations(output, sentIds)
   const correlations = output.correlations
     .map((correlation) => ({
       findingIds: [...new Set(correlation.findingIds.filter((id) => sentIds.has(id)))],
@@ -130,19 +184,18 @@ export async function runAiExplain(options: AiExplainOptions): Promise<AiExplain
     inputChars: JSON.stringify(projected).length,
   }
 
-  const doc = AiAnnotationsSchema.parse({
-    schemaVersion: 1,
-    advisory: true,
-    generatedAt: (options.now ?? (() => new Date()))().toISOString(),
+  const doc = buildAiAnnotations({
     runId: options.runId,
     target,
-    provider: { kind: "openai-compatible", baseUrl: options.baseUrl, model: options.model },
+    baseUrl: options.baseUrl,
+    model: options.model,
     promptSha256,
-    summary: stripControl(output.summary).trim() || "The model returned an empty summary.",
+    summary: output.summary,
     annotations,
     correlations,
     stats,
-  } satisfies AiAnnotations)
+    generatedAt: (options.now ?? (() => new Date()))().toISOString(),
+  })
 
   writePrivate(annotationsPath, `${JSON.stringify(doc, null, 2)}\n`)
   try {

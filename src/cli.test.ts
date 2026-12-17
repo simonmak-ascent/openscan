@@ -5,7 +5,11 @@ import os from "node:os"
 import path from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { main, parseArgs } from "./cli.ts"
+import { aiEvalCommand, main, parseArgs } from "./cli.ts"
+import { SYNTHETIC_GOLD_SET } from "./core/ai/eval/fixture.ts"
+import { expectedVerdicts } from "./core/ai/eval/gold.ts"
+import { runEval } from "./core/ai/eval/harness.ts"
+import { scoreVerdicts } from "./core/ai/eval/score.ts"
 
 const scratch: string[] = []
 
@@ -781,6 +785,146 @@ describe("ai explain", () => {
       await new Promise<void>((resolve, reject) =>
         server.close((error) => (error ? reject(error) : resolve())),
       )
+    }
+  })
+})
+
+async function evalServer(
+  verdictFor: (id: string) => string,
+): Promise<{ url: string; close: () => Promise<void> }> {
+  const server = http.createServer((req, res) => {
+    let body = ""
+    req.setEncoding("utf8")
+    req.on("data", (chunk: string) => {
+      body += chunk
+    })
+    req.on("end", () => {
+      const parsed = JSON.parse(body) as { messages: { role: string; content: string }[] }
+      const user = parsed.messages.find((message) => message.role === "user")?.content ?? ""
+      const ids = (JSON.parse(user.slice(user.indexOf("["), user.lastIndexOf("]") + 1)) as {
+        id: string
+      }[]).map((finding) => finding.id)
+      const annotations = ids.map((id) => ({
+        findingId: id,
+        verdict: verdictFor(id),
+        rationale: "x",
+        confidence: 0.5,
+      }))
+      res.setHeader("content-type", "application/json")
+      res.end(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({ summary: "s", annotations, correlations: [] }),
+              },
+              finish_reason: "stop",
+            },
+          ],
+        }),
+      )
+    })
+  })
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+  const port = (server.address() as AddressInfo).port
+  return {
+    url: `http://127.0.0.1:${port}/v1`,
+    close: () =>
+      new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve()))),
+  }
+}
+
+describe("ai eval", () => {
+  it("runs the offline self-test and prints PASS", async () => {
+    const { code, out } = await captureIo(() => main(["ai", "eval", "--self-test"], tempDir()))
+    expect(code).toBe(0)
+    expect(out).toContain("self-test: PASS")
+    expect(out).toContain("accuracy:")
+  })
+
+  it("prints FAIL and exits 1 when a self-test check fails", async () => {
+    const metrics = scoreVerdicts(
+      new Map([["x", "likely-true-positive" as const]]),
+      new Map(),
+    )
+    const failed = { metrics, negative: metrics, checks: { accuracy: false }, passed: false }
+    const { code, out } = await captureIo(() =>
+      aiEvalCommand(parseArgs(["ai", "eval", "--self-test"]), tempDir(), {
+        runSelfTest: async () => failed,
+        runEval,
+      }),
+    )
+    expect(code).toBe(1)
+    expect(out).toContain("self-test: FAIL")
+  })
+
+  it("rejects --self-test combined with endpoint flags", async () => {
+    const { code, err } = await captureIo(() =>
+      main(["ai", "eval", "--self-test", "--base-url", "http://127.0.0.1:9/v1"], tempDir()),
+    )
+    expect(code).toBe(1)
+    expect(err).toMatch(/takes no endpoint flags/)
+  })
+
+  it("requires an endpoint, a model and a key env", async () => {
+    const root = tempDir()
+    const noEndpoint = await captureIo(() => main(["ai", "eval"], root))
+    expect(noEndpoint.code).toBe(1)
+    expect(noEndpoint.err).toMatch(/no endpoint configured/)
+    const noModel = await captureIo(() =>
+      main(["ai", "eval", "--base-url", "http://127.0.0.1:9/v1"], root),
+    )
+    expect(noModel.code).toBe(1)
+    expect(noModel.err).toMatch(/no model configured/)
+    process.env.OPENSCAN_EVAL_KEY = ""
+    try {
+      const noKey = await captureIo(() =>
+        main(
+          ["ai", "eval", "--base-url", "http://127.0.0.1:9/v1", "--model", "m", "--api-key-env", "OPENSCAN_EVAL_KEY"],
+          root,
+        ),
+      )
+      expect(noKey.code).toBe(1)
+      expect(noKey.err).toMatch(/OPENSCAN_EVAL_KEY is not set/)
+    } finally {
+      delete process.env.OPENSCAN_EVAL_KEY
+    }
+  })
+
+  it("keeps the egress refusal's error prefix", async () => {
+    const { code, err } = await captureIo(() =>
+      main(
+        ["ai", "eval", "--base-url", "https://api.example.com/v1", "--model", "m"],
+        tempDir(),
+      ),
+    )
+    expect(code).toBe(1)
+    expect(err).toMatch(/^error: refusing/)
+  })
+
+  it("scores gold replies above the thresholds", async () => {
+    const labels = expectedVerdicts(SYNTHETIC_GOLD_SET)
+    const server = await evalServer((id) => labels.get(id) ?? "needs-review")
+    try {
+      const { code, out } = await captureIo(() =>
+        main(["ai", "eval", "--base-url", server.url, "--model", "m"], tempDir()),
+      )
+      expect(code).toBe(0)
+      expect(out).toContain("accuracy: 1.000")
+    } finally {
+      await server.close()
+    }
+  })
+
+  it("exits 1 when the reply scores below a threshold", async () => {
+    const server = await evalServer(() => "needs-review")
+    try {
+      const { code } = await captureIo(() =>
+        main(["ai", "eval", "--base-url", server.url, "--model", "m"], tempDir()),
+      )
+      expect(code).toBe(1)
+    } finally {
+      await server.close()
     }
   })
 })

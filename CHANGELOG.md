@@ -8,6 +8,8 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ### Added
 
+- AI provenance: `promptVersion`/`rubricVersion` in the `ai explain` sidecar (schema v2; v1 files stay readable) and the prompt names both.
+- `ai eval`: an offline self-test of the triage harness (gold set, scorer with Cohen's kappa, negative control) plus operator mode against a configured model endpoint, and the `check:ai-eval` script.
 - `guarddog` adapter (local-path malicious-package heuristics, unsandboxed explicitly) and the
   `guarddog-json` parser, which drops guarddog's source excerpts and refuses a report whose rules errored.
 
