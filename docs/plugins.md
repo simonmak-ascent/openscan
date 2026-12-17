@@ -19,9 +19,9 @@ Related pages: [tool catalogue](tools.html) · [CI integration](ci-integration.h
 ## Two shapes, one contract
 
 **Command adapter** (`"kind": "command"`) wraps a CLI tool: argv, a named parser, declared exit
-codes. `{target}`, `{workDir}` and `{evidenceDir}` are substituted before spawn. Put a standalone
+codes. `{target}`, `{host}`, `{workDir}`, `{evidenceDir}` and `{pluginDir}` are substituted before spawn (`{pluginDir}` is the adapter's own directory, for bundled assets). Put a standalone
 `{target}` after `--` (or use `--flag={target}`) so a hostile path cannot be read as an option.
-Built-in parser ids: `semgrep-json`, `gitleaks-json`, `trivy-json`, `osv-json`,
+Built-in parser ids: `capa-json`, `yara-json`, `floss-json`, `betterleaks-json`, `patty-json`, `cargo-audit-json`, `semgrep-json`, `gitleaks-json`, `trivy-json`, `osv-json`,
 `pnpm-audit-json`, `nuclei-jsonl`, `sarif` (shared; gosec uses it too), `vitest-json`,
 `bandit-json`, `njsscan-json`, `trufflehog-jsonl`, `grype-json`, `checkov-json`,
 `hadolint-json`, `zap-json`, `httpx-jsonl`, `wafw00f-json`, `dalfox-json`, `dockle-json`, `kics-json`, `wapiti-json`, `nikto-json`, `kubescape-json`. Run `node src/cli.ts doctor [--json]` to see every plugin's
@@ -35,7 +35,7 @@ flowchart LR
   DIR["plugins/my-plugin/plugin.json"] --> VAL{"Zod validate<br/>schemaVersion 1"}
   VAL -- "kind: command" --> CA["Command adapter<br/>argv · parser id · exitCodes · cwd"]
   VAL -- "kind: code" --> CP["Code plugin<br/>index.ts default-exports run(ctx)"]
-  CA --> R1["runner.ts<br/>substitute target/workDir/evidenceDir<br/>spawn argv (no shell)"]
+  CA --> R1["runner.ts<br/>substitute target/host/workDir/evidenceDir/pluginDir<br/>spawn argv (no shell)"]
   CP --> R2["runner.ts<br/>in-process run(ctx)<br/>timeout and signal"]
   R1 --> TOOL["external CLI tool"]
   TOOL --> RAW0["stdout JSON / JSONL / SARIF"]

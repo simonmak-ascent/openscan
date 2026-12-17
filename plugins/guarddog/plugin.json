@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "guarddog",
+  "name": "guarddog",
+  "version": "0.1.0",
+  "description": "Malicious-package heuristic scanning of a local package directory via guarddog, JSON output, with the kernel sandbox disabled explicitly (--no-sandbox) so it runs in this environment. Needs Python plus guarddog's heavy dependencies. A local-path scan runs the source-code (YARA) rules only: metadata rules are not enabled without --metadata, so no registry lookup happens. The parser drops the source excerpts guarddog reports.",
+  "kind": "command",
+  "capabilities": [
+    "dependencies"
+  ],
+  "targets": [
+    "path"
+  ],
+  "requires": {
+    "binaries": [
+      "guarddog"
+    ]
+  },
+  "install": {
+    "hint": "pipx install guarddog",
+    "url": "https://github.com/DataDog/guarddog"
+  },
+  "links": {
+    "homepage": "https://github.com/DataDog/guarddog",
+    "repository": "https://github.com/DataDog/guarddog",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Adds malicious-package heuristics (typosquatting, obfuscation, exfiltration capabilities) with source excerpts kept out of findings.",
+  "command": {
+    "argv": [
+      "guarddog",
+      "pypi",
+      "scan",
+      "--output-format",
+      "json",
+      "--no-sandbox",
+      "{target}"
+    ],
+    "parser": "guarddog-json",
+    "exitCodes": {
+      "findings": [
+        0
+      ]
+    },
+    "timeoutMs": 600000
+  }
+}

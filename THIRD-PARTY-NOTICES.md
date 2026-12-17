@@ -27,6 +27,44 @@ OpenScan itself is MIT-licensed under [`LICENSE`](LICENSE).
 | hadolint | Hadolint | https://hadolint.github.io/hadolint/ | GPL-3.0 |
 | zap-baseline | ZAP Baseline | https://www.zaproxy.org/ | Apache-2.0 |
 | zap-full | ZAP Full Scan | https://www.zaproxy.org/ | Apache-2.0 |
+| psalm | Psalm | https://psalm.dev | MIT |
+| devskim | DevSkim | https://github.com/microsoft/DevSkim | MIT |
+| cppcheck | Cppcheck | https://cppcheck.sourceforge.io | GPL-3.0-or-later |
+| shellcheck | ShellCheck | https://www.shellcheck.net | GPL-3.0-or-later |
+| sqlfluff | SQLFluff | https://sqlfluff.com | MIT |
+| gitleaks-git | Gitleaks (git mode) | https://gitleaks.io | MIT |
+| kingfisher | Kingfisher | https://github.com/mongodb/kingfisher | Apache-2.0 |
+| titus | Titus | https://github.com/praetorian-inc/titus | Apache-2.0 |
+| secretlint | secretlint | https://github.com/secretlint/secretlint | MIT |
+| grant | grant | https://github.com/anchore/grant | Apache-2.0 |
+| pip-audit | pip-audit | https://github.com/pypa/pip-audit | Apache-2.0 |
+| cargo-deny | cargo-deny | https://github.com/EmbarkStudios/cargo-deny | Apache-2.0 OR MIT |
+| govulncheck | govulncheck | https://go.dev/x/vuln | BSD-3-Clause |
+| opengrep | Opengrep | https://opengrep.dev | LGPL-2.1 |
+| kube-score | kube-score | https://kube-score.readthedocs.io | MIT |
+| tflint | TFLint | https://tflint.dev | MPL-2.0 |
+| ansible-lint | ansible-lint | https://ansible.readthedocs.io/projects/lint/ | GPL-3.0-or-later |
+| kubera | Kubera | https://github.com/dmdhrumilmistry/kubera | MIT |
+| spotbugs | SpotBugs | https://spotbugs.github.io | LGPL-2.1-only (Find Security Bugs rules: LGPL-3.0) |
+| betterleaks | Betterleaks | https://github.com/betterleaks/betterleaks | MIT |
+| patty | patty | https://github.com/teemow/patty | MIT |
+| cargo-audit | cargo-audit | https://rustsec.org | Apache-2.0 OR MIT |
+| syft | syft | https://github.com/anchore/syft | Apache-2.0 |
+| cdxgen | cdxgen | https://cyclonedx.github.io/cdxgen/ | Apache-2.0 |
+| cyclonedx | cyclonedx-cli | https://cyclonedx.org | Apache-2.0 |
+| katana | katana | https://projectdiscovery.io | MIT |
+| ffuf | ffuf | https://ffuf.io | MIT |
+| schemathesis | schemathesis | https://schemathesis.readthedocs.io | MIT |
+| naabu | naabu | https://projectdiscovery.io | MIT |
+| checkdmarc | checkdmarc | https://domainaware.github.io/checkdmarc/ | Apache-2.0 |
+| gobuster | gobuster | https://github.com/OJ/gobuster | Apache-2.0 |
+| floss | FLOSS | https://github.com/mandiant/flare-floss | Apache-2.0 |
+| kubeconform | kubeconform | https://github.com/yannh/kubeconform | Apache-2.0 |
+| conftest | conftest | https://www.conftest.dev | Apache-2.0 |
+| yara-x | yara-x | https://virustotal.github.io/yara-x/ | BSD-3-Clause |
+| guarddog | guarddog | https://github.com/DataDog/guarddog | Apache-2.0 |
+| capa | capa | https://mandiant.github.io/capa/ | Apache-2.0 |
+| kubernetes-json-schema (bundled schemas) | kubernetes-json-schema | https://github.com/yannh/kubernetes-json-schema | Apache-2.0 |
 
 ## Notes
 
@@ -38,6 +76,9 @@ OpenScan itself is MIT-licensed under [`LICENSE`](LICENSE).
 - **Nuclei** templates are MIT; the npm package does not bundle templates, while the container
   image bundles the pinned nuclei-templates tag (documented in `container/versions.json`).
 - **pnpm** is MIT.
+- **Cppcheck** and **ShellCheck** are GPL-3.0-or-later and are invoked as separate local binaries
+  (never bundled or redistributed by the npm package), the same opt-in pattern as **hadolint**
+  (GPL-3.0). Their output is parsed as data; OpenScan ships no code from them.
 - **TruffleHog** is AGPL-3.0; OpenScan invokes it as a separate local binary and does not link or
   redistribute it.
 - **Hadolint** is GPL-3.0 and **njsscan** is LGPL-3.0; both are invoked as separate local

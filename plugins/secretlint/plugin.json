@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "secretlint",
+  "name": "secretlint",
+  "version": "0.1.0",
+  "description": "Credential linting over the target files via secretlint, which masks secrets in its messages by default. Runs with an inline JSON config naming the @secretlint/secretlint-rule-preset-recommend preset, so the target's own .secretlintrc files are never loaded or executed, and --no-gitignore keeps a target .gitignore from hiding files. A target .secretlintignore is still honoured (accepted residual: secretlint always reads it).",
+  "kind": "command",
+  "capabilities": [
+    "secrets"
+  ],
+  "targets": [
+    "path"
+  ],
+  "requires": {
+    "binaries": [
+      "secretlint"
+    ]
+  },
+  "install": {
+    "hint": "pnpm add -g secretlint @secretlint/secretlint-rule-preset-recommend",
+    "url": "https://github.com/secretlint/secretlint"
+  },
+  "links": {
+    "homepage": "https://github.com/secretlint/secretlint",
+    "repository": "https://github.com/secretlint/secretlint",
+    "license": "MIT"
+  },
+  "valueAdd": "Adds config/credential linting with masked messages and per-file rule ids, with an inline rule config that never executes target-supplied secretlint configuration.",
+  "command": {
+    "argv": [
+      "secretlint",
+      "--format",
+      "json",
+      "--no-color",
+      "--no-gitignore",
+      "--secretlintrcJSON",
+      "{\"rules\":[{\"id\":\"@secretlint/secretlint-rule-preset-recommend\"}]}",
+      "{target}/**/*"
+    ],
+    "parser": "secretlint-json",
+    "exitCodes": {
+      "findings": [
+        0,
+        1
+      ]
+    }
+  }
+}

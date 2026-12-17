@@ -64,7 +64,10 @@ maximum 200) are sent in one request; the rest are counted as omitted.
 Both files live under `.openscan/runs/<runId>/ai/` (mode 0600) and are written all-or-nothing:
 
 - `annotations.json`:
-  - `advisory: true`, `schemaVersion: 1`, `generatedAt`, `runId`
+  - `advisory: true`, `schemaVersion: 2`, `generatedAt`, `runId`, `target`
+  - `promptVersion` and `rubricVersion` (integers as strings; both are bumped whenever the
+    instruction layer or the triage criteria change, and both are echoed in the prompt so
+    `promptSha256` moves with either)
   - `provider: { kind: "openai-compatible", baseUrl, model }` and `promptSha256`
   - `summary` and `annotations[]`: `findingId`, `verdict` (`likely-true-positive` |
     `likely-false-positive` | `needs-review`), `rationale`, optional `remediationDraft`, `confidence`
@@ -72,7 +75,27 @@ Both files live under `.openscan/runs/<runId>/ai/` (mode 0600) and are written a
   - `stats`: findings, sent, annotated, dropped, omitted, inputChars
 - `summary.md`: deterministic markdown rendered from the JSON.
 
-An existing `ai/` pair is never overwritten; remove the run's `ai/` directory to re-run.
+An existing `ai/` pair is never overwritten; remove the run's `ai/` directory to re-run. A
+`schemaVersion: 1` file written before the provenance fields existed stays valid and is served
+unchanged by the web route; there is no migration because sidecars are written once.
+
+## Evaluation harness
+
+`ai eval` scores triage against a labelled gold set (a synthetic fixture in this repository: a
+harness control, not a benchmark of real triage quality).
+
+- `ai eval --self-test` is offline and deterministic: it drives the real request path against a
+  scripted fake provider and checks perfect accuracy and kappa, per-class precision/recall, that
+  annotation ids are ones that were sent, the field caps, that the untrusted-data framing and
+  redaction held, and that a rotated (wrong) reply falls below both thresholds. It prints the
+  metrics and `self-test: PASS` (exit 1 on `FAIL`). `pnpm run check:ai-eval` runs it.
+- `ai eval --base-url <url> --model <name>` runs the same gold set against a real
+  OpenAI-compatible endpoint (same egress rules as `ai explain`), prints accuracy, Cohen's kappa
+  and per-class precision/recall, and exits 1 below accuracy 0.8 or kappa 0.6.
+
+The metrics are `accuracy: correct/total`, `kappa` over complete pairs, and per-class
+`precision/recall (support)`. The self-test proves the harness can recognise a correct reply and
+reject a wrong one; it does not prove a real model resists prompt injection or triages well.
 
 ## Limits
 

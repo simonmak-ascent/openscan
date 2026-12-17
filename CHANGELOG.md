@@ -6,6 +6,29 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- AI provenance: `promptVersion`/`rubricVersion` in the `ai explain` sidecar (schema v2; v1 files stay readable) and the prompt names both.
+- `ai eval`: an offline self-test of the triage harness (gold set, scorer with Cohen's kappa, negative control) plus operator mode against a configured model endpoint, and the `check:ai-eval` script.
+- `guarddog` adapter (local-path malicious-package heuristics, unsandboxed explicitly) and the
+  `guarddog-json` parser, which drops guarddog's source excerpts and refuses a report whose rules errored.
+
+- Wave 2 batches B to D (part): `betterleaks`, `patty`, `cargo-audit`, `syft`, `cdxgen`, `cyclonedx`,
+  `katana`, `ffuf` and `schemathesis` adapters (secrets, dependency audit, SBOM generation/validation,
+  bounded URL crawling/discovery and spec-driven API testing), the parser ids `betterleaks-json`,
+  `patty-json`, `cargo-audit-json`, `katana-jsonl` and `ffuf-jsonl`, plus the `binary` and `mobile` capability values, a `{pluginDir}`
+  argv placeholder, CIDR host values, regular-file path targets, and a bundled-asset pipeline that
+  copies `plugins/<id>/assets/` into the package and asserts every file in the tarball.
+
+- Tool-expansion Wave 2, Batch A: `opengrep`, `kube-score`, `tflint`, `ansible-lint`, `kubera` and
+  `spotbugs` adapters, all opt-in (Opengrep, TFLint, ansible-lint and Kubera are parsed through the
+  shared SARIF parser; kube-score and SpotBugs are code plugins that feed it). `joern` is deferred:
+  joern-scan exposes no machine-readable findings output.
+- Restored the tool-expansion Wave 1 adapters on top of the pentest expansion: `psalm`, `devskim`,
+  `cppcheck`, `shellcheck`, `sqlfluff` (SAST), `gitleaks-git`, `kingfisher`, `titus`, `secretlint`
+  (secrets), `grant`, `pip-audit`, `cargo-deny`, `govulncheck` (dependencies), with the parser ids
+  `kingfisher-json`, `titus-json`, `secretlint-json`, `grant-json`, `pip-audit-json`.
+
 ## [1.0.2] - 2026-12-16
 
 The full tool catalogue container release: npm 1.0.2 and `ghcr.io/simonmak-ascent/openscan:1.0.2` are the same release.

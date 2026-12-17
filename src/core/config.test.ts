@@ -112,7 +112,10 @@ describe("loadTarget", () => {
     for (const host of ["127.0.0.1", "localhost", "[::1]", "[::1]:22", "::1", "127.0.0.1:8080"]) {
       expect(() => assertTargetAllowed({ id: "h", kind: "host", host }, { allowRemote: false })).not.toThrow()
     }
-    for (const host of ["example.test", "10.0.0.5", "2001:db8::1"]) {
+    for (const host of ["127.0.0.0/8", "::1/128"]) {
+      expect(() => assertTargetAllowed({ id: "h", kind: "host", host }, { allowRemote: false })).not.toThrow()
+    }
+    for (const host of ["10.0.0.0/24", "example.test", "10.0.0.5", "2001:db8::1"]) {
       expect(() => assertTargetAllowed({ id: "h", kind: "host", host }, { allowRemote: false })).toThrow(/allow-remote/)
       expect(() => assertTargetAllowed({ id: "h", kind: "host", host }, { allowRemote: true })).not.toThrow()
     }

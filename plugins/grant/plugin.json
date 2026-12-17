@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "grant",
+  "name": "grant",
+  "version": "0.1.0",
+  "description": "Licence policy evaluation via grant against a directory, an SBOM, an archive or a licence file. Reports packages whose licence decision is 'deny' under the policy (default: deny everything not explicitly allowed); ignored packages are skipped and an errored evaluation is a plugin error.",
+  "kind": "command",
+  "capabilities": [
+    "dependencies"
+  ],
+  "targets": [
+    "path"
+  ],
+  "requires": {
+    "binaries": [
+      "grant"
+    ]
+  },
+  "install": {
+    "hint": "brew install anchore/grant/grant (or a release binary)",
+    "url": "https://github.com/anchore/grant"
+  },
+  "links": {
+    "homepage": "https://github.com/anchore/grant",
+    "repository": "https://github.com/anchore/grant",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Closes the licence-compliance gap with a JSON policy report from the same Anchore family as grype, normalised into the shared finding schema.",
+  "command": {
+    "argv": [
+      "grant",
+      "check",
+      "-o",
+      "json",
+      "{target}"
+    ],
+    "parser": "grant-json",
+    "exitCodes": {
+      "findings": [
+        0,
+        1
+      ]
+    }
+  }
+}

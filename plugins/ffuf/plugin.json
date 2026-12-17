@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "ffuf",
+  "name": "ffuf",
+  "version": "0.1.0",
+  "description": "Wordlist-driven path discovery via ffuf with NDJSON on stdout (-json), a rate limit and a match-code filter, so only interesting responses become findings. Needs a bundled wordlist under the plugin's assets directory. URL target behind the DAST gate. The URL target must not end with a slash, because the argv appends /FUZZ.",
+  "kind": "command",
+  "capabilities": [
+    "dast"
+  ],
+  "targets": [
+    "url"
+  ],
+  "requires": {
+    "binaries": [
+      "ffuf"
+    ]
+  },
+  "install": {
+    "hint": "go install github.com/ffuf/ffuf/v2@latest",
+    "url": "https://github.com/ffuf/ffuf"
+  },
+  "links": {
+    "homepage": "https://ffuf.io",
+    "repository": "https://github.com/ffuf/ffuf",
+    "license": "MIT"
+  },
+  "valueAdd": "Adds bounded content discovery whose matches enter the shared schema as status-coded findings.",
+  "command": {
+    "argv": [
+      "ffuf",
+      "-u={target}/FUZZ",
+      "-w",
+      "{pluginDir}/assets/params.txt",
+      "-json",
+      "-mc",
+      "200,204,301,302,307,401,403,405,500",
+      "-rate",
+      "10",
+      "-noninteractive"
+    ],
+    "parser": "ffuf-jsonl",
+    "exitCodes": {
+      "findings": [
+        0
+      ]
+    },
+    "timeoutMs": 0
+  }
+}

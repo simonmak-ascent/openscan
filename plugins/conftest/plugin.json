@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "conftest",
+  "name": "conftest",
+  "version": "0.1.0",
+  "description": "Policy-as-code evaluation via conftest over the bundled Rego policy directory (JSON output). The policy is operator-owned: extend plugins/conftest/assets/policy rather than editing the adapter. Reads local files only.",
+  "kind": "command",
+  "capabilities": ["iac"],
+  "targets": ["path"],
+  "requires": { "binaries": ["conftest"] },
+  "install": { "hint": "Download the conftest release binary for your platform", "url": "https://github.com/open-policy-agent/conftest" },
+  "links": {
+    "homepage": "https://www.conftest.dev",
+    "repository": "https://github.com/open-policy-agent/conftest",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Gives the scan an org-owned Rego policy lane (Kubernetes, Terraform, JSON/YAML) with failures normalised into the shared schema.",
+  "command": {
+    "argv": ["conftest", "test", "-o", "json", "-p", "{pluginDir}/assets/policy", "{target}"],
+    "parser": "conftest-json",
+    "exitCodes": { "findings": [0, 1] }
+  }
+}

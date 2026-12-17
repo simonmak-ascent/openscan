@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "cargo-audit",
+  "name": "cargo-audit",
+  "version": "0.1.0",
+  "description": "RustSec advisory audit of a target's Cargo.lock via cargo-audit. Passes the lockfile explicitly (--file) so the tool never runs `cargo update`; needs the Rust toolchain and fetches the advisory database on first use. Only vulnerability entries become findings; unmaintained/unsound warnings stay informational.",
+  "kind": "command",
+  "capabilities": [
+    "dependencies"
+  ],
+  "targets": [
+    "path"
+  ],
+  "requires": {
+    "binaries": [
+      "cargo-audit",
+      "cargo"
+    ]
+  },
+  "install": {
+    "hint": "cargo install cargo-audit",
+    "url": "https://github.com/rustsec/rustsec"
+  },
+  "links": {
+    "homepage": "https://rustsec.org",
+    "repository": "https://github.com/rustsec/rustsec",
+    "license": "Apache-2.0 OR MIT"
+  },
+  "valueAdd": "Adds RustSec advisory matching with patched-version remediation, read from the lockfile only so the target's dependency tree is never resolved or modified.",
+  "command": {
+    "argv": [
+      "cargo",
+      "audit",
+      "--file={target}/Cargo.lock",
+      "--json",
+      "-q"
+    ],
+    "parser": "cargo-audit-json",
+    "exitCodes": {
+      "findings": [
+        0,
+        1
+      ],
+      "fatal": [
+        2
+      ]
+    },
+    "timeoutMs": 180000
+  }
+}

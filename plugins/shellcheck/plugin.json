@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "shellcheck",
+  "name": "ShellCheck",
+  "version": "0.1.0",
+  "description": "Shell script analysis via ShellCheck. Discovers .sh/.bash files and shebang scripts under the target, runs shellcheck --format=json1 in batches, and never copies source excerpts into findings. GPL-3.0-or-later, so it stays opt-in like hadolint.",
+  "kind": "code",
+  "capabilities": ["sast"],
+  "targets": ["path"],
+  "requires": { "binaries": ["shellcheck"] },
+  "install": { "hint": "apt install shellcheck (or brew install shellcheck)", "url": "https://www.shellcheck.net" },
+  "links": {
+    "homepage": "https://www.shellcheck.net",
+    "repository": "https://github.com/koalaman/shellcheck",
+    "license": "GPL-3.0-or-later"
+  },
+  "valueAdd": "Adds shell injection/quoting robustness checks and file discovery so shell findings enter the shared schema and OWASP Top 10:2025 mapping.",
+  "entry": "./index.ts"
+}

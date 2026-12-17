@@ -25,15 +25,36 @@ import { parseDalfox } from "./dalfox.ts"
 import { parseDockle } from "./dockle.ts"
 import { parseHttpx } from "./httpx.ts"
 import { parseKics } from "./kics.ts"
+import { parseKubeconform } from "./kubeconform.ts"
+import { parseYaraJson } from "./yara.ts"
 import { parseKubescape } from "./kubescape.ts"
 import { parseWafw00f } from "./wafw00f.ts"
 import { parseWapiti } from "./wapiti.ts"
 import { parseZap } from "./zap.ts"
+import { parseBetterleaks } from "./betterleaks.ts"
+import { parseCargoAudit } from "./cargo-audit.ts"
+import { parseGrant } from "./grant.ts"
+import { parseCheckdmarc } from "./checkdmarc.ts"
+import { parseConftest } from "./conftest.ts"
+import { parseFfufJsonl } from "./ffuf.ts"
+import { parseFloss } from "./floss.ts"
+import { parseCapaJson } from "./capa.ts"
+import { parseGobusterText } from "./gobuster.ts"
+import { parseGuarddog } from "./guarddog.ts"
+import { parseKatanaJsonl } from "./katana.ts"
+import { parseKingfisher } from "./kingfisher.ts"
+import { parseNaabuJsonl } from "./naabu.ts"
+import { parsePatty } from "./patty.ts"
+import { parsePipAudit } from "./pip-audit.ts"
+import { parseSecretlint } from "./secretlint.ts"
+import { parseTitus } from "./titus.ts"
 
 export interface ParseContext {
   plugin: string
   /** Run-relative evidence paths attached to every finding. */
   evidence: string[]
+  /** Absolute target path, when the target is a path: lets a parser make tool paths relative. */
+  target?: string
 }
 
 export type Parser = (text: string, context: ParseContext) => RawFinding[]
@@ -86,6 +107,25 @@ const PARSERS: Partial<Record<ParserId, Parser>> = {
   "checkov-json": (text) => parseCheckov(text),
   "hadolint-json": (text) => parseHadolint(text),
   "zap-json": (text) => parseZap(text),
+  "kingfisher-json": (text) => parseKingfisher(text),
+  "titus-json": (text) => parseTitus(text),
+  "secretlint-json": (text, context) => parseSecretlint(text, context.target),
+  "grant-json": (text) => parseGrant(text),
+  "pip-audit-json": (text) => parsePipAudit(text),
+  "betterleaks-json": (text) => parseBetterleaks(text),
+  "patty-json": (text) => parsePatty(text),
+  "cargo-audit-json": (text) => parseCargoAudit(text),
+  "katana-jsonl": (text) => parseKatanaJsonl(text),
+  "ffuf-jsonl": (text) => parseFfufJsonl(text),
+  "naabu-jsonl": (text) => parseNaabuJsonl(text),
+  "checkdmarc-json": (text) => parseCheckdmarc(text),
+  "gobuster-text": (text) => parseGobusterText(text),
+  "floss-json": (text) => parseFloss(text),
+  "kubeconform-json": (text) => parseKubeconform(text),
+  "conftest-json": (text) => parseConftest(text),
+  "yara-json": (text) => parseYaraJson(text),
+  "guarddog-json": (text) => parseGuarddog(text),
+  "capa-json": (text) => parseCapaJson(text),
   "httpx-jsonl": (text) => parseHttpx(text),
   "wafw00f-json": (text) => parseWafw00f(text),
   "dalfox-json": (text) => parseDalfox(text),

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "schemathesis",
+  "name": "schemathesis",
+  "version": "0.1.0",
+  "description": "Spec-driven API testing via schemathesis, as a code plugin: it runs the tool against a URL target with the OpenAPI/GraphQL spec passed through plugins.args (the first arg is the spec path or URL), in the coverage phase at a bounded request rate (--rate-limit 5/s), runs alone (exclusive), writes the NDJSON report into the work directory and maps failed checks to findings. It generates and sends requests (some state-changing), so it is a DAST tool behind --allow-active.",
+  "kind": "code",
+  "capabilities": [
+    "dast"
+  ],
+  "targets": [
+    "url"
+  ],
+  "requires": {
+    "binaries": [
+      "schemathesis"
+    ]
+  },
+  "install": {
+    "hint": "pipx install schemathesis",
+    "url": "https://schemathesis.readthedocs.io"
+  },
+  "links": {
+    "homepage": "https://schemathesis.readthedocs.io",
+    "repository": "https://github.com/schemathesis/schemathesis",
+    "license": "MIT"
+  },
+  "valueAdd": "Turns a spec into real API probes and normalises the failing checks (status-code conformance, server errors) into the shared schema, with the full NDJSON report kept as evidence.",
+  "entry": "./index.ts",
+  "exclusive": true
+}

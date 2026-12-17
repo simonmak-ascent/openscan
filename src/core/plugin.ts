@@ -1,7 +1,16 @@
 /** The plugin contract: what a plugin declares, and what core hands it in return. */
 
 export type Severity = "critical" | "high" | "medium" | "low" | "info"
-export type Capability = "sast" | "secrets" | "dependencies" | "container" | "iac" | "dast" | "lab"
+export type Capability =
+  | "sast"
+  | "secrets"
+  | "dependencies"
+  | "container"
+  | "iac"
+  | "dast"
+  | "binary"
+  | "mobile"
+  | "lab"
 export type TargetKind = "path" | "url" | "host"
 
 export interface Target {
@@ -57,9 +66,28 @@ export type ParserId =
   | "kubescape-json"
   | "ssh-audit-json"
   | "tlsx-jsonl"
+  | "kingfisher-json"
+  | "titus-json"
+  | "secretlint-json"
+  | "grant-json"
+  | "pip-audit-json"
+  | "betterleaks-json"
+  | "patty-json"
+  | "cargo-audit-json"
+  | "katana-jsonl"
+  | "ffuf-jsonl"
+  | "naabu-jsonl"
+  | "checkdmarc-json"
+  | "gobuster-text"
+  | "floss-json"
+  | "kubeconform-json"
+  | "conftest-json"
+  | "yara-json"
+  | "guarddog-json"
+  | "capa-json"
 
 export interface CommandSpec {
-  /** `{target}`, `{workDir}`, `{evidenceDir}` are substituted before spawn. */
+  /** `{target}`, `{host}`, `{workDir}`, `{evidenceDir}` and `{pluginDir}` are substituted before spawn. */
   argv: string[]
   /** Default "work". */
   cwd?: "target" | "work"

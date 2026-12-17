@@ -1,9 +1,9 @@
 ---
 layout: default
-title: "OpenScan tool catalogue — 24 open-source security tools"
-description: "OpenScan tool catalogue: 23 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
+title: "OpenScan tool catalogue — 62 open-source security tools"
+description: "OpenScan tool catalogue: 62 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
 ---
-# OpenScan tool catalogue: 24 open-source security tools
+# OpenScan tool catalogue: 62 open-source security tools
 
 Everything OpenScan can run, in one table. Run `node src/cli.ts doctor [--json]` to check which
 tools are installed on this machine, their versions and the install hint for any missing one.
@@ -39,12 +39,51 @@ Related pages: [OWASP Top 10:2025 mapping](owasp-top10-2025.html) ·
 | [nikto](https://cirt.net/Nikto2) | dast | `nikto` | Install Nikto (Perl) | `nikto-json` | no |
 | [kubescape](https://kubescape.io) | iac, container | `kubescape` | Kubescape release binary | `kubescape-json` | no |
 | [kics](https://www.kics.io) | iac | `kics` | KICS release binary | `kics-json` | no |
+| [ssh-audit](https://github.com/jtesta/ssh-audit) | dast | `ssh-audit` | `pipx install ssh-audit` | `ssh-audit-json` | no (host target) |
+| [tlsx](https://github.com/projectdiscovery/tlsx) | dast | `tlsx` | `go install github.com/projectdiscovery/tlsx/cmd/tlsx@latest` | `tlsx-jsonl` | no (host target) |
+| [psalm](https://psalm.dev) | sast | `psalm` | `composer global require vimeo/psalm` | `sarif` (shared) | no |
+| [devskim](https://github.com/microsoft/DevSkim) | sast | `devskim` | `dotnet tool install --global Microsoft.CST.DevSkim.CLI` | `sarif` (shared) | no |
+| [cppcheck](https://cppcheck.sourceforge.io) | sast | `cppcheck` | `apt install cppcheck` (or a release binary) | `sarif` (shared, code plugin) | no |
+| [shellcheck](https://www.shellcheck.net) | sast | `shellcheck` | `apt install shellcheck` (or `brew install shellcheck`) | JSON (`json1`, code plugin) | no |
+| [sqlfluff](https://sqlfluff.com) | sast | `sqlfluff` | `pipx install sqlfluff` | JSON (code plugin) | no |
+| [gitleaks-git](https://gitleaks.io) | secrets | `gitleaks` | `brew install gitleaks` (or release binary) | `gitleaks-json` | no |
+| [kingfisher](https://github.com/mongodb/kingfisher) | secrets | `kingfisher` | release binary | `kingfisher-json` | no |
+| [titus](https://github.com/praetorian-inc/titus) | secrets | `titus` | release binary | `titus-json` | no |
+| [secretlint](https://github.com/secretlint/secretlint) | secrets | `secretlint` | `pnpm add -g secretlint @secretlint/secretlint-rule-preset-recommend` | `secretlint-json` | no |
+| [grant](https://github.com/anchore/grant) | dependencies | `grant` | `brew install anchore/grant/grant` (or a release binary) | `grant-json` | no |
+| [pip-audit](https://github.com/pypa/pip-audit) | dependencies | `pip-audit` | `pipx install pip-audit` | `pip-audit-json` | no |
+| [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) | dependencies | `cargo-deny` | `cargo install cargo-deny` | `sarif` (shared) | no |
+| [govulncheck](https://go.dev/x/vuln) | dependencies | `govulncheck` | `go install golang.org/x/vuln/cmd/govulncheck@latest` | `sarif` (shared) | no |
+| [opengrep](https://opengrep.dev) | sast | `opengrep` | release binary | `sarif` (shared) | no |
+| [kube-score](https://kube-score.readthedocs.io) | iac | `kube-score` | release binary | `sarif` (shared, code plugin) | no |
+| [tflint](https://tflint.dev) | iac | `tflint` | release binary | `sarif` (shared) | no |
+| [ansible-lint](https://ansible.readthedocs.io/projects/lint/) | iac | `ansible-lint` | `pipx install ansible-lint` | `sarif` (shared) | no |
+| [betterleaks](https://github.com/betterleaks/betterleaks) | secrets | `betterleaks` | release binary | `betterleaks-json` | no |
+| [patty](https://github.com/teemow/patty) | secrets | `patty` | release binary | `patty-json` | no |
+| [cargo-audit](https://rustsec.org) | dependencies | `cargo-audit` | `cargo install cargo-audit` | `cargo-audit-json` | no |
+| [syft](https://github.com/anchore/syft) | dependencies | `syft` | release binary | CycloneDX BOM (code plugin) | no |
+| [cdxgen](https://cyclonedx.github.io/cdxgen/) | dependencies | `cdxgen` | `npm install -g @cdxgen/cdxgen` | CycloneDX BOM (code plugin) | no |
+| [cyclonedx](https://cyclonedx.org) | dependencies | `cyclonedx` | release binary | validation report (code plugin) | no |
+| [katana](https://projectdiscovery.io) | dast | `katana` | `go install github.com/projectdiscovery/katana/cmd/katana@latest` | `katana-jsonl` | no (needs `--allow-active`) |
+| [ffuf](https://ffuf.io) | dast | `ffuf` | `go install github.com/ffuf/ffuf/v2@latest` | `ffuf-jsonl` | no (needs `--allow-active`) |
+| [schemathesis](https://schemathesis.readthedocs.io) | dast | `schemathesis` | `pipx install schemathesis` | NDJSON (code plugin) | no (needs `--allow-active`) |
+| [naabu](https://projectdiscovery.io) | dast | `naabu` | `go install github.com/projectdiscovery/naabu/v2/cmd/naabu@latest` | `naabu-jsonl` | no (needs `--allow-active`) |
+| [checkdmarc](https://domainaware.github.io/checkdmarc/) | dast | `checkdmarc` | `pipx install checkdmarc` | `checkdmarc-json` | no (needs `--allow-active`) |
+| [gobuster](https://github.com/OJ/gobuster) | dast | `gobuster` | `go install github.com/OJ/gobuster/v3@latest` | `gobuster-text` | no (needs `--allow-active`) |
+| [floss](https://github.com/mandiant/flare-floss) | binary | `floss` | `pipx install flare-floss` | `floss-json` | no |
+| [kubeconform](https://github.com/yannh/kubeconform) | iac | `kubeconform` | release binary | `kubeconform-json` | no |
+| [conftest](https://www.conftest.dev) | iac | `conftest` | release binary | `conftest-json` | no |
+| [yara-x](https://virustotal.github.io/yara-x/) | binary | `yr` | `cargo install --locked yara-x-cli` | `yara-json` | no |
+| [guarddog](https://github.com/DataDog/guarddog) | dependencies | `guarddog` | `pipx install guarddog` | `guarddog-json` | no |
+| [capa](https://mandiant.github.io/capa/) | binary | `capa` | `pipx install flare-capa` (+ capa-rules via `plugins.args`) | `capa-json` | no |
+| [kubera](https://github.com/dmdhrumilmistry/kubera) | secrets | `kubera` | release binary | `sarif` (shared) | no |
+| [spotbugs](https://spotbugs.github.io) | sast | `spotbugs` | SpotBugs release + Find Security Bugs jar (needs a JRE) | `sarif` (shared, code plugin) | no |
 
 ```mermaid
 pie showData
-  title Command adapters: default-enabled vs opt-in (17)
+  title Command adapters: default-enabled vs opt-in (45)
   "default-enabled" : 8
-  "opt-in" : 9
+  "opt-in" : 37
 ```
 
 ## How OpenScan wraps any tool

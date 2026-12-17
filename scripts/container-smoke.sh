@@ -46,17 +46,21 @@ docker run --rm --entrypoint sh "$IMAGE" -c '
 docker run --rm --entrypoint node "$IMAGE" /opt/openscan/scripts/check-versions.mjs --installed --package /app/package.json \
   || fail "check-versions --installed failed"
 
-# Doctor with the enabled plugins from the mounted smoke config; 26 rows are discovered (cwd must be /tmp/cfg).
+# Doctor with the enabled plugins from the mounted smoke config; one row per built-in manifest is discovered (cwd must be /tmp/cfg).
 docker run --rm -v "$ROOT/docker/smoke-config.json:/tmp/cfg/openscan.config.json:ro" -w /tmp/cfg "$IMAGE" doctor --json > "$TMP/doctor.json"
+# The expected row count is derived from the repository's manifests, never hardcoded: every
+# adapter added or removed changes it, and a stale literal would fail here for the wrong reason.
+EXPECTED_ROWS=$(find "$ROOT/plugins" -mindepth 2 -maxdepth 2 -name plugin.json | wc -l)
 node -e '
   const fs = require("node:fs");
   const rows = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-  if (!Array.isArray(rows) || rows.length !== 26) { console.error("doctor rows", rows.length); process.exit(1); }
+  const expected = Number(process.argv[2]);
+  if (!Array.isArray(rows) || rows.length !== expected) { console.error("doctor rows", rows.length, "expected", expected); process.exit(1); }
   for (const row of rows) {
     if (row.missingBinaries && row.missingBinaries.length > 0) { console.error("missing", row.id, row.missingBinaries); process.exit(1); }
     if (row.enabled === true && row.state !== "available") { console.error("unavailable", row.id, row.state); process.exit(1); }
   }
-' "$TMP/doctor.json" || fail "doctor assertion failed"
+' "$TMP/doctor.json" "$EXPECTED_ROWS" || fail "doctor assertion failed"
 
 # Fixture scan: one finding each from gitleaks, bandit and njsscan.
 docker run --rm "$IMAGE" scan --target /opt/openscan-smoke --plugin gitleaks --plugin bandit --plugin njsscan --format json > "$TMP/smoke.json"
@@ -126,4 +130,4 @@ docker run --rm --entrypoint /bin/bash "$IMAGE" -c '
   " || exit 1
 ' || fail "ZAP baseline scan failed"
 
-echo "container-smoke: ok (labels, uid, /zap/wrk, versions, ${SIZE_MB} MB, doctor 26/26, fixture scan, ZAP baseline)"
+echo "container-smoke: ok (labels, uid, /zap/wrk, versions, ${SIZE_MB} MB, doctor ${EXPECTED_ROWS}/${EXPECTED_ROWS}, fixture scan, ZAP baseline)"

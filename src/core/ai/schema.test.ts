@@ -76,3 +76,16 @@ describe("ModelOutputSchema", () => {
     ).toBe(false)
   })
 })
+
+describe("sidecar versions", () => {
+  it("accepts v1 and v2, and rejects a v2 missing a version", () => {
+    expect(AiAnnotationsSchema.safeParse(VALID).success).toBe(true)
+    const v2 = { ...VALID, schemaVersion: 2, promptVersion: "1", rubricVersion: "2" }
+    const parsed = AiAnnotationsSchema.safeParse(v2)
+    expect(parsed.success).toBe(true)
+    if (parsed.success) expect(parsed.data.schemaVersion).toBe(2)
+    expect(AiAnnotationsSchema.safeParse({ ...v2, promptVersion: undefined }).success).toBe(false)
+    expect(AiAnnotationsSchema.safeParse({ ...v2, rubricVersion: "x" }).success).toBe(false)
+    expect(AiAnnotationsSchema.safeParse({ ...VALID, promptVersion: "1" }).success).toBe(false)
+  })
+})

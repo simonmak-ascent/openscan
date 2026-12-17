@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
+import { parseOutput } from "../../src/core/parsers/index.ts"
 
 import { parseZap } from "../../src/core/parsers/zap.ts"
 import { binaryAvailable } from "../../src/core/registry.ts"
@@ -60,5 +61,16 @@ describe("zap-full integration (skipped when the binary is absent)", () => {
     expect(result.error).toBeUndefined()
     expect(result.status).toBe(0)
     expect(`${result.stdout}${result.stderr}`.trim().length).toBeGreaterThan(0)
+  })
+})
+
+describe("zap-full parser wiring", () => {
+  it("parses a ZAP alert through the registered zap-json parser", () => {
+    const findings = parseOutput(
+      "zap-json",
+      JSON.stringify({ site: [{ alerts: [{ pluginid: "10038", alert: "CSP header not set", riskcode: "2", cweid: "693", instances: [{ uri: "http://127.0.0.1:8099/" }] }] }] }),
+      { plugin: "zap-full", evidence: [] },
+    )
+    expect(findings[0]).toMatchObject({ rule: "10038", severity: "medium", cwe: ["CWE-693"] })
   })
 })

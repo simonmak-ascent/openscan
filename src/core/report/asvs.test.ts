@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import type { Finding } from "../findings.ts"
-import { buildAsvsCoverage, type CoveragePlugin } from "./asvs.ts"
+import { CapabilitySchema } from "../schema.ts"
+import { CAPABILITY_CHAPTERS, buildAsvsCoverage, type CoveragePlugin } from "./asvs.ts"
 import type { ScanReport } from "./json.ts"
 
 function finding(overrides: Partial<Finding> = {}): Finding {
@@ -39,6 +40,16 @@ function report(findings: Finding[] = []): ScanReport {
 }
 
 const sastRan: CoveragePlugin[] = [{ capabilities: ["sast"], outcome: "findings" }]
+
+describe("capability chapter map", () => {
+  it("has a chapter list for every capability", () => {
+    for (const capability of CapabilitySchema.options) {
+      expect(CAPABILITY_CHAPTERS[capability], capability).toBeDefined()
+    }
+    expect(CAPABILITY_CHAPTERS.binary).toEqual(["V12", "V14", "V15"])
+    expect(CAPABILITY_CHAPTERS.mobile).toEqual(["V1", "V5", "V11", "V12", "V14"])
+  })
+})
 
 describe("buildAsvsCoverage", () => {
   it("covers only L1/L2 requirements (253 rows: 70 L1 + 183 L2) with chapters in V1..V17 order", () => {

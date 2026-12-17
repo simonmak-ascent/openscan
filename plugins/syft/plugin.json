@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "syft",
+  "name": "syft",
+  "version": "0.1.0",
+  "description": "Generates a CycloneDX SBOM of a path target via syft and writes it into the run's evidence directory (0600) instead of returning vulnerabilities. One informational finding names the BOM; feed it to grype/trivy or cyclonedx-cli downstream.",
+  "kind": "code",
+  "capabilities": ["dependencies"],
+  "targets": ["path"],
+  "requires": { "binaries": ["syft"] },
+  "install": { "hint": "Download the syft release binary for your platform", "url": "https://github.com/anchore/syft" },
+  "links": {
+    "homepage": "https://github.com/anchore/syft",
+    "repository": "https://github.com/anchore/syft",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Makes the scan produce a machine-readable SBOM artefact in evidence, so the inventory can be re-scanned or diffed instead of being lost as console output.",
+  "entry": "./index.ts"
+}

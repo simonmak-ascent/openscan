@@ -90,6 +90,13 @@ export function preflightPathTarget(root: string, walkLimit: number = WALK_LIMIT
     throw new Error(`hostile target name (leading dash): ${root}`)
   }
   const realRoot = fs.realpathSync(root)
+  // A single regular file is a valid target (a lockfile, a saved BOM, a rules file); anything
+  // that is neither a file nor a directory (socket, fifo, device) is still refused.
+  const rootStat = fs.statSync(realRoot)
+  if (rootStat.isFile()) return
+  if (!rootStat.isDirectory()) {
+    throw new Error(`target is neither a regular file nor a directory: ${realRoot}`)
+  }
   const storeRoot = workspaceStoreRoot(realRoot)
   let seen = 0
   const visit = (dir: string, inNodeModules: boolean): void => {
@@ -421,9 +428,13 @@ async function runPlugin(
         host: options.target.host ?? "",
         workDir,
         evidenceDir,
+        pluginDir: plugin.dir,
       }
       const substitute = (value: string): string =>
-        value.replace(/\{(target|host|workDir|evidenceDir)\}/g, (_, key: string) => placeholders[key] ?? "")
+        value.replace(
+          /\{(target|host|workDir|evidenceDir|pluginDir)\}/g,
+          (_, key: string) => placeholders[key] ?? "",
+        )
       // Extra args come last, after the target and any `--`, and are never substituted.
       const extraArgs = options.pluginArgs?.[pluginId] ?? []
       const argv = [...withTargetSeparator(spec.argv).map(substitute), ...extraArgs]
@@ -456,7 +467,11 @@ async function runPlugin(
           `plugin ${pluginId} timed out; process group killed`,
           "high",
         )
-        const context = { plugin: pluginId, evidence: [evidenceRel] }
+        const context = {
+            plugin: pluginId,
+            evidence: [evidenceRel],
+            ...(options.target.path !== undefined ? { target: options.target.path } : {}),
+          }
         const captured = execResult.stdout
         let parsed: RawFinding[] | undefined
         let parseError: unknown
@@ -502,7 +517,11 @@ async function runPlugin(
             ),
           ]
         } else if (code !== null && findingsCodes.includes(code)) {
-          const context = { plugin: pluginId, evidence: [evidenceRel] }
+          const context = {
+            plugin: pluginId,
+            evidence: [evidenceRel],
+            ...(options.target.path !== undefined ? { target: options.target.path } : {}),
+          }
           const parseStarted = Date.now()
           try {
             raw = parseOutput(spec.parser, execResult.stdout, context)

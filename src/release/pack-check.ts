@@ -83,11 +83,27 @@ try {
       "templates/plugin/README.md",
       ...listFiles(path.join(root, "docs")).map((rel) => `docs/${rel}`),
       ...pluginDirs.map((id) => `dist/plugins/${id}/plugin.json`),
+      ...pluginDirs.flatMap((id) => {
+        const assets = path.join(root, "plugins", id, "assets")
+        if (!fs.existsSync(assets)) return []
+        return listFiles(assets).map((rel) => `dist/plugins/${id}/assets/${rel}`)
+      }),
       "dist/plugins/_lib/zap-scan.js",
       "dist/plugins/kics/index.js",
       "dist/plugins/wapiti/index.js",
       "dist/plugins/nikto/index.js",
       "dist/plugins/kubescape/index.js",
+      "dist/plugins/kube-score/index.js",
+      "dist/plugins/spotbugs/index.js",
+      "dist/plugins/syft/index.js",
+      "dist/plugins/cdxgen/index.js",
+      "dist/plugins/cyclonedx/index.js",
+      "dist/plugins/yara-x/index.js",
+      "dist/plugins/capa/index.js",
+      "dist/plugins/schemathesis/index.js",
+      "dist/plugins/sqlfluff/index.js",
+      "dist/plugins/shellcheck/index.js",
+      "dist/plugins/cppcheck/index.js",
       "dist/plugins/_lib/file-report.js",
       "dist/plugins/lab/index.js",
     ]

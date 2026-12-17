@@ -16,16 +16,32 @@ export const CapabilitySchema = z.enum([
   "container",
   "iac",
   "dast",
+  "binary",
+  "mobile",
   "lab",
 ])
 export const TargetKindSchema = z.enum(["path", "url", "host"])
 
-/** Hostname, IP (v4 or v6, optionally bracketed) with an optional port; never option-like. */
+/**
+ * Hostname, IP (v4 or v6, optionally bracketed) with an optional port, or a CIDR block;
+ * never option-like.
+ */
 export const HostSchema = z
   .string()
   .min(1)
   .max(263)
-  .regex(/^(?![\s-])[A-Za-z0-9._:\[\]-]+$/, "must be a hostname, IP or host:port")
+  .regex(/^(?![\s-])[A-Za-z0-9._:\[\]/-]+$/, "must be a hostname, IP, host:port or CIDR")
+  .refine((value) => {
+    if (!value.includes("/")) return true
+    const [address, prefix, ...rest] = value.split("/")
+    if (rest.length > 0 || prefix === undefined || !/^\d{1,3}$/.test(prefix)) return false
+    const length = Number(prefix)
+    const isV6 = address?.includes(":") === true
+    const addressOk = isV6
+      ? /^[0-9A-Fa-f:]+$/.test(address ?? "")
+      : /^\d{1,3}(\.\d{1,3}){3}$/.test(address ?? "")
+    return addressOk && (isV6 ? length <= 128 : length <= 32)
+  }, "must be a CIDR block with a valid prefix")
 export const ParserIdSchema = z.enum([
   "semgrep-json",
   "gitleaks-json",
@@ -52,6 +68,25 @@ export const ParserIdSchema = z.enum([
   "kubescape-json",
   "ssh-audit-json",
   "tlsx-jsonl",
+  "kingfisher-json",
+  "titus-json",
+  "secretlint-json",
+  "grant-json",
+  "pip-audit-json",
+  "betterleaks-json",
+  "patty-json",
+  "cargo-audit-json",
+  "katana-jsonl",
+  "ffuf-jsonl",
+  "naabu-jsonl",
+  "checkdmarc-json",
+  "gobuster-text",
+  "floss-json",
+  "kubeconform-json",
+  "conftest-json",
+  "yara-json",
+  "guarddog-json",
+  "capa-json",
 ])
 
 const IdentifierSchema = z.string().regex(/^[a-z][a-z0-9-]*$/, "must match /^[a-z][a-z0-9-]*$/")

@@ -67,8 +67,13 @@ export const ModelOutputSchema = z
   .strict()
 export type ModelOutput = z.infer<typeof ModelOutputSchema>
 
+/** Provenance versions. Bump on any instruction-layer or triage-criteria change (`/^\d+$/`). */
+export const AI_PROMPT_VERSION = "1" as const
+export const AI_RUBRIC_VERSION = "1" as const
+export const AiVersionSchema = z.string().regex(/^\d+$/)
+
 /** The persisted sidecar `ai/annotations.json`. Advisory is a literal: it can never claim more. */
-export const AiAnnotationsSchema = z
+export const AiAnnotationsV1Schema = z
   .object({
     schemaVersion: z.literal(1),
     advisory: z.literal(true),
@@ -101,4 +106,18 @@ export const AiAnnotationsSchema = z
       .strict(),
   })
   .strict()
+
+/** v2 is v1 plus the provenance versions; v1 files stay valid forever (never rewritten). */
+export const AiAnnotationsV2Schema = AiAnnotationsV1Schema.extend({
+  schemaVersion: z.literal(2),
+  promptVersion: AiVersionSchema,
+  rubricVersion: AiVersionSchema,
+})
+
+export const AiAnnotationsSchema = z.discriminatedUnion("schemaVersion", [
+  AiAnnotationsV1Schema,
+  AiAnnotationsV2Schema,
+])
+export type AiAnnotationsV1 = z.infer<typeof AiAnnotationsV1Schema>
+export type AiAnnotationsV2 = z.infer<typeof AiAnnotationsV2Schema>
 export type AiAnnotations = z.infer<typeof AiAnnotationsSchema>
