@@ -38,6 +38,16 @@ describe("parser dispatch", () => {
       ["osv-json", '{"results":[{"packages":[{"vulnerabilities":[null]}]}]}'],
       ["kics-json", '{"results":[{"files":[null]}]}'],
       ["kubescape-json", '{"results":[{"controls":[null]}]}'],
+      ["pnpm-audit-json", '{"vulnerabilities":null}'],
+      ["pnpm-audit-json", '{"vulnerabilities":{"x":null}}'],
+      ["pnpm-audit-json", '{"vulnerabilities":{"x":{"via":[null]}}}'],
+      ["sarif", '{"runs":[{"tool":{"driver":{"rules":[null]}},"results":[{"ruleId":"x"}]}]}'],
+      ["njsscan-json", '{"nodejs":{"r":{"files":[null]}}}'],
+      ["osv-json", '{"results":[{"packages":[{"vulnerabilities":[{"id":"x","severity":[null]}]}]}]}'],
+      ["kubescape-json", '{"results":[{"controls":[{"status":{"status":"failed"},"rules":[null]}]}]}'],
+      ["kubescape-json", '{"results":[{"controls":[{"status":{"status":"failed"},"rules":[{"paths":[null]}]}]}]}'],
+      ["osv-json", '{"results":[{"packages":[{"vulnerabilities":[{"id":"x","affected":[null]}]}]}]}'],
+      ["trivy-json", '{"Results":[{"Vulnerabilities":[{"VulnerabilityID":"x","CweIDs":null}]}]}'],
     ]
     for (const [id, document] of cases) {
       expect(() => parseOutput(id, document, { plugin: "x", evidence: [] }), id).not.toThrow(TypeError)

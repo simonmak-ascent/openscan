@@ -80,7 +80,10 @@ export function parseSarif(text: string): RawFinding[] {
     for (const result of run.results ?? []) {
       if (result === null || typeof result !== "object") throw new Error("sarif: malformed result entry")
       if (result.kind === "pass") continue
-      const rule = result.ruleId !== undefined ? rules.find((r) => r.id === result.ruleId) : rules[result.ruleIndex ?? -1]
+      const rule =
+        result.ruleId !== undefined
+          ? rules.find((r) => r !== null && typeof r === "object" && r.id === result.ruleId)
+          : rules[result.ruleIndex ?? -1]
       const location = result.locations?.[0]?.physicalLocation
       const cwe = cwesFrom([rule?.properties, result.properties])
       findings.push({

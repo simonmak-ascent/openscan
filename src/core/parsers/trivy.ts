@@ -67,7 +67,7 @@ export function parseTrivy(text: string): RawFinding[] {
           fixed ? ` → fix in ${vuln.FixedVersion}` : " (no fixed version known)"
         }: ${vuln.Title ?? vuln.VulnerabilityID ?? ""}`,
         ...(result.Target !== undefined ? { file: result.Target } : {}),
-        ...(vuln.CweIDs !== undefined ? { cwe: vuln.CweIDs.map(normaliseCwe) } : {}),
+        ...(Array.isArray(vuln.CweIDs) ? { cwe: vuln.CweIDs.map(normaliseCwe) } : {}),
       })
     }
     for (const misconfig of result.Misconfigurations ?? []) {
