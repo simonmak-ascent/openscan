@@ -1,11 +1,13 @@
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { spawnSync } from "node:child_process"
 import { afterEach, describe, expect, it } from "vitest"
 
 import type { ExecResult, RunContext } from "../../src/core/plugin.ts"
 import { PluginManifestSchema } from "../../src/core/schema.ts"
 import plugin from "./index.ts"
+import { binaryAvailable } from "../../src/core/registry.ts"
 
 const scratch: string[] = []
 function tempDir(): string {
@@ -121,5 +123,13 @@ describe("schemathesis code plugin", () => {
   it("returns no findings for a clean run and refuses a missing spec", async () => {
     expect(await plugin.run(makeCtx([okEvent]).ctx)).toEqual([])
     await expect(plugin.run(makeCtx([okEvent], []).ctx)).rejects.toThrow(/spec path/)
+  })
+})
+
+describe("schemathesis integration (skipped when the binary is absent)", () => {
+  it.skipIf(!binaryAvailable("schemathesis"))("pins the installed binary's help or version output", () => {
+    const result = spawnSync("schemathesis", ["--version"], { encoding: "utf8", timeout: 30_000 })
+    expect(result.error).toBeUndefined()
+    expect(`${result.stdout}${result.stderr}`.trim().length).toBeGreaterThan(0)
   })
 })

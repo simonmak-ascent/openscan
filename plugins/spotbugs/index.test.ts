@@ -1,10 +1,14 @@
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { spawnSync } from "node:child_process"
 import { afterEach, describe, expect, it } from "vitest"
+
+import { PluginManifestSchema } from "../../src/core/schema.ts"
 
 import type { ExecResult, RunContext } from "../../src/core/plugin.ts"
 import plugin from "./index.ts"
+import { binaryAvailable } from "../../src/core/registry.ts"
 
 const scratch: string[] = []
 function tempDir(): string {
@@ -63,6 +67,15 @@ function makeCtx(files: Record<string, string>, out: Partial<ExecResult> = {}, w
 }
 
 describe("spotbugs code plugin", () => {
+  it("parses as a valid manifest with an https homepage and a licence", () => {
+    const manifest = PluginManifestSchema.parse(
+      JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "plugin.json"), "utf8")),
+    )
+    expect(manifest.links?.homepage).toMatch(/^https:\/\//)
+    expect(manifest.links?.license).toBeTruthy()
+    expect(manifest.valueAdd?.length ?? 0).toBeGreaterThan(0)
+  })
+
   it("returns one info finding and does not spawn when no classes exist", async () => {
     const { ctx, calls } = makeCtx({ "src/A.java": "public class A {}\n" })
     const findings = await plugin.run(ctx)
@@ -90,5 +103,13 @@ describe("spotbugs code plugin", () => {
     expect(findings[0]).toMatchObject({ rule: "WEAK_MESSAGE_DIGEST_MD5", file: "A.java", line: 1 })
     expect(findings[0]?.evidence).toBe("spotbugs/spotbugs.sarif")
     expect(fs.statSync(path.join(ctx.evidenceDir, "spotbugs.sarif")).mode & 0o777).toBe(0o600)
+  })
+})
+
+describe("spotbugs integration (skipped when the binary is absent)", () => {
+  it.skipIf(!binaryAvailable("spotbugs"))("pins the installed binary's help or version output", () => {
+    const result = spawnSync("spotbugs", ["-version"], { encoding: "utf8", timeout: 30_000 })
+    expect(result.error).toBeUndefined()
+    expect(`${result.stdout}${result.stderr}`.trim().length).toBeGreaterThan(0)
   })
 })
