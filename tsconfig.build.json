@@ -25,7 +25,8 @@
     "plugins/wapiti/index.ts",
     "plugins/nikto/index.ts",
     "plugins/kubescape/index.ts",
-    "plugins/kube-score/index.ts"
+    "plugins/kube-score/index.ts",
+    "plugins/spotbugs/index.ts"
   ],
   "exclude": ["**/*.test.ts", "node_modules", "dist", "targets"]
 }

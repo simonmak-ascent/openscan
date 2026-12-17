@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "kubera",
+  "name": "Kubera",
+  "version": "0.1.0",
+  "description": "Secret scanning of a path via Kubera, as SARIF parsed by the shared sarif parser. Verification is opt-in upstream (--verify) and never passed, so the scan stays local; findings are redacted by the tool and the parser copies no secret value.",
+  "kind": "command",
+  "capabilities": ["secrets"],
+  "targets": ["path"],
+  "requires": { "binaries": ["kubera"] },
+  "install": { "hint": "Download the kubera release binary, or cargo install --git https://github.com/dmdhrumilmistry/kubera", "url": "https://github.com/dmdhrumilmistry/kubera" },
+  "links": {
+    "homepage": "https://github.com/dmdhrumilmistry/kubera",
+    "repository": "https://github.com/dmdhrumilmistry/kubera",
+    "license": "MIT"
+  },
+  "valueAdd": "Adds a second secret engine whose SARIF report is redacted at the source and normalised through the shared parser, with no validation traffic.",
+  "command": {
+    "argv": ["kubera", "scan", "fs", "-f", "sarif", "{target}"],
+    "parser": "sarif",
+    "exitCodes": { "findings": [0] }
+  }
+}

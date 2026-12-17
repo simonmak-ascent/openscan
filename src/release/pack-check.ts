@@ -89,6 +89,7 @@ try {
       "dist/plugins/nikto/index.js",
       "dist/plugins/kubescape/index.js",
       "dist/plugins/kube-score/index.js",
+      "dist/plugins/spotbugs/index.js",
       "dist/plugins/_lib/file-report.js",
       "dist/plugins/lab/index.js",
       "dist/plugins/cppcheck/index.js",

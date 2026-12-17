@@ -1,9 +1,9 @@
 ---
 layout: default
-title: "OpenScan tool catalogue — 42 open-source security tools"
-description: "OpenScan tool catalogue: 42 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
+title: "OpenScan tool catalogue — 44 open-source security tools"
+description: "OpenScan tool catalogue: 44 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
 ---
-# OpenScan tool catalogue: 42 open-source security tools
+# OpenScan tool catalogue: 44 open-source security tools
 
 Everything OpenScan can run, in one table. Run `node src/cli.ts doctor [--json]` to check which
 tools are installed on this machine, their versions and the install hint for any missing one.
@@ -58,12 +58,14 @@ Related pages: [OWASP Top 10:2025 mapping](owasp-top10-2025.html) ·
 | [kube-score](https://kube-score.readthedocs.io) | iac | `kube-score` | release binary | `sarif` (shared, code plugin) | no |
 | [tflint](https://tflint.dev) | iac | `tflint` | release binary | `sarif` (shared) | no |
 | [ansible-lint](https://ansible.readthedocs.io/projects/lint/) | iac | `ansible-lint` | `pipx install ansible-lint` | `sarif` (shared) | no |
+| [kubera](https://github.com/dmdhrumilmistry/kubera) | secrets | `kubera` | release binary | `sarif` (shared) | no |
+| [spotbugs](https://spotbugs.github.io) | sast | `spotbugs` | SpotBugs release + Find Security Bugs jar (needs a JRE) | `sarif` (shared, code plugin) | no |
 
 ```mermaid
 pie showData
-  title Command adapters: default-enabled vs opt-in (32)
+  title Command adapters: default-enabled vs opt-in (33)
   "default-enabled" : 8
-  "opt-in" : 24
+  "opt-in" : 25
 ```
 
 ## How OpenScan wraps any tool

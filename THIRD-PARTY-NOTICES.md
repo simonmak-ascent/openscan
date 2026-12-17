@@ -44,6 +44,8 @@ OpenScan itself is MIT-licensed under [`LICENSE`](LICENSE).
 | kube-score | kube-score | https://kube-score.readthedocs.io | MIT |
 | tflint | TFLint | https://tflint.dev | MPL-2.0 |
 | ansible-lint | ansible-lint | https://ansible.readthedocs.io/projects/lint/ | GPL-3.0-or-later |
+| kubera | Kubera | https://github.com/dmdhrumilmistry/kubera | MIT |
+| spotbugs | SpotBugs | https://spotbugs.github.io | LGPL-2.1-only (Find Security Bugs rules: LGPL-3.0) |
 
 ## Notes
 

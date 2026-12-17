@@ -1,6 +1,6 @@
 # Plan — OpenScan tool-expansion Wave 2 + Wave 3 (post-pentest-merge tree)
 
-**Depth: cross-cutting** (contract enums, ~21 parsers, 5 code plugins, bundled assets, host/domain
+**Depth: cross-cutting** (contract enums, ~21 parsers, 6 code plugins, bundled assets, host/domain
 targets, docs counts, notices). **Inputs:** `specs/tool-expansion/shortlist.md:68-139` (the fixed Wave 2
 and Wave 3 tables), `specs/tool-expansion/tool-catalogue.md` (76 candidates; its `unverified` closing
 note), `specs/tool-expansion/gap-analysis.md:25-40` (structural constraints),
@@ -23,8 +23,8 @@ httpx, #53 wafw00f, #54 nikto, #56 ssh-audit), so this plan carries 34 remaining
 
 Shapes after this plan (one definition each):
 
-- **Plugins**: 39 → 73 (72 tool adapters + the `lab` demo).
-- **Command adapters**: 29 → 58; **code tool plugins**: 9 → 14.
+- **Plugins**: 39 → 71 (70 tool adapters + the `lab` demo).
+- **Command adapters**: 29 → 55; **code tool plugins**: 9 → 15 (15 tool code plugins plus the lab demo).
 - **ParserId union**: 30 → 51 (21 new ids).
 - **Capability values**: 7 → 9 (`binary`, `mobile` added).
 - **TargetKind values**: 3, unchanged (`host` already exists at `src/core/plugin.ts:5`; no `image`).
@@ -130,13 +130,13 @@ image, `container/versions.json` and `docker/smoke-config.json` are untouched, a
 `pnpm run check:versions` stays green. Two corrections to the record: the smoke asserts 26 doctor
 rows (`scripts/container-smoke.sh:54`) although the image already carries all 39 plugin manifests
 (`Dockerfile:135` copies the plugin tree, `Dockerfile:161` copies its build, and
-`src/core/doctor.ts:105-111` reports every registered plugin), and the new manifests make that 73;
+`src/core/doctor.ts:105-111` reports every registered plugin), and the new manifests make that 71;
 I5 replaces the hardcoded number with one derived from the plugin dirs. Adding any tool to the
 image later still needs a version pin plus sha256, a Dockerfile ARG, a versions-table row and a
 smoke-config row.
 
 **Landing page (decided).** `TOOL_IDS` (`src/docs-site.ts:20-59`) stays the 39 advertised ids: the
-landing page is a curated subset of the catalogue, and it is worded as one; adding 34 rows would
+landing page is a curated subset of the catalogue, and it is worded as one; adding 32 rows would
 exceed the HTML budget (`src/docs-site.ts:16`) and force the collapsed-summary fallback. No entry is
 removed from `TOOL_IDS`, and `docs/tools.md` remains the complete table.
 
@@ -180,13 +180,13 @@ plan with a reason. Container column: host-only for every adopted tool.
 | # | tool | status | named decision | parser path | safety gate | runtime | container |
 |---|---|---|---|---|---|---|---|
 | 1 | Opengrep | adopt | overlap with semgrep: semgrep stays default, Opengrep opt-in; LGPL-2.1 | shared `sarif` | path | release binary | host-only |
-| 2 | Joern | adopt | JDK 21; code plugin; document `scan.codeTimeoutMs` for CPG builds | code plugin (JSON) | path | JDK 21 | host-only |
+| 2 | Joern | defer | joern-scan exposes no machine-readable findings output in its CLI (help captured 2026-12-16); revisit if a JSON/SARIF export lands | code plugin (JSON) | path | JDK 21 | host-only |
 | 3 | SpotBugs + FSB | adopt | compiled bytecode: detect classes, else one info finding; LGPL-2.1/3.0 | shared `sarif` | path | JDK | host-only |
 | 15 | Betterleaks | adopt | overlap with Kingfisher/Titus; pin v1.x for SARIF/baseline | `betterleaks-json` | path | release binary | host-only |
 | 18 | Kubera | adopt | overlap with 16/17; conversation scanning (token) deferred to Phase 3 | shared `sarif` | path | release binary | host-only |
 | 20 | patty | adopt | optional `GITHUB_TOKEN` env NAME; PR metadata deferred to Phase 3 | `patty-json` | path | release binary | host-only |
 | 24 | syft | adopt | BOM contract (Decision §5) | code plugin (BOM) | path | release binary | host-only |
-| 26 | guarddog | adopt | downloads package sources from registries; heavy Python deps; opt-in | shared `sarif` | path | Python | host-only |
+| 26 | guarddog | defer | registry metadata over the network and heavy Python deps (semgrep, yara-python, pygit2); needs a network-aware batch decision | shared `sarif` | path | Python | host-only |
 | 28 | cargo-audit | adopt | overlap with cargo-deny; advisory DB needs network | `cargo-audit-json` | path | Rust | host-only |
 | 31 | cyclonedx-cli | adopt | consumes a saved BOM file | `cyclonedx-json` | path (file) | release binary | host-only |
 | 32 | owasp-dep-scan | adopt | heavyweight; offline profile only; opt-in | `dep-scan-json` | path | Python | host-only |
@@ -294,9 +294,9 @@ Core contract (modified):
   registered).
 - `scripts/build.mjs:32-45` (copy each plugin's `assets/` subtree beside its manifest) and
   `src/release/pack-check.ts:85-95` (require every bundled asset in the tarball, derived from the
-  plugin dirs, plus the 5 new code-plugin entries: joern, syft, cdxgen, schemathesis, cosign).
-- `src/core/tools.test.ts:92-93` (the count, 39 → 73 by batch F).
-- `tsconfig.build.json` (5 code-plugin entries).
+  plugin dirs, plus the 6 new code-plugin entries: syft, cdxgen, schemathesis, cosign, spotbugs, kube-score).
+- `src/core/tools.test.ts:92-93` (the count, 39 → 71 by batch F).
+- `tsconfig.build.json` (6 code-plugin entries).
 
 New parser files and their tests under `src/core/parsers/` (21 ids):
 `src/core/parsers/betterleaks.ts`, `src/core/parsers/betterleaks.test.ts`,
@@ -321,17 +321,15 @@ New parser files and their tests under `src/core/parsers/` (21 ids):
 `src/core/parsers/capa.ts`, `src/core/parsers/capa.test.ts`,
 `src/core/parsers/floss.ts`, `src/core/parsers/floss.test.ts`.
 
-New plugin files (34 directories; each has a manifest and a test, and the five code plugins also
+New plugin files (32 directories; each has a manifest and a test, and the six code plugins also
 have an entry module):
 
 - Batch A: `plugins/opengrep/plugin.json`, `plugins/opengrep/index.test.ts`,
   `plugins/kubera/plugin.json`, `plugins/kubera/index.test.ts`,
-  `plugins/guarddog/plugin.json`, `plugins/guarddog/index.test.ts`,
-  `plugins/spotbugs/plugin.json`, `plugins/spotbugs/index.test.ts`,
-  `plugins/kube-score/plugin.json`, `plugins/kube-score/index.test.ts`,
+  `plugins/spotbugs/plugin.json`, `plugins/spotbugs/index.ts`, `plugins/spotbugs/index.test.ts`,
+  `plugins/kube-score/plugin.json`, `plugins/kube-score/index.ts`, `plugins/kube-score/index.test.ts`,
   `plugins/tflint/plugin.json`, `plugins/tflint/index.test.ts`,
-  `plugins/ansible-lint/plugin.json`, `plugins/ansible-lint/index.test.ts`,
-  `plugins/joern/plugin.json`, `plugins/joern/index.ts`, `plugins/joern/index.test.ts`.
+  `plugins/ansible-lint/plugin.json`, `plugins/ansible-lint/index.test.ts`.
 - Batch B: `plugins/betterleaks/plugin.json`, `plugins/betterleaks/index.test.ts`,
   `plugins/patty/plugin.json`, `plugins/patty/index.test.ts`,
   `plugins/cargo-audit/plugin.json`, `plugins/cargo-audit/index.test.ts`,
@@ -461,21 +459,21 @@ only generated files are under `.openscan/` (gitignored).
 
 The close-out tasks are chained (A5 → B5 → C5 → G5 → D5 → E4 → F4): each batch's plugin count is the fixed-order total, so a batch is green only after the batch before it. Every parser task also edits the three contract points named in its parenthetical.
 
-### Batch A · path-only adapters on an existing parser, no enum change (8 tools)
+### Batch A · path-only adapters on an existing parser, no enum change (6 tools)
 
-1. **A1 · Opengrep and kube-score adapters (shared sarif).** Capture each tool's help and one SARIF run on a tiny fixture; write `plugins/opengrep/plugin.json`, `plugins/opengrep/index.test.ts`, `plugins/kube-score/plugin.json`, `plugins/kube-score/index.test.ts`. Opengrep is opt-in with LGPL-2.1 in `links.license`; the semgrep overlap is documented. Kube-score takes rendered YAML only.
+1. **A1 · Opengrep and kube-score adapters (shared sarif).** Capture each tool's help and one SARIF run on a tiny fixture; write `plugins/opengrep/plugin.json`, `plugins/opengrep/index.test.ts`, `plugins/kube-score/plugin.json`, `plugins/kube-score/index.ts`, `plugins/kube-score/index.test.ts`. Opengrep is opt-in with LGPL-2.1 in `links.license`; the semgrep overlap is documented. Kube-score takes rendered YAML only.
    blocked by: none
    verify: `pnpm exec vitest run plugins/opengrep plugins/kube-score`
-2. **A2 · Kubera and guarddog adapters (shared sarif).** Capture each SARIF report; `plugins/kubera/plugin.json` runs without a token (conversation scanning documented as deferred), `plugins/guarddog/plugin.json` documents the registry download and heavy Python deps; one test each.
+2. **A2 · Kubera adapter (shared sarif).** Capture its SARIF report; `plugins/kubera/plugin.json` runs without a token (conversation scanning documented as deferred); one test each. guarddog is deferred (row 26).
    blocked by: none
-   verify: `pnpm exec vitest run plugins/kubera plugins/guarddog`
-3. **A3 · SpotBugs + FSB and ansible-lint adapters (shared sarif).** SpotBugs detects compiled classes and emits one info finding when none exist, with LGPL-2.1/3.0 recorded; ansible-lint runs offline with GPL-3.0-or-later recorded. Tests for both.
+   verify: `pnpm exec vitest run plugins/kubera`
+3. **A3 · SpotBugs + FSB and ansible-lint adapters (shared sarif).** Write `plugins/spotbugs/plugin.json`, `plugins/spotbugs/index.ts` (the code-plugin entry: detects compiled classes and emits one info finding when none exist; add its `tsconfig.build.json` and `src/release/pack-check.ts` entries), `plugins/spotbugs/index.test.ts`, `plugins/ansible-lint/plugin.json` and `plugins/ansible-lint/index.test.ts`. SpotBugs is LGPL-2.1/3.0 recorded; ansible-lint runs offline with GPL-3.0-or-later recorded.
    blocked by: none
    verify: `pnpm exec vitest run plugins/spotbugs plugins/ansible-lint`
-4. **A4 · tflint adapter and Joern code plugin.** tflint runs with the sarif format and never runs --init; Joern is a code plugin (`plugins/joern/plugin.json`, `plugins/joern/index.ts`, `plugins/joern/index.test.ts`, JDK 21 documented with `scan.codeTimeoutMs`), with its entry added to `tsconfig.build.json` and `src/release/pack-check.ts`.
+4. **A4 · tflint adapter.** tflint runs with the sarif format and never runs --init. Joern is deferred (row 2).
    blocked by: none
-   verify: `pnpm exec vitest run plugins/tflint plugins/joern`
-5. **A5 · Batch A close-out.** Update `src/core/tools.test.ts:92-93` to 47.
+   verify: `pnpm exec vitest run plugins/tflint`
+5. **A5 · Batch A close-out.** Update `src/core/tools.test.ts:92-93` to 45 (joern and guarddog deferred).
    blocked by: A1, A2, A3, A4
    verify: `pnpm test && pnpm typecheck`
 
@@ -493,7 +491,7 @@ The close-out tasks are chained (A5 → B5 → C5 → G5 → D5 → E4 → F4): 
 9. **B4 · cyclonedx-cli adapter and cyclonedx parser.** Consumes a saved BOM file (needs C4); write `src/core/parsers/cyclonedx.ts`, its test, register it, and `plugins/cyclonedx-cli/plugin.json` plus test. Contract edits for the new id: `src/core/plugin.ts:34-64`, `src/core/schema.ts:29-60`, `src/core/parsers/index.ts:79`.
    blocked by: B3, C4
    verify: `pnpm exec vitest run src/core/parsers/cyclonedx.test.ts plugins/cyclonedx-cli`
-10. **B5 · Batch B close-out.** Update `src/core/tools.test.ts:92-93` to 54.
+10. **B5 · Batch B close-out.** Update `src/core/tools.test.ts:92-93` to 52.
     blocked by: B1, B2, B3, B4, A5
     verify: `pnpm test && pnpm typecheck`
 
@@ -511,7 +509,7 @@ The close-out tasks are chained (A5 → B5 → C5 → G5 → D5 → E4 → F4): 
 14. **C4 · Regular-file path targets.** Relax `preflightPathTarget` (`src/core/runner.ts:88-130`) and test it in `src/core/runner.test.ts` under the name "file target".
     blocked by: C1
     verify: `pnpm exec vitest run src/core/runner.test.ts -t "file target"`
-15. **C5 · Batch C close-out.** The full suite is green with no new plugin (the count stays 54).
+15. **C5 · Batch C close-out.** The full suite is green with no new plugin (the count stays 52).
     blocked by: C1, C2, C3, C4, B5
     verify: `pnpm test && pnpm typecheck`
 
@@ -529,7 +527,7 @@ The close-out tasks are chained (A5 → B5 → C5 → G5 → D5 → E4 → F4): 
 19. **G4 · YARA rules asset.** Create `plugins/yara/assets/rules/openscan-base.yar` and `plugins/yara/assets/rules/PROVENANCE.md` (in-repo MIT rules), consumed by F1.
     blocked by: G1
     verify: `pnpm exec vitest run src/core/plugin-assets.test.ts`
-20. **G5 · Batch G close-out.** Update `src/core/tools.test.ts:92-93` to 56.
+20. **G5 · Batch G close-out.** Update `src/core/tools.test.ts:92-93` to 54.
     blocked by: G2, G3, G4, C5
     verify: `pnpm test && pnpm typecheck`
 
@@ -547,7 +545,7 @@ The close-out tasks are chained (A5 → B5 → C5 → G5 → D5 → E4 → F4): 
 24. **D4 · schemathesis code plugin.** `plugins/schemathesis/plugin.json`, `plugins/schemathesis/index.ts` (spec path from `ctx.args`, NDJSON parsed in-process), `plugins/schemathesis/index.test.ts`, plus the `tsconfig.build.json` and `src/release/pack-check.ts` entries.
     blocked by: C2
     verify: `pnpm exec vitest run plugins/schemathesis`
-25. **D5 · Batch D close-out.** Update `src/core/tools.test.ts:92-93` to 62.
+25. **D5 · Batch D close-out.** Update `src/core/tools.test.ts:92-93` to 60.
     blocked by: D1, D2, D3, D4, G5
     verify: `pnpm test && pnpm typecheck`
 
@@ -562,7 +560,7 @@ The close-out tasks are chained (A5 → B5 → C5 → G5 → D5 → E4 → F4): 
 28. **E3 · iptables-analyzer and cosign adapters.** Write `src/core/parsers/iptables.ts`, its test, register it, `plugins/iptables-analyzer/plugin.json` (AGPL-3.0, file target), and the cosign code plugin (`plugins/cosign/plugin.json`, `plugins/cosign/index.ts`, `plugins/cosign/index.test.ts`, local-image path mode, the public key read as a PATH from the `COSIGN_PUBLIC_KEY` env NAME - never a key value and never an arg, per `docs/plugins.md:64-65`) with its build entries. Contract edits for the new id: `src/core/plugin.ts:34-64`, `src/core/schema.ts:29-60`, `src/core/parsers/index.ts:79`.
     blocked by: C2, C4
     verify: `pnpm exec vitest run src/core/parsers/iptables.test.ts plugins/iptables-analyzer plugins/cosign`
-29. **E4 · Batch E close-out.** Update `src/core/tools.test.ts:92-93` to 68.
+29. **E4 · Batch E close-out.** Update `src/core/tools.test.ts:92-93` to 66.
     blocked by: E1, E2, E3, D5
     verify: `pnpm test && pnpm typecheck`
 
@@ -577,7 +575,7 @@ The close-out tasks are chained (A5 → B5 → C5 → G5 → D5 → E4 → F4): 
 32. **F3 · quark-engine adapter and parser.** Write `src/core/parsers/quark.ts`, its test, register it, and `plugins/quark-engine/plugin.json` (mobile capability, GPL-3.0 recorded). Contract edits for the new id: `src/core/plugin.ts:34-64`, `src/core/schema.ts:29-60`, `src/core/parsers/index.ts:79`.
     blocked by: C1
     verify: `pnpm exec vitest run src/core/parsers/quark.test.ts plugins/quark-engine`
-33. **F4 · Batch F close-out.** Update `src/core/tools.test.ts:92-93` to 73.
+33. **F4 · Batch F close-out.** Update `src/core/tools.test.ts:92-93` to 71.
     blocked by: F1, F2, F3, E4
     verify: `pnpm test && pnpm typecheck`
 
@@ -614,11 +612,11 @@ Each task runs the two primary-source calls for its rows (`gh api repos/<owner>/
     verify: `pnpm exec vitest run src/docs-site.test.ts && node scripts/check-marketing-claims.mjs`
 42. **I3 · THIRD-PARTY-NOTICES.** One row per new tool with homepage and SPDX, the copyleft notes (Opengrep, SpotBugs + FSB, ansible-lint, testssl.sh, OpenSCAP, iptables-analyzer, tflint's BUSL component, quark-engine), and the bundled asset sources (SecLists MIT, kubernetes-json-schema Apache-2.0).
     blocked by: I1
-    verify: `node -e "const n=require('fs').readFileSync('THIRD-PARTY-NOTICES.md','utf8');for(const s of ['opengrep','kubera','guarddog','spotbugs','kube-score','tflint','ansible-lint','joern','betterleaks','patty','cargo-audit','owasp-dep-scan','syft','cdxgen','cyclonedx','kubeconform','conftest','katana','humble','mdn-http-observatory','gobuster','ffuf','schemathesis','testssl','naabu','checkdmarc','openscap','iptables-analyzer','cosign','yara','yara-x','capa','floss','quark-engine','SecLists','kubernetes-json-schema'])if(!n.includes(s)){console.error(s);process.exit(1)}"`
+    verify: `node -e "const n=require('fs').readFileSync('THIRD-PARTY-NOTICES.md','utf8');for(const s of ['opengrep','kubera','spotbugs','kube-score','tflint','ansible-lint','betterleaks','patty','cargo-audit','owasp-dep-scan','syft','cdxgen','cyclonedx','kubeconform','conftest','katana','humble','mdn-http-observatory','gobuster','ffuf','schemathesis','testssl','naabu','checkdmarc','openscap','iptables-analyzer','cosign','yara','yara-x','capa','floss','quark-engine','SecLists','kubernetes-json-schema'])if(!n.includes(s)){console.error(s);process.exit(1)}"`
 43. **I4 · CHANGELOG.** Add entries under the existing Unreleased heading only.
     blocked by: I1
     verify: `node -e "const t=require('fs').readFileSync('CHANGELOG.md','utf8');if(t.split('## [Unreleased]').length!==2)process.exit(1);for(const s of ['yara-x','binary','mobile','CIDR'])if(!t.includes(s))process.exit(1)"`
-44. **I5 · Container record and the derived doctor count.** No image change: `container/versions.json` and `docker/smoke-config.json` are untouched. Update `scripts/container-smoke.sh:49` and `scripts/container-smoke.sh:54` so the expected doctor row count is derived from the plugin manifests in the repo (the image carries them all, `Dockerfile:135`, `Dockerfile:161`) instead of the hardcoded 26; record `pnpm run test:container` as pending (no Docker daemon here) with the expected count 73.
+44. **I5 · Container record and the derived doctor count.** No image change: `container/versions.json` and `docker/smoke-config.json` are untouched. Update `scripts/container-smoke.sh:49` and `scripts/container-smoke.sh:54` so the expected doctor row count is derived from the plugin manifests in the repo (the image carries them all, `Dockerfile:135`, `Dockerfile:161`) instead of the hardcoded 26; record `pnpm run test:container` as pending (no Docker daemon here) with the expected count 71.
     blocked by: I2
     verify: `pnpm run check:versions && node -e "const fs=require('fs');const t=fs.readFileSync('scripts/container-smoke.sh','utf8');if(t.includes('rows.length !== 26'))process.exit(1);if(!t.includes('plugin.json'))process.exit(1);const c=require('./docker/smoke-config.json');if(c.plugins.enable.length!==16)process.exit(1)"`
 45. **I6 · TASKS.md work package 20.** Append a work package with exactly twelve rows: 20.1 batch A, 20.2 batch B, 20.3 batch C, 20.4 batch G, 20.5 batch D, 20.6 batch E, 20.7 batch F, 20.8 batch H, 20.9 batch I, 20.10 the full verification gate, 20.11 the review and security gates, 20.12 the operator-owned post-merge row (awaiting you). `TASKS.md` currently ends at work package 18 (`TASKS.md:216`), and 19.x belongs to the Wave 1 and pentest plans, so 20.x is the next free number; use the legend at `TASKS.md:5`.

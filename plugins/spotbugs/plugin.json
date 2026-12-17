@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "spotbugs",
+  "name": "SpotBugs",
+  "version": "0.1.0",
+  "description": "Java bytecode analysis via SpotBugs (with Find Security Bugs when its plugin jar is on the classpath), as SARIF parsed by the shared sarif parser. A code plugin because SpotBugs needs compiled classes: it discovers class files under the target and emits one info finding when none exist. Needs a JRE. LGPL-2.1 (SpotBugs) / LGPL-3.0 (Find Security Bugs), so it stays opt-in.",
+  "kind": "code",
+  "capabilities": ["sast"],
+  "targets": ["path"],
+  "requires": { "binaries": ["spotbugs"] },
+  "install": { "hint": "Download the SpotBugs release (needs a JRE) and, for the security rules, the Find Security Bugs plugin jar", "url": "https://spotbugs.github.io" },
+  "links": {
+    "homepage": "https://spotbugs.github.io",
+    "repository": "https://github.com/spotbugs/spotbugs",
+    "license": "LGPL-2.1-only"
+  },
+  "valueAdd": "Adds Java/Kotlin bytecode-level security analysis (injection, crypto, deserialization with Find Security Bugs) through the shared SARIF parser.",
+  "entry": "./index.ts"
+}

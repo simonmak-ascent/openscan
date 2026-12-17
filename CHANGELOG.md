@@ -8,8 +8,12 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ### Added
 
-- Tool-expansion Wave 2, Batch A (part 1): `opengrep`, `kube-score`, `tflint` and `ansible-lint`
-  adapters, all opt-in and parsed through the shared SARIF parser.
+- Tool-expansion Wave 2, Batch A: `opengrep`, `kube-score`, `tflint`, `ansible-lint`, `kubera` and
+  `spotbugs` adapters, all opt-in (Opengrep, TFLint, ansible-lint and Kubera are parsed through the
+  shared SARIF parser; kube-score and SpotBugs are code plugins that feed it). `joern` and `guarddog` are deferred: joern-scan exposes no
+  machine-readable findings output, and guarddog's local-path mode still needs registry metadata
+  over the network plus heavy Python deps (semgrep, yara-python, pygit2), so it belongs in a later
+  network-aware batch.
 - Restored the tool-expansion Wave 1 adapters on top of the pentest expansion: `psalm`, `devskim`,
   `cppcheck`, `shellcheck`, `sqlfluff` (SAST), `gitleaks-git`, `kingfisher`, `titus`, `secretlint`
   (secrets), `grant`, `pip-audit`, `cargo-deny`, `govulncheck` (dependencies), with the parser ids
