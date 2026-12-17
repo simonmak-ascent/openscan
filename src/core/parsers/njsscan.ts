@@ -25,6 +25,7 @@ export function parseNjsscan(text: string): RawFinding[] {
   } catch {
     throw new Error("njsscan-json: output is not JSON")
   }
+  if (doc === null || typeof doc !== "object") throw new Error("njsscan-json: expected a JSON object")
   const collections = [doc.nodejs, doc.templates].filter(
     (value): value is Record<string, NjsscanEntry> =>
       value !== null && typeof value === "object" && !Array.isArray(value),
@@ -35,6 +36,7 @@ export function parseNjsscan(text: string): RawFinding[] {
   const findings: RawFinding[] = []
   for (const collection of collections) {
     for (const [rule, entry] of Object.entries(collection)) {
+      if (entry === null || typeof entry !== "object") throw new Error("njsscan-json: malformed rule entry")
       const cwe = cwesFrom(entry.metadata?.cwe)
       const severity = severityFromSemgrep(entry.metadata?.severity ?? "INFO")
       const message = entry.metadata?.description ?? rule

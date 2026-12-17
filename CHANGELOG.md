@@ -6,15 +6,6 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ## [Unreleased]
 
-### Added
-
-- Tool-expansion Wave 2, Batch A (part 1): `opengrep`, `kube-score`, `tflint` and `ansible-lint`
-  adapters, all opt-in and parsed through the shared SARIF parser.
-- Restored the tool-expansion Wave 1 adapters on top of the pentest expansion: `psalm`, `devskim`,
-  `cppcheck`, `shellcheck`, `sqlfluff` (SAST), `gitleaks-git`, `kingfisher`, `titus`, `secretlint`
-  (secrets), `grant`, `pip-audit`, `cargo-deny`, `govulncheck` (dependencies), with the parser ids
-  `kingfisher-json`, `titus-json`, `secretlint-json`, `grant-json`, `pip-audit-json`.
-
 ## [1.0.2] - 2026-12-16
 
 The full tool catalogue container release: npm 1.0.2 and `ghcr.io/simonmak-ascent/openscan:1.0.2` are the same release.

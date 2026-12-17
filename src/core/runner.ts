@@ -456,11 +456,7 @@ async function runPlugin(
           `plugin ${pluginId} timed out; process group killed`,
           "high",
         )
-        const context = {
-            plugin: pluginId,
-            evidence: [evidenceRel],
-            ...(options.target.path !== undefined ? { target: options.target.path } : {}),
-          }
+        const context = { plugin: pluginId, evidence: [evidenceRel] }
         const captured = execResult.stdout
         let parsed: RawFinding[] | undefined
         let parseError: unknown
@@ -506,11 +502,7 @@ async function runPlugin(
             ),
           ]
         } else if (code !== null && findingsCodes.includes(code)) {
-          const context = {
-            plugin: pluginId,
-            evidence: [evidenceRel],
-            ...(options.target.path !== undefined ? { target: options.target.path } : {}),
-          }
+          const context = { plugin: pluginId, evidence: [evidenceRel] }
           const parseStarted = Date.now()
           try {
             raw = parseOutput(spec.parser, execResult.stdout, context)

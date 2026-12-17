@@ -52,11 +52,6 @@ export const ParserIdSchema = z.enum([
   "kubescape-json",
   "ssh-audit-json",
   "tlsx-jsonl",
-  "kingfisher-json",
-  "titus-json",
-  "secretlint-json",
-  "grant-json",
-  "pip-audit-json",
 ])
 
 const IdentifierSchema = z.string().regex(/^[a-z][a-z0-9-]*$/, "must match /^[a-z][a-z0-9-]*$/")

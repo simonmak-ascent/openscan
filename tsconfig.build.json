@@ -18,14 +18,10 @@
     "plugins/_lib/zap-scan.ts",
     "plugins/_lib/file-report.ts",
     "plugins/zap-full/index.ts",
-    "plugins/cppcheck/index.ts",
-    "plugins/shellcheck/index.ts",
-    "plugins/sqlfluff/index.ts",
     "plugins/kics/index.ts",
     "plugins/wapiti/index.ts",
     "plugins/nikto/index.ts",
-    "plugins/kubescape/index.ts",
-    "plugins/kube-score/index.ts"
+    "plugins/kubescape/index.ts"
   ],
   "exclude": ["**/*.test.ts", "node_modules", "dist", "targets"]
 }

@@ -111,11 +111,15 @@ export function parseOsv(text: string): RawFinding[] {
   } catch (error) {
     throw new Error(`osv-json: output is not JSON`)
   }
+  if (doc === null || typeof doc !== "object") throw new Error("osv-json: expected a JSON object")
   if (!Array.isArray(doc.results)) throw new Error("osv-json: no results[]")
   const findings: RawFinding[] = []
   for (const result of doc.results) {
+    if (result === null || typeof result !== "object") throw new Error("osv-json: malformed result entry")
     for (const pkg of result.packages ?? []) {
+      if (pkg === null || typeof pkg !== "object") throw new Error("osv-json: malformed package entry")
       for (const vuln of pkg.vulnerabilities ?? []) {
+        if (vuln === null || typeof vuln !== "object") throw new Error("osv-json: malformed vulnerability entry")
         const fixed = fixedVersion(vuln)
         const id = vuln.aliases?.[0] ?? vuln.id ?? "osv"
         findings.push({

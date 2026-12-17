@@ -22,6 +22,7 @@ export function parseNucleiJsonl(text: string): RawFinding[] {
     let entry: NucleiLine
     try {
       entry = JSON.parse(line) as NucleiLine
+      if (entry === null || typeof entry !== "object") continue
     } catch (error) {
       throw new Error(`nuclei-jsonl: a line is not JSON`)
     }
