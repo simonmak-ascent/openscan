@@ -5,7 +5,7 @@
 [![Node.js >= 24](https://img.shields.io/badge/node-%3E%3D24-green.svg)](package.json)
 [![OWASP Top 10:2025](https://img.shields.io/badge/OWASP-Top%2010%3A2025-blueviolet)](https://owasp.org/Top10/2025/)
 
-OpenScan is a local, plugin-driven **security scanner** over 57 open-source security tools: one open
+OpenScan is a local, plugin-driven **security scanner** over 59 open-source security tools: one open
 framework, one finding schema, OWASP Top 10:2025 mapping and a traceable run for every scan.
 OpenScan maps findings to OWASP Top 10:2025 ([top10.owasp.org](https://owasp.org/Top10/2025/)) — it
 is not certified against any standard and does not claim to be one.
@@ -81,7 +81,7 @@ flowchart TB
   end
 
   subgraph EXTERNAL["External inputs"]
-    TOOLS["Open-source tools<br/>57 adapters"]
+    TOOLS["Open-source tools<br/>59 adapters"]
     FILES["Target files or URL"]
   end
 
@@ -308,7 +308,7 @@ for the pipeline and trace checkpoints. The design is [`docs/openscan-design.md`
 ## The complete tool catalogue
 
 The full catalogue — tool, capability, binary, install hint, parser and default-enabled flag — is
-[`docs/tools.md`](docs/tools.md). The release ships 42 command adapters, fifteen tool code plugins (`zap-baseline`, `zap-full`, `kics`, `wapiti`, `nikto`, `kubescape`, `kube-score`, `spotbugs`, `cppcheck`, `shellcheck`, `sqlfluff`, `syft`, `cdxgen`, `cyclonedx`, `schemathesis`) and the `lab` demo code plugin.
+[`docs/tools.md`](docs/tools.md). The release ships 44 command adapters, fifteen tool code plugins (`zap-baseline`, `zap-full`, `kics`, `wapiti`, `nikto`, `kubescape`, `kube-score`, `spotbugs`, `cppcheck`, `shellcheck`, `sqlfluff`, `syft`, `cdxgen`, `cyclonedx`, `schemathesis`) and the `lab` demo code plugin.
 
 | tool | what OpenScan adds |
 |---|---|
@@ -370,6 +370,8 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 | [checkdmarc](https://domainaware.github.io/checkdmarc/) | SPF/DMARC posture findings for a domain |
 | [gobuster](https://github.com/OJ/gobuster) | text-mode directory discovery normalised into findings |
 | [floss](https://github.com/mandiant/flare-floss) | obfuscated-string extraction summarised as counts; values stay in evidence |
+| [kubeconform](https://github.com/yannh/kubeconform) | manifest schema/API validation offline against pinned schemas |
+| [conftest](https://www.conftest.dev) | org-owned Rego policy failures with the query as the rule |
 
 ## Coverage matrix
 

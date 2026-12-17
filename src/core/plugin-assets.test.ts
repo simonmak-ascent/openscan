@@ -8,15 +8,16 @@ const pluginsDir = path.resolve(import.meta.dirname, "..", "..", "plugins")
 /** Every `plugins/<id>/assets/PROVENANCE.md` that pins a `file:` and its `sha256:`. */
 function pinnedAssets(): { provenance: string; file: string; sha256: string }[] {
   const pinned: { provenance: string; file: string; sha256: string }[] = []
-  for (const id of fs.readdirSync(pluginsDir)) {
-    const provenance = path.join(pluginsDir, id, "assets", "PROVENANCE.md")
-    if (!fs.existsSync(provenance)) continue
+  const provenances = fs.globSync("*/assets/**/PROVENANCE.md", { cwd: pluginsDir })
+  for (const relative of provenances) {
+    const provenance = path.join(pluginsDir, relative)
+    const id = relative.split("/")[0]
     const text = fs.readFileSync(provenance, "utf8")
-    const file = /^- file: (.+)$/m.exec(text)?.[1]?.trim()
-    const sha256 = /^- sha256: ([0-9a-f]{64})$/m.exec(text)?.[1]
-    expect(file, `${id} PROVENANCE names its file`).toBeDefined()
-    expect(sha256, `${id} PROVENANCE pins a sha256`).toBeDefined()
-    pinned.push({ provenance, file: file ?? "", sha256: sha256 ?? "" })
+    const pairs = [...text.matchAll(/^- file: (.+)\r?\n- sha256: ([0-9a-f]{64})$/gm)]
+    expect(pairs.length, `${id} PROVENANCE pins at least one file`).toBeGreaterThan(0)
+    for (const [, file, sha256] of pairs) {
+      pinned.push({ provenance, file: file!.trim(), sha256: sha256! })
+    }
   }
   return pinned
 }

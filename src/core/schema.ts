@@ -82,6 +82,8 @@ export const ParserIdSchema = z.enum([
   "checkdmarc-json",
   "gobuster-text",
   "floss-json",
+  "kubeconform-json",
+  "conftest-json",
 ])
 
 const IdentifierSchema = z.string().regex(/^[a-z][a-z0-9-]*$/, "must match /^[a-z][a-z0-9-]*$/")

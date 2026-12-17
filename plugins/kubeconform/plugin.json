@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "kubeconform",
+  "name": "kubeconform",
+  "version": "0.1.0",
+  "description": "Kubernetes manifest schema and API validation via kubeconform, JSON output. Resolves schemas from the pinned local schema directory under the plugin's assets (-schema-location), so the scan stays offline; strict mode rejects unknown fields. A target with no manifests is reported by kubeconform's summary.",
+  "kind": "command",
+  "capabilities": [
+    "iac"
+  ],
+  "targets": [
+    "path"
+  ],
+  "requires": {
+    "binaries": [
+      "kubeconform"
+    ]
+  },
+  "install": {
+    "hint": "Download the kubeconform release binary for your platform",
+    "url": "https://github.com/yannh/kubeconform"
+  },
+  "links": {
+    "homepage": "https://github.com/yannh/kubeconform",
+    "repository": "https://github.com/yannh/kubeconform",
+    "license": "Apache-2.0"
+  },
+  "valueAdd": "Catches deprecated/removed apiVersions, wrong field types and unknown fields that misconfiguration scanners miss, fully offline against a pinned schema set.",
+  "command": {
+    "argv": [
+      "kubeconform",
+      "-output",
+      "json",
+      "-strict",
+      "-summary",
+      "-ignore-missing-schemas",
+      "-schema-location",
+      "{pluginDir}/assets/schemas/{{.ResourceKind}}{{.KindSuffix}}.json",
+      "{target}"
+    ],
+    "parser": "kubeconform-json",
+    "exitCodes": {
+      "findings": [
+        0,
+        1
+      ]
+    }
+  }
+}
