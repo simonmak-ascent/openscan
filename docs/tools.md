@@ -1,9 +1,9 @@
 ---
 layout: default
-title: "OpenScan tool catalogue — 53 open-source security tools"
-description: "OpenScan tool catalogue: 53 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
+title: "OpenScan tool catalogue — 56 open-source security tools"
+description: "OpenScan tool catalogue: 56 open-source adapters plus the lab demo plugin, binary, parser, exit codes and default-enabled status."
 ---
-# OpenScan tool catalogue: 53 open-source security tools
+# OpenScan tool catalogue: 56 open-source security tools
 
 Everything OpenScan can run, in one table. Run `node src/cli.ts doctor [--json]` to check which
 tools are installed on this machine, their versions and the install hint for any missing one.
@@ -67,14 +67,17 @@ Related pages: [OWASP Top 10:2025 mapping](owasp-top10-2025.html) ·
 | [katana](https://projectdiscovery.io) | dast | `katana` | `go install github.com/projectdiscovery/katana/cmd/katana@latest` | `katana-jsonl` | no (needs `--allow-active`) |
 | [ffuf](https://ffuf.io) | dast | `ffuf` | `go install github.com/ffuf/ffuf/v2@latest` | `ffuf-jsonl` | no (needs `--allow-active`) |
 | [schemathesis](https://schemathesis.readthedocs.io) | dast | `schemathesis` | `pipx install schemathesis` | NDJSON (code plugin) | no (needs `--allow-active`) |
+| [naabu](https://projectdiscovery.io) | dast | `naabu` | `go install github.com/projectdiscovery/naabu/v2/cmd/naabu@latest` | `naabu-jsonl` | no (needs `--allow-active`) |
+| [checkdmarc](https://domainaware.github.io/checkdmarc/) | dast | `checkdmarc` | `pipx install checkdmarc` | `checkdmarc-json` | no (needs `--allow-active`) |
+| [gobuster](https://github.com/OJ/gobuster) | dast | `gobuster` | `go install github.com/OJ/gobuster/v3@latest` | `gobuster-text` | no (needs `--allow-active`) |
 | [kubera](https://github.com/dmdhrumilmistry/kubera) | secrets | `kubera` | release binary | `sarif` (shared) | no |
 | [spotbugs](https://spotbugs.github.io) | sast | `spotbugs` | SpotBugs release + Find Security Bugs jar (needs a JRE) | `sarif` (shared, code plugin) | no |
 
 ```mermaid
 pie showData
-  title Command adapters: default-enabled vs opt-in (38)
+  title Command adapters: default-enabled vs opt-in (41)
   "default-enabled" : 8
-  "opt-in" : 30
+  "opt-in" : 33
 ```
 
 ## How OpenScan wraps any tool

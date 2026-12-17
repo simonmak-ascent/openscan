@@ -1,11 +1,11 @@
 ---
 layout: default
-title: "SARIF 2.1.0 Report Generator — One Report from 53 Security Tools"
-description: "Run 53 open-source security tools through OpenScan and write one SARIF 2.1.0 report for code scanning and SARIF consumers, with rule help URIs and partial fingerprints."
+title: "SARIF 2.1.0 Report Generator — One Report from 56 Security Tools"
+description: "Run 56 open-source security tools through OpenScan and write one SARIF 2.1.0 report for code scanning and SARIF consumers, with rule help URIs and partial fingerprints."
 ---
-# One SARIF 2.1.0 report from 53 security scanners
+# One SARIF 2.1.0 report from 56 security scanners
 
-OpenScan normalises 53 open-source security tools into one finding schema and exports a **SARIF
+OpenScan normalises 56 open-source security tools into one finding schema and exports a **SARIF
 2.1.0** document with `--format sarif`. It is a local CLI: nothing is uploaded and no hosted service
 is involved. OpenScan maps findings to OWASP Top 10:2025 and is not certified against any standard.
 

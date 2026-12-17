@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "naabu",
+  "name": "naabu",
+  "version": "0.1.0",
+  "description": "Port discovery via naabu on a host target, JSONL output. Uses a TCP connect scan (no root), a bounded packet rate and the top 100 ports, with the update check disabled. Sends packets, so it is a DAST capability behind --allow-active (and --allow-remote for non-loopback hosts).",
+  "kind": "command",
+  "capabilities": ["dast"],
+  "targets": ["host"],
+  "requires": { "binaries": ["naabu"] },
+  "install": { "hint": "go install github.com/projectdiscovery/naabu/v2/cmd/naabu@latest", "url": "https://github.com/projectdiscovery/naabu" },
+  "links": {
+    "homepage": "https://projectdiscovery.io",
+    "repository": "https://github.com/projectdiscovery/naabu",
+    "license": "MIT"
+  },
+  "valueAdd": "Turns a host target into an open-port inventory in the shared schema, with the connect-scan mode and rate cap kept in the manifest.",
+  "command": {
+    "argv": ["naabu", "-host={host}", "-scan-type", "c", "-json", "-silent", "-rate", "100", "-top-ports", "100", "-duc"],
+    "parser": "naabu-jsonl",
+    "exitCodes": { "findings": [0] }
+  }
+}
