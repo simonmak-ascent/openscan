@@ -124,63 +124,13 @@
   <section id="tools" class="section wrap">
     <p class="eyebrow">02 · The catalogue</p>
     <h2>62 tools, one catalogue</h2>
-    <p class="note">Run <code>node src/cli.ts doctor [--json]</code> for every tool's availability, version and install hint. DAST plugins only run with <code>--allow-active</code>; non-loopback URLs need <code>--allow-remote</code>.</p>
-    <table class="tool-table">
-      <caption>62 adapters plus the demo lab plugin</caption>
-      <thead>
-        <tr>
-          <th scope="col">Tool</th>
-          <th scope="col">Capability</th>
-          <th scope="col">Default</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td data-label="Tool"><a href="https://semgrep.dev">semgrep</a></td><td data-label="Capability">SAST</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://bandit.readthedocs.io">bandit</a></td><td data-label="Capability">SAST</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://github.com/ajinabraham/njsscan">njsscan</a></td><td data-label="Capability">SAST</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://securego.io">gosec</a></td><td data-label="Capability">SAST</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://gitleaks.io">gitleaks</a></td><td data-label="Capability">Secrets</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://trufflesecurity.com/trufflehog">trufflehog</a></td><td data-label="Capability">Secrets</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://trivy.dev">trivy</a></td><td data-label="Capability">Dependencies, containers &amp; IaC</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://google.github.io/osv-scanner/">osv-scanner</a></td><td data-label="Capability">Dependencies</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://pnpm.io/cli/audit">pnpm-audit</a></td><td data-label="Capability">Dependencies</td><td data-label="Default"><span class="badge badge-default">default</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://anchore.com/opensource/">grype</a></td><td data-label="Capability">Dependencies &amp; containers</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://www.checkov.io">checkov</a></td><td data-label="Capability">IaC</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://hadolint.github.io/hadolint/">hadolint</a></td><td data-label="Capability">IaC</td><td data-label="Default"><span class="badge badge-optin">opt-in</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://docs.projectdiscovery.io/opensource/nuclei/overview">nuclei</a></td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge badge-active">default · needs --allow-active</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://www.zaproxy.org/">zap-baseline</a></td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge badge-active">opt-in · needs --allow-active</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://www.zaproxy.org/">zap-full</a></td><td data-label="Capability">DAST (active)</td><td data-label="Default"><span class="badge badge-active">opt-in · needs --allow-active</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://projectdiscovery.io">httpx</a></td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge">opt-in</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://github.com/EnableSecurity/wafw00f">wafw00f</a></td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge">opt-in</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://dalfox.hahwul.com">dalfox</a></td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge">opt-in</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://wapiti-scanner.github.io/">wapiti</a></td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge">opt-in</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://cirt.net/Nikto2">nikto</a></td><td data-label="Capability">DAST</td><td data-label="Default"><span class="badge">opt-in</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://github.com/goodwithtech/dockle">dockle</a></td><td data-label="Capability">Container</td><td data-label="Default"><span class="badge">opt-in</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://www.kics.io">kics</a></td><td data-label="Capability">IaC</td><td data-label="Default"><span class="badge">opt-in</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://kubescape.io">kubescape</a></td><td data-label="Capability">IaC</td><td data-label="Default"><span class="badge">opt-in</span></td></tr>
-        <tr><td data-label="Tool"><a href="https://github.com/simonmak-ascent/openscan">lab</a></td><td data-label="Capability">Demo code plugin</td><td data-label="Default"><span class="badge badge-optin">--plugin lab</span></td></tr>
-      </tbody>
-    </table>
-    <p class="note">Also shipped, opt-in: <a href="https://projectdiscovery.io">katana</a>, <a href="https://github.com/ffuf/ffuf">ffuf</a>, <a href="https://schemathesis.readthedocs.io">schemathesis</a>, <a href="https://github.com/yannh/kubeconform">kubeconform</a>, <a href="https://www.conftest.dev">conftest</a>, <a href="https://psalm.dev">psalm</a>, <a href="https://github.com/microsoft/DevSkim">devskim</a>, <a href="https://cppcheck.sourceforge.io">cppcheck</a>, <a href="https://www.shellcheck.net">shellcheck</a>, <a href="https://sqlfluff.com">sqlfluff</a>, <a href="https://gitleaks.io">gitleaks-git</a>, <a href="https://github.com/mongodb/kingfisher">kingfisher</a>, <a href="https://github.com/praetorian-inc/titus">titus</a>, <a href="https://github.com/secretlint/secretlint">secretlint</a>, <a href="https://github.com/anchore/grant">grant</a>, <a href="https://github.com/pypa/pip-audit">pip-audit</a>, <a href="https://github.com/EmbarkStudios/cargo-deny">cargo-deny</a>, <a href="https://go.dev/doc/security/vuln/">govulncheck</a>, <a href="https://github.com/dmdhrumilmistry/kubera">kubera</a>, <a href="https://spotbugs.github.io">spotbugs</a>, <a href="https://opengrep.dev">opengrep</a>, <a href="https://github.com/zegl/kube-score">kube-score</a>, <a href="https://github.com/terraform-linters/tflint">tflint</a>, <a href="https://ansible.readthedocs.io/projects/lint/">ansible-lint</a>, <a href="https://github.com/jtesta/ssh-audit">ssh-audit</a>, <a href="https://projectdiscovery.io">tlsx</a>, <a href="https://virustotal.github.io/yara-x/">yara-x</a>, <a href="https://mandiant.github.io/capa/">capa</a>.</p>
+    <p class="note">Run <code>node src/cli.ts doctor [--json]</code> for every tool's availability, version and install hint. DAST plugins only run with <code>--allow-active</code>; non-loopback URLs need <code>--allow-remote</code>. The full table, with parsers and install hints, is in <a href="tools.html">the tool catalogue</a>.</p>
   </section>
 
   <section id="owasp" class="section wrap">
     <p class="eyebrow">03 · The mapping</p>
     <h2>Mapped to OWASP Top 10:2025</h2>
-    <p class="note">Mapping is via CWE or an explicit override, and an unmapped finding is counted as unmapped, never guessed. OpenScan maps findings to the <a href="https://owasp.org/Top10/2025/">OWASP Top 10:2025</a> and is not certified against any standard.</p>
-    <ol class="owasp-list">
-      <li><span class="owasp-id">A01</span> Broken Access Control (incl. SSRF)</li>
-      <li><span class="owasp-id">A02</span> Security Misconfiguration</li>
-      <li><span class="owasp-id">A03</span> Software Supply Chain Failures</li>
-      <li><span class="owasp-id">A04</span> Cryptographic Failures</li>
-      <li><span class="owasp-id">A05</span> Injection</li>
-      <li><span class="owasp-id">A06</span> Insecure Design</li>
-      <li><span class="owasp-id">A07</span> Authentication Failures</li>
-      <li><span class="owasp-id">A08</span> Software or Data Integrity Failures</li>
-      <li><span class="owasp-id">A09</span> Security Logging &amp; Alerting Failures</li>
-      <li><span class="owasp-id">A10</span> Mishandling of Exceptional Conditions</li>
-      <li><span class="owasp-id">LLM01</span> Prompt Injection</li>
-    </ol>
+    <p class="note">Mapping is via CWE or an explicit override, and an unmapped finding is counted as unmapped, never guessed. OpenScan maps findings to the <a href="https://owasp.org/Top10/2025/">OWASP Top 10:2025</a> and is not certified against any standard. Every id with its mapping detail is on the <a href="owasp-top10-2025.html">OWASP Top 10:2025 page</a>.</p>
   </section>
 
   <section id="quickstart" class="section wrap">
@@ -217,6 +167,7 @@ node src/cli.ts serve   # 127.0.0.1:3001</code></pre>
       <li><a href="sarif-report.html">SARIF 2.1.0 report</a><span>docs/sarif-report.md</span></li>
       <li><a href="ci-integration.html">CI integration</a><span>docs/ci-integration.md</span></li>
       <li><a href="use-with-llms.html">Using OpenScan with an LLM</a><span>docs/use-with-llms.md</span></li>
+      <li><a href="ai-assistance.html">AI assistance</a> · <a href="ai-assistance-research.html">research</a><span>docs/ai-assistance.md</span></li>
       <li><a href="openscan-design.html">Design document</a><span>docs/openscan-design.md</span></li>
       <li><a href="openscan-v2-addendum.html">V2 addendum</a><span>docs/openscan-v2-addendum.md</span></li>
       <li><a href="openscan-release-plan.html">Release plan</a><span>docs/openscan-release-plan.md</span></li>

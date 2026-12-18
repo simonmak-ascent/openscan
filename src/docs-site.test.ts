@@ -8,6 +8,11 @@ import { OWASP_2025 } from "./core/owasp.ts"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 const docsDir = join(root, "docs")
+const pages = new Map<string, string>(
+  readdirSync(docsDir)
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => [name.slice(0, -".md".length), readFileSync(join(docsDir, name), "utf8")]),
+)
 
 function listFiles(dir: string, base: string = dir): string[] {
   const files: string[] = []
@@ -27,12 +32,23 @@ const input: DocsSiteInput = {
   docsFiles: new Set(listFiles(docsDir)),
   legacyIndexMd: existsSync(join(docsDir, "index.md")),
   owasp: Object.entries(OWASP_2025),
+  pages,
 }
 
 const withHtml = (mutate: (source: string) => string): string[] =>
   validateDocsSite({ ...input, html: mutate(html) })
 const withCss = (mutate: (source: string) => string): string[] =>
   validateDocsSite({ ...input, css: mutate(css) })
+const withPage = (stem: string, mutate: (source: string) => string): string[] => {
+  const next = new Map(pages)
+  next.set(stem, mutate(pages.get(stem) ?? ""))
+  return validateDocsSite({ ...input, pages: next })
+}
+const withoutPage = (stem: string): string[] => {
+  const next = new Map(pages)
+  next.delete(stem)
+  return validateDocsSite({ ...input, pages: next })
+}
 const has = (issues: string[], code: string): boolean => issues.some((issue) => issue.startsWith(code))
 
 describe("the GitHub Pages landing page", () => {
@@ -106,8 +122,11 @@ describe("rejects the known-bad fixtures", () => {
   })
 
   it("(e) rejects a missing tool id or OWASP id", () => {
-    expect(has(withHtml((s) => s.replaceAll("hadolint", "had-o-lint")), "V5-content")).toBe(true)
-    expect(has(withHtml((s) => s.replaceAll("A07", "A7")), "V5-content")).toBe(true)
+    expect(has(withPage("tools", (s) => s.replaceAll("hadolint", "had-o-lint")), "V5-content")).toBe(true)
+    expect(has(withPage("owasp-top10-2025", (s) => s.replaceAll("A07", "A7")), "V5-content")).toBe(true)
+    expect(has(withoutPage("tools"), "V5-content")).toBe(true)
+    expect(has(withoutPage("owasp-top10-2025"), "V5-content")).toBe(true)
+    expect(has(withHtml((s) => s.replace("One framework over open-source tools", "One framework")), "V5-content")).toBe(true)
   })
 
   it("(f) rejects a stylesheet without the prefers-reduced-motion guard", () => {
@@ -161,7 +180,7 @@ describe("rejects the known-bad fixtures", () => {
     expect(
       has(withHtml((s) => s.replace('href="guides/Ascent_Partners_AI_Security_Guide.html"', 'href="missing.html"')), "V4-links"),
     ).toBe(true)
-    expect(has(withHtml((s) => s.replace('href="owasp-top10-2025.html"', 'href="tools.html"')), "V4-links")).toBe(true)
+    expect(has(withHtml((s) => s.replaceAll('href="owasp-top10-2025.html"', 'href="tools.html"')), "V4-links")).toBe(true)
     expect(has(withHtml((s) => s.replace('href="sarif-report.html"', 'href="tools.html"')), "V4-links")).toBe(true)
     expect(has(withHtml((s) => s.replace('href="ci-integration.html"', 'href="tools.html"')), "V4-links")).toBe(true)
     expect(has(withHtml((s) => s.replace('<link rel="canonical" href="https://simonmak-ascent.github.io/openscan/">', "")), "V4-links")).toBe(true)
