@@ -8,6 +8,9 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ### Added
 
+- Diff scoping: `scan --changed-only <git-range>` keeps only findings on the lines the range
+  added, counts the rest in `summary.outsideDiff`, and refuses a range that is not one git
+  revision expression.
 - Triage policy: `triage.suppress` in `openscan.config.json` accepts a finding by fingerprint, or
   by rule with an optional path glob. Accepted findings leave the JSON, SARIF, PDF and web reports
   and the `--fail-on` exit code, are counted in `summary.suppressed`, and stay in the run store.

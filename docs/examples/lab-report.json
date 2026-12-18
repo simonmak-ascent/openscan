@@ -1,5 +1,5 @@
 {
-  "runId": "20261218T155123Z-a85041",
+  "runId": "20261218T163854Z-229470",
   "target": {
     "id": "owasp-lab",
     "kind": "path",
@@ -12,7 +12,7 @@
       "exitCode": null,
       "timedOut": false,
       "truncated": false,
-      "durationMs": 1515,
+      "durationMs": 2185,
       "findings": 12
     }
   ],
@@ -46,7 +46,8 @@
       "Do not run install scripts from unverified packages with your privileges; verify integrity first."
     ],
     "explanation": "Severity says how bad a finding is if someone exploits it; it is not a risk score for your setup. A real attacker could exploit this without unusual conditions. Start with the first action below.",
-    "suppressed": 0
+    "suppressed": 0,
+    "outsideDiff": 0
   },
   "tools": [
     {

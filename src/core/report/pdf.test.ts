@@ -69,6 +69,7 @@ const report: ScanReport = {
     unmapped: 0,
     changes: { baseline: true, new: 1, known: 1 },
     suppressed: 0,
+    outsideDiff: 0,
     headline: "2 finding(s)",
     topActions: ["Upgrade the package."],
     explanation: "Severity says how bad a finding is if someone exploits it.",
@@ -149,6 +150,9 @@ describe("the PDF writer", () => {
     }
     const noBaseline = Buffer.from(renderPdf({ report: first, overview, tools, trace })).toString("latin1")
     expect(noBaseline).toContain("No baseline comparison available for this target.")
+    const scoped = { ...report, summary: { ...report.summary, outsideDiff: 1 } }
+    const outside = Buffer.from(renderPdf({ report: scoped, overview, tools, trace })).toString("latin1")
+    expect(outside).toContain("outside the --changed-only range")
   })
 
   it("states the priority signals a finding carries", () => {

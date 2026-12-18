@@ -130,7 +130,7 @@ describe("buildSarif", () => {
       version: string
       runs: {
         tool: { driver: { name: string; version: string; informationUri: string; rules: { id: string; helpUri?: string }[] } }
-        properties: { tools: { id: string }[] }
+        properties: { tools: { id: string }[]; suppressed: number; outsideDiff: number }
         taxonomies: { name: string; version: string; taxa: { id: string }[] }[]
         results: {
           ruleId: string
@@ -151,6 +151,13 @@ describe("buildSarif", () => {
       "https://semgrep.dev",
     )
     expect(sarif.runs[0]?.properties.tools.map((tool) => tool.id)).toEqual(["semgrep", "lab"])
+    expect(sarif.runs[0]?.properties.suppressed).toBe(0)
+    expect(sarif.runs[0]?.properties.outsideDiff).toBe(0)
+    const scoped = buildReport(result, tools)
+    scoped.summary.suppressed = 1
+    scoped.summary.outsideDiff = 2
+    const scopedSarif = buildSarif(scoped) as { runs: { properties: { suppressed: number; outsideDiff: number } }[] }
+    expect(scopedSarif.runs[0]?.properties).toMatchObject({ suppressed: 1, outsideDiff: 2 })
     expect(sarif.runs[0]?.results).toHaveLength(2)
     expect(sarif.runs[0]?.results[0]?.level).toBe("error")
     expect(sarif.runs[0]?.results[0]?.partialFingerprints.openscanFingerprint).toBe("a".repeat(64))

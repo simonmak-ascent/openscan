@@ -290,7 +290,9 @@
             "installUrl": "https://github.com/simonmak-ascent/openscan",
             "valueAdd": "Turns the lab's own exploit tests into OWASP-mapped findings with evidence, as a worked example of a code plugin."
           }
-        ]
+        ],
+        "suppressed": 0,
+        "outsideDiff": 0
       },
       "results": [
         {

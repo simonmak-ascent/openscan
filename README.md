@@ -271,7 +271,7 @@ pinned versions table.
 ```bash
 node src/cli.ts scan --target <dir|url> [--plugin <id>]... [--preset owasp-l1|owasp-l2] [--format json|sarif|pdf]
      [--output <file>] [--sort relevance|severity] [--explain] [--fail-on <severity>]
-     [--scope-note <text>] [--scope-owner <who>] [--authorization <file>]
+     [--scope-note <text>] [--scope-owner <who>] [--authorization <file>] [--changed-only <git-range>]
      [--allow-active] [--allow-remote] [--max-duration <ms>]
 node src/cli.ts doctor [--json]       # every tool's availability, version and install hint
 node src/cli.ts plugins list [--json] | plugins validate <dir> | plugins init <id>
@@ -297,6 +297,10 @@ node src/cli.ts serve [--port 3001]
   prunes runs once at the end.
 - `--authorization <file>` bounds a run to a recorded authorisation scope (hosts, ports, path
   prefixes, validity window). It never replaces `--allow-active` / `--allow-remote`.
+- `--changed-only <git-range>` keeps only findings on the lines that `git diff <range>` added
+  (a file-level finding survives when its file changed). `summary.outsideDiff` counts what was
+  left out. It is a review aid, not a scope control: the authorisation and consent flags still
+  apply.
 - `doctor [--json]` checks every catalogued tool and never installs anything.
 - `ai explain <runId>` sends a redacted finding projection to an explicitly configured
   OpenAI-compatible endpoint and writes `.openscan/runs/<runId>/ai/annotations.json` plus

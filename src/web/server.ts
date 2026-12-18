@@ -20,6 +20,7 @@ import { buildOverview, changesOf } from "../core/report/overview.ts"
 import { renderPdf } from "../core/report/pdf.ts"
 import { readTrace } from "../core/trace.ts"
 import { applySuppressions, type Suppression } from "../core/triage.ts"
+import { relativeTo, withinRange, type ChangedFile } from "../core/diff.ts"
 import type { Finding } from "../core/findings.ts"
 import type { ToolInfo } from "../core/tools.ts"
 
@@ -86,6 +87,22 @@ function runsDir(root: string): string {
   return path.join(root, RUNS_DIR)
 }
 
+/** Apply a run's stored diff scope, if it has one; the ranges were resolved at scan time. */
+function scopeFindings(
+  findings: Finding[],
+  meta: { target?: ScanReport["target"]; changedOnly?: { range: string; files: ChangedFile[] } },
+): Finding[] {
+  const scope = meta.changedOnly
+  if (scope === undefined) return findings
+  const targetPath = meta.target?.path
+  return findings.filter((finding) => {
+    const file = finding.location.file
+    if (file === undefined) return false
+    const relative = targetPath === undefined ? file.split(/[\\/]/).join("/") : relativeTo(targetPath, file)
+    return withinRange(relative, finding.location.line, scope.files)
+  })
+}
+
 /** The triage policy, or none when the config is unreadable: a broken config must not hide runs. */
 function suppressionPolicy(root: string): Suppression[] {
   try {
@@ -112,13 +129,20 @@ function listRuns(root: string): unknown[] {
       const findingsFile = path.join(runDir, "findings.json")
       const meta = (fs.existsSync(metaFile) ? readJson(metaFile) : { runId: id }) as {
         target?: ScanReport["target"]
+        changedOnly?: { range: string; files: ChangedFile[] }
       }
       const findings = fs.existsSync(findingsFile) ? (readJson(findingsFile) as Finding[]) : []
       const triage = applySuppressions(findings, policy, {
         root: meta.target?.path,
         targetId: meta.target?.id,
       })
-      return { ...(meta as object), findings: triage.kept.length, suppressed: triage.suppressed.length }
+      const scoped = scopeFindings(triage.kept, meta)
+      return {
+        ...(meta as object),
+        findings: scoped.length,
+        suppressed: triage.suppressed.length,
+        outsideDiff: triage.kept.length - scoped.length,
+      }
     })
 }
 
@@ -159,12 +183,15 @@ function reportOfRun(
     target?: ScanReport["target"]
     tools?: ToolInfo[]
     plugins?: { id: string; state?: string }[]
+    changedOnly?: { range: string; files: ChangedFile[] }
   }
   const triage = applySuppressions(findings, suppressionPolicy(root), {
     root: meta.target?.path,
     targetId: meta.target?.id,
   })
-  const summary = summariseFindings(triage.kept)
+  // A run scanned with --changed-only recorded its ranges: apply the same scope here, never git.
+  const kept = scopeFindings(triage.kept, meta)
+  const summary = summariseFindings(kept)
   const report: ScanReport = {
     runId,
     target: meta.target ?? { id: runId, kind: "path" },
@@ -182,10 +209,11 @@ function reportOfRun(
       headline: "",
       topActions: [],
       explanation: "",
-      changes: changesOf(triage.kept),
+      changes: changesOf(kept),
       suppressed: triage.suppressed.length,
+      outsideDiff: triage.kept.length - kept.length,
     },
-    findings: triage.kept,
+    findings: kept,
   }
   return { report, meta }
 }
@@ -275,6 +303,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse, optio
         json(res, 200, {
           ...buildOverview({ runId, findings: report.findings }, meta.tools ?? []),
           suppressed: report.summary.suppressed,
+          outsideDiff: report.summary.outsideDiff,
         })
         return
       }
@@ -297,7 +326,11 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse, optio
         json(res, 400, { error: `unknown sort ${sort} (relevance or severity)` })
         return
       }
-      json(res, 200, { findings: sortFindings(report.findings, sort), suppressed: report.summary.suppressed })
+      json(res, 200, {
+        findings: sortFindings(report.findings, sort),
+        suppressed: report.summary.suppressed,
+        outsideDiff: report.summary.outsideDiff,
+      })
       return
     }
     if (part === "evidence") {

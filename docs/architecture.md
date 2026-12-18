@@ -213,6 +213,10 @@ recorded, not enforced: the runner cannot see or throttle requests inside an ext
 
 An entry needs a `fingerprint` (the finding's `id`) or a `rule`; `path` is an optional glob that narrows a rule (`*` within one segment, `**` across segments). Matching findings are excluded from the JSON, SARIF, PDF and web reports and from the exit code, and `summary.suppressed` counts them. The run store keeps every finding in `findings.json`, so this is a reporting decision, not deletion. Suppression only hides findings that exist: a plugin that did not run is still reported through its outcome. The raw run store, the trace and `ai explain` still see every finding.
 
+## Diff scoping
+
+`scan --changed-only <git-range>` keeps only findings inside the lines `git diff <range>` added, for a path target: a file-level finding survives when its file changed, a line finding only inside an added hunk. The range is one revision expression validated against a conservative charset (it can never be read as a flag), the tool's path is normalised against the target root before matching, and `summary.outsideDiff` counts what was left out. It is a review aid for a pull request, not a scope control: `--authorization` and the DAST consent flags still apply.
+
 ## Performance and the run deadline
 
 `scan --max-duration <ms>` (or `scan.budgetMs`, 0 = off) arms one abort signal for the whole run: a

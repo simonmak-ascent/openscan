@@ -213,6 +213,7 @@ export async function runScan(options: RunnerOptions): Promise<RunResult> {
             },
           }
         : {}),
+      ...(options.changedOnly !== undefined ? { changedOnly: options.changedOnly } : {}),
     }
 
     const trace = new TraceWriter(paths.tracePath)

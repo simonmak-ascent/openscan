@@ -7,6 +7,7 @@ import { assertRealDirChain, writeFileNoFollow } from "../core/evidence.ts"
 import { loadConfig } from "../core/config.ts"
 import { registryFromConfig } from "../core/registry.ts"
 import { SEVERITY_RANK, atOrAbove, formatExplain } from "../core/glossary.ts"
+import type { Finding } from "../core/findings.ts"
 import { PRESETS } from "../core/presets.ts"
 import { sortFindings, type SortMode } from "../core/relevance.ts"
 import { buildReport, renderJson } from "../core/report/json.ts"
@@ -19,6 +20,7 @@ import { readTrace } from "../core/trace.ts"
 import { HostSchema } from "../core/schema.ts"
 import { assertTargetAllowed, loadTarget } from "../core/target.ts"
 import { decide, loadScope, type LoadedScope } from "../core/scope.ts"
+import { GIT_RANGE, changedFiles, relativeTo, withinRange, type ChangedFile } from "../core/diff.ts"
 import { applySuppressions } from "../core/triage.ts"
 import type { Severity, Target } from "../core/plugin.ts"
 
@@ -49,6 +51,34 @@ export async function scan(args: ParsedArgs, root: string, internal: { deferPrun
     target = { id: "adhoc", kind: "host", host }
   } else {
     target = loadTarget(targetArg, safety)
+  }
+
+  // Validated and resolved before the run: a bad range must not start a scan.
+  const changedOnly = last(args, "changed-only")
+  const targetRoot = target.path
+  if (changedOnly !== undefined && !GIT_RANGE.test(changedOnly)) {
+    console.error(`scan: --changed-only needs one git range (e.g. origin/main...HEAD), got ${changedOnly}`)
+    return 1
+  }
+  if (changedOnly !== undefined && targetRoot === undefined) {
+    console.error("scan: --changed-only needs a path target (a git checkout)")
+    return 1
+  }
+  let changed: ChangedFile[] | undefined
+  if (changedOnly !== undefined && targetRoot !== undefined) {
+    try {
+      changed = changedFiles(targetRoot, changedOnly)
+    } catch (error) {
+      const stderr = (error as { stderr?: Buffer | string }).stderr
+      const detail =
+        stderr !== undefined && String(stderr).trim() !== ""
+          ? String(stderr).trim()
+          : error instanceof Error
+            ? error.message
+            : String(error)
+      console.error(`scan: git diff ${changedOnly} failed: ${detail.split("\n")[0]}`)
+      return 1
+    }
   }
 
   const requested = all(args, "plugin")
@@ -184,6 +214,9 @@ export async function scan(args: ParsedArgs, root: string, internal: { deferPrun
     allowActive,
     ...(authorization === undefined ? {} : { authorization }),
     ...(authorizationNow === undefined ? {} : { now: authorizationNow }),
+    ...(changedOnly !== undefined && changed !== undefined
+      ? { changedOnly: { range: changedOnly, files: changed } }
+      : {}),
     ...(scopeNote !== undefined || authorization !== undefined
       ? {
           scope: {
@@ -219,14 +252,29 @@ export async function scan(args: ParsedArgs, root: string, internal: { deferPrun
     return 1
   }
   const triage = applySuppressions(result.findings, loaded.config.triage.suppress, {
-    root: target.path,
+    root: targetRoot,
     targetId: target.id,
   })
-  const scanReport = buildReport({ ...result, findings: triage.kept }, inventory)
+  const inDiff: Finding[] = []
+  const outside: Finding[] = []
+  for (const finding of triage.kept) {
+    const file = finding.location.file
+    const inside =
+      changed === undefined ||
+      targetRoot === undefined ||
+      (file !== undefined && withinRange(relativeTo(targetRoot, file), finding.location.line, changed))
+    if (inside) inDiff.push(finding)
+    else outside.push(finding)
+  }
+  const scanReport = buildReport({ ...result, findings: inDiff }, inventory)
   const sorted = {
     ...scanReport,
     findings: sortFindings(scanReport.findings, sortMode),
-    summary: { ...scanReport.summary, suppressed: triage.suppressed.length },
+    summary: {
+      ...scanReport.summary,
+      suppressed: triage.suppressed.length,
+      outsideDiff: outside.length,
+    },
   }
   const body: string | Uint8Array =
     format === "pdf"
@@ -249,7 +297,7 @@ export async function scan(args: ParsedArgs, root: string, internal: { deferPrun
     // O_NOFOLLOW: a symlink planted at the output name must not redirect the report.
     writeFileNoFollow(outFile, body)
     console.error(
-      `scan ${result.runId}: ${sorted.findings.length} finding(s)${triage.suppressed.length > 0 ? `, ${triage.suppressed.length} suppressed` : ""} → ${output}`,
+      `scan ${result.runId}: ${sorted.findings.length} finding(s)${triage.suppressed.length > 0 ? `, ${triage.suppressed.length} suppressed` : ""}${outside.length > 0 ? `, ${outside.length} outside the diff` : ""} → ${output}`,
     )
   } else if (explain) {
     // Keep stdout to the explanation only; the machine report goes to stderr.
