@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { parseTargetList, renderIndex, slug, type BatchReportRow } from "./batch.ts"
+import { parseTargetList, renderIndex, slug, type BatchReportRow, mapLimit } from "./batch.ts"
 
 describe("parseTargetList", () => {
   it("accepts URLs, bare IPs and hostnames, ignoring blanks and comments", () => {
@@ -50,5 +50,44 @@ describe("renderIndex", () => {
     expect(markdown).toContain("| https://a.test |")
     expect(markdown.indexOf("https://a.test")).toBeLessThan(markdown.indexOf("https://b.test"))
     expect(markdown).toContain("exit 1")
+  })
+})
+
+describe("mapLimit", () => {
+  const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+
+  it("keeps input order and never exceeds the limit", async () => {
+    let active = 0
+    let peak = 0
+    const results = await mapLimit([30, 5, 20, 1], 2, async (ms, index) => {
+      active += 1
+      peak = Math.max(peak, active)
+      await delay(ms)
+      active -= 1
+      return index
+    })
+    expect(results).toEqual([0, 1, 2, 3])
+    expect(peak).toBe(2)
+  })
+
+  it("runs every item even when one rejects, then rethrows the first failure", async () => {
+    const ran: number[] = []
+    await expect(
+      mapLimit([0, 1, 2, 3], 2, async (item) => {
+        ran.push(item)
+        if (item === 1) throw new Error("boom")
+        return item
+      }),
+    ).rejects.toThrow("boom")
+    expect([...ran].sort()).toEqual([0, 1, 2, 3])
+  })
+
+  it("is sequential at width 1", async () => {
+    const started: number[] = []
+    await mapLimit([3, 2, 1], 1, async (item) => {
+      started.push(item)
+      return item
+    })
+    expect(started).toEqual([3, 2, 1])
   })
 })

@@ -1,3 +1,5 @@
+import fs from "node:fs"
+import path from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { runScan } from "../runner.ts"
@@ -83,10 +85,41 @@ describe("execCaptured", () => {
   })
 })
 
+describe("aborted before spawn", () => {
+  it("refuses an already-aborted run without creating evidence or a process", async () => {
+    const dir = tempDir()
+    const marker = path.join(dir, "evidence.log")
+    const controller = new AbortController()
+    controller.abort()
+    const result = await execCaptured(
+      process.execPath,
+      ["-e", `require("node:fs").writeFileSync(${JSON.stringify(marker)}, "spawned")`],
+      { signal: controller.signal, stdoutFile: marker },
+    )
+    expect(result.aborted).toBe(true)
+    expect(result.code).toBeNull()
+    expect(fs.existsSync(marker)).toBe(false)
+  })
+})
+
 describe("exec defaults", () => {
   it("pins the caps and timeout", () => {
     expect(DEFAULT_MAX_STDOUT_BYTES).toBe(10 * 1024 * 1024)
     expect(DEFAULT_MAX_STDERR_BYTES).toBe(1024 * 1024)
     expect(DEFAULT_TIMEOUT_MS).toBe(120_000)
+  })
+})
+
+describe("streamed output", () => {
+  it("writes the capped bytes to the file and returns what the buffered path returns", async () => {
+    const file = path.join(tempDir(), "nested", "stdout.log")
+    const script = ["-e", "process.stdout.write('x'.repeat(4096))"]
+    const streamed = await execCaptured("node", script, { maxStdoutBytes: 1024, stdoutFile: file })
+    const buffered = await execCaptured("node", script, { maxStdoutBytes: 1024 })
+    expect(streamed.stdout).toBe(buffered.stdout)
+    expect(streamed.truncated).toBe(true)
+    const written = fs.readFileSync(file, "utf8")
+    expect(written).toHaveLength(1024)
+    expect(written).toBe(buffered.stdout)
   })
 })

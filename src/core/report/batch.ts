@@ -111,3 +111,35 @@ export function renderIndex(rows: BatchReportRow[], format: string): { json: str
   ]
   return { json, markdown: `${lines.join("\n")}\n` }
 }
+
+/**
+ * Map with at most `limit` calls in flight, results in input order.
+ *
+ * A rejection does not cancel the rest: every item runs, then the first failure (by input index)
+ * is rethrown. Width 1 is exactly sequential.
+ */
+export async function mapLimit<T, R>(
+  items: readonly T[],
+  limit: number,
+  fn: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const width = Math.max(1, Math.min(limit, items.length))
+  const results = new Array<R>(items.length)
+  const failures = new Map<number, unknown>()
+  let cursor = 0
+  const worker = async (): Promise<void> => {
+    for (;;) {
+      const index = cursor
+      cursor += 1
+      if (index >= items.length) return
+      try {
+        results[index] = await fn(items[index]!, index)
+      } catch (error) {
+        failures.set(index, error)
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: width }, worker))
+  if (failures.size > 0) throw failures.get(Math.min(...failures.keys()))
+  return results
+}

@@ -196,6 +196,29 @@ hosts, union of entry fields, the record's SHA-256 and `evaluatedAt`) beside the
 authorisation, not a verified one, because no local trust anchor exists. Methods and rate are
 recorded, not enforced: the runner cannot see or throttle requests inside an external tool.
 
+## Performance and the run deadline
+
+`scan --max-duration <ms>` (or `scan.budgetMs`, 0 = off) arms one abort signal for the whole run: a
+plugin that has not started after the deadline is refused without spawning, a running command
+adapter is stopped and keeps the findings it already printed, and a code plugin keeps its existing
+abort outcome (`plugin-aborted`, error). The deadline is decided once at run start and recorded in
+run metadata; exit codes stay 0, 1 and 2.
+
+Tool versions are probed once per binary per process (the memo lives for the process lifetime; an
+injected probe is never cached), and the CLI builds the tool inventory once and shares it between
+the run and the report. Command-adapter stdout and stderr stream into the per-plugin evidence files
+as they arrive, under the same byte caps and truncation marker as before, so a timeout keeps what was
+captured.
+
+`report --targets` runs targets through a bounded pool (`--target-concurrency`, default 1) and
+prunes run directories once after the pool drains, never while a sibling target is still writing.
+The optional incremental cache (`scan.cache`, default off) is only consulted for path targets and
+deterministic, non-DAST, non-exclusive, non-secret command adapters; its key covers the manifest
+hash, tool version, argv, target content hash, scope flags, a settings digest and the OpenScan
+version, and a hit writes the cached stdout to the evidence file without starting a process. Entries
+never outlive the run store: every prune drops cache entries older than the oldest kept run, in a
+single scan and at the deferred batch drain alike.
+
 ## What OpenScan adds
 
 | tool | value OpenScan adds beyond the tool's own output |
@@ -211,7 +234,7 @@ recorded, not enforced: the runner cannot see or throttle requests inside an ext
 | njsscan | Node SAST via `njsscan-json`: rule-keyed maps flattened with CWE mapping |
 | trufflehog | secrets via `trufflehog-jsonl`: raw value never in findings; `--no-verification --fail`, exit 183 |
 | grype | dependencies/container via `grype-json`: severity scale, fixable and fixed-version remediation |
-| checkov | IaC via `checkov-json`: failed checks flattened (object or array results) |
+| checkov | IaC and secrets via `checkov-json`: failed checks flattened (object or array results) |
 | hadolint | Dockerfile lint via `hadolint-json` in the target root (`cwd: target`) |
 | zap-baseline | passive DAST via `zap-json`: string `riskcode`/`cweid` coerced, progress lines tolerated, behind `--allow-active` |
 | zap-full | active DAST (opt-in) over the shared ZAP scan module, behind `--allow-active`, budget capped by `scan.codeTimeoutMs` |

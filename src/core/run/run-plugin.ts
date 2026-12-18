@@ -5,7 +5,13 @@
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 
-import { pluginEvidenceDir, pluginWorkDir, writePrivate, type RunPaths } from "../evidence.ts"
+import {
+  appendPrivate,
+  pluginEvidenceDir,
+  pluginWorkDir,
+  writePrivate,
+  type RunPaths,
+} from "../evidence.ts"
 import { dedupeFindings, normaliseFindings, type Finding } from "../findings.ts"
 import { ParseDepthError, ParseTimeoutError, parseOutput } from "../parsers/index.ts"
 import type { ExecResult, PluginModule, RawFinding, RunContext } from "../plugin.ts"
@@ -14,14 +20,17 @@ import type { RegisteredPlugin } from "../registry.ts"
 import { checkpoint, TraceWriter } from "../trace.ts"
 import type { PluginOutcome, PluginRunResult, RunnerOptions } from "../runner.ts"
 import { substitutePlaceholders, withTargetSeparator } from "./argv.ts"
+import { cacheKey, settingsDigest } from "../cache.ts"
+import { stubFinding } from "./stub.ts"
+import { runCodePlugin } from "./code-plugin.ts"
+import { OPENSCAN_VERSION } from "../version.ts"
 import { classifyCommandExit, limitTag } from "./classify.ts"
+import { deadlineExceeded } from "./deadline.ts"
 import { childEnv, execCaptured, type ExecOptions } from "./exec.ts"
 
 const PARSE_TIMEOUT_MS = 5_000
 
-function stubFinding(rule: string, message: string, severity: Finding["severity"]): RawFinding {
-  return { rule, title: rule, severity, message }
-}
+
 
 export async function runPlugin(
   plugin: RegisteredPlugin,
@@ -76,6 +85,13 @@ export async function runPlugin(
     })
   }
 
+  if (deadlineExceeded(options.deadlineAt)) {
+    const reason = `plugin ${pluginId} not started: the run deadline was reached`
+    trace.write("plugin-checkpoint", pluginId, { name: "plugin:deadline", reason: "run-deadline" })
+    const findings = normaliseFindings([stubFinding("plugin-timeout", reason, "high")], pluginId)
+    return { ...base, outcome: "timeout", findings, durationMs: Date.now() - started }
+  }
+
   if (plugin.state !== "available") {
     trace.write("preflight", pluginId, {
       state: plugin.state,
@@ -120,6 +136,8 @@ export async function runPlugin(
       maxStdoutBytes: execOptions.maxStdoutBytes ?? options.settings.maxStdoutBytes,
       maxStderrBytes: options.settings.maxStderrBytes,
       env,
+      ...(execOptions.stdoutFile === undefined ? {} : { stdoutFile: execOptions.stdoutFile }),
+      ...(execOptions.stderrFile === undefined ? {} : { stderrFile: execOptions.stderrFile }),
       ...(signal !== undefined ? { signal } : {}),
     })
   }
@@ -127,6 +145,8 @@ export async function runPlugin(
   let raw: RawFinding[] = []
   let outcome: PluginOutcome = "ok"
   let execResult: ExecResult | undefined
+  let cacheKeyValue: string | undefined
+  let cacheHit = false
   try {
     if (plugin.manifest.kind === "command") {
       const spec = plugin.manifest.command!
@@ -143,31 +163,72 @@ export async function runPlugin(
       const argv = [...withTargetSeparator(spec.argv).map(substitute), ...extraArgs]
       const [command, ...args] = argv
       if (command === undefined) throw new Error("empty argv")
-      execResult = await exec(command, args, {
-        cwd: spec.cwd === "target" ? (options.target.path ?? workDir) : workDir,
-        ...(spec.timeoutMs !== undefined ? { timeoutMs: spec.timeoutMs } : {}),
-        ...(spec.maxStdoutBytes !== undefined ? { maxStdoutBytes: spec.maxStdoutBytes } : {}),
-      })
+      // A cache entry is valid only for the exact inputs; only deterministic path adapters qualify.
+      // Secret scanners emit raw secrets on stdout: the cache outlives the run store, so they
+      // are never cached (the run evidence is the only copy).
+      const cacheable =
+        options.cache !== undefined &&
+        options.targetHash !== undefined &&
+        plugin.manifest.exclusive !== true &&
+        !plugin.manifest.capabilities.includes("dast") &&
+        !plugin.manifest.capabilities.includes("secrets")
+      cacheKeyValue = cacheable
+        ? cacheKey({
+            manifestSha256: options.manifestHashes?.[pluginId] ?? "",
+            toolVersion: toolVersion ?? plugin.manifest.version,
+            argv,
+            targetHash: options.targetHash!,
+            scopeFlags: `active:${options.allowActive === true},authorization:${options.authorization !== undefined}`,
+            settingsDigest: settingsDigest(options.settings),
+            openscanVersion: OPENSCAN_VERSION,
+          })
+        : undefined
+      const hit = cacheKeyValue === undefined ? undefined : options.cache!.get(cacheKeyValue)
+      if (hit !== undefined) {
+        // A hit is a result without a process: stdout evidence and the truncation state are
+        // reproduced. The tool's stderr and the exec trace event are not replayed.
+        cacheHit = true
+        writePrivate(stdoutPath, hit.stdout)
+        writePrivate(stderrPath, "")
+        trace.write("plugin-checkpoint", pluginId, { name: "plugin:cache-hit", key: cacheKeyValue!.slice(0, 12) })
+        execResult = {
+          code: hit.code ?? 0,
+          signal: null,
+          stdout: hit.stdout,
+          stderr: "",
+          timedOut: false,
+          truncated: hit.truncated === true,
+          aborted: false,
+        }
+      } else {
+        execResult = await exec(command, args, {
+          cwd: spec.cwd === "target" ? (options.target.path ?? workDir) : workDir,
+          ...(spec.timeoutMs !== undefined ? { timeoutMs: spec.timeoutMs } : {}),
+          ...(spec.maxStdoutBytes !== undefined ? { maxStdoutBytes: spec.maxStdoutBytes } : {}),
+          stdoutFile: stdoutPath,
+          stderrFile: stderrPath,
+        })
+      }
       const stdoutCap = spec.maxStdoutBytes ?? options.settings.maxStdoutBytes
-      writePrivate(
-        stdoutPath,
-        execResult.truncated
-          ? `${execResult.stdout}\n[openscan: output truncated at ${stdoutCap} bytes]\n`
-          : execResult.stdout,
-      )
-      writePrivate(stderrPath, execResult.stderr)
-      trace.write("exec", pluginId, {
+      // Output was streamed to the evidence files by the spawner; only the cap marker is appended.
+      if (execResult.truncated) {
+        appendPrivate(stdoutPath, `\n[openscan: output truncated at ${stdoutCap} bytes]\n`)
+      }
+      if (hit === undefined) trace.write("exec", pluginId, {
         code: execResult.code,
         timedOut: execResult.timedOut,
         truncated: execResult.truncated,
         durationMs: Date.now() - started,
         ...(extraArgs.length > 0 ? { args: extraArgs } : {}),
       })
-      if (execResult.timedOut) {
+      const deadlineAbort = execResult.aborted === true && deadlineExceeded(options.deadlineAt)
+      if (execResult.timedOut || deadlineAbort) {
         outcome = "timeout"
         const timeoutFinding = stubFinding(
           "plugin-timeout",
-          `plugin ${pluginId} timed out; process group killed`,
+          deadlineAbort
+            ? `plugin ${pluginId} stopped at the run deadline`
+            : `plugin ${pluginId} timed out; process group killed`,
           "high",
         )
         const context = {
@@ -259,111 +320,40 @@ export async function runPlugin(
         }
       }
     } else {
-      const entry = path.resolve(plugin.dir, plugin.manifest.entry ?? "")
-      const module = (await import(pathToFileURL(entry).href)) as { default?: PluginModule }
-      const securityPlugin = module.default
-      if (securityPlugin?.run === undefined) {
-        throw new Error(`code plugin ${pluginId} has no default export with run(ctx)`)
-      }
-      const controller = new AbortController()
-      let externallyAborted = Boolean(options.signal?.aborted)
-      const forwardAbort = (): void => {
-        externallyAborted = true
-        controller.abort()
-      }
-      if (options.signal?.aborted) controller.abort()
-      else options.signal?.addEventListener("abort", forwardAbort, { once: true })
-      let codeTimedOut = false
-      const codeTimeout = setTimeout(() => {
-        codeTimedOut = true
-        controller.abort()
-      }, options.settings.codeTimeoutMs)
-      const context: RunContext = {
-        runId: paths.id,
-        target: options.target,
+      const code = await runCodePlugin({
+        plugin,
+        options,
+        paths,
+        trace,
+        pluginId,
         workDir,
         evidenceDir,
-        log: pluginLog,
-        trace: (event, data) => {
-          checkpoint(trace, pluginId, event, data)
-        },
-        args: options.pluginArgs?.[pluginId] ?? [],
-        signal: controller.signal,
-        exec: (command, args, execOptions = {}) =>
-          exec(command, args, { ...execOptions, signal: execOptions.signal ?? controller.signal }),
-      }
-      try {
-        if (externallyAborted) {
-          raw = [
-            stubFinding(
-              "plugin-aborted",
-              `plugin ${pluginId} was interrupted before it started`,
-              "medium",
-            ),
-          ]
-        } else {
-          try {
-            raw = await Promise.race([
-              securityPlugin.run(context),
-              new Promise<RawFinding[]>((resolve) => {
-                const settleOnAbort = (): void => {
-                  resolve(
-                    codeTimedOut
-                      ? [
-                          stubFinding(
-                            "plugin-timeout",
-                            `plugin ${pluginId} did not finish within ${options.settings.codeTimeoutMs} ms`,
-                            "high",
-                          ),
-                        ]
-                      : [stubFinding("plugin-aborted", `plugin ${pluginId} was interrupted`, "medium")],
-                  )
-                }
-                if (controller.signal.aborted) settleOnAbort()
-                else controller.signal.addEventListener("abort", settleOnAbort, { once: true })
-              }),
-            ])
-          } catch (error) {
-            // A plugin may reject on abort before the abort promise resolves; the post-race
-            // classification below turns that into plugin-timeout / plugin-aborted.
-            if (!codeTimedOut && !externallyAborted) throw error
-            raw = []
-          }
-        }
-      } finally {
-        clearTimeout(codeTimeout)
-        options.signal?.removeEventListener("abort", forwardAbort)
-      }
-      if (codeTimedOut) {
-        outcome = "timeout"
-        raw = [
-          stubFinding(
-            "plugin-timeout",
-            `plugin ${pluginId} did not finish within ${options.settings.codeTimeoutMs} ms`,
-            "high",
-          ),
-        ]
-      } else if (externallyAborted) {
-        outcome = "error"
-        raw = [stubFinding("plugin-aborted", `plugin ${pluginId} was interrupted`, "medium")]
-      } else {
-        outcome = raw.length > 0 ? "findings" : "ok"
-      }
-      trace.write("exec", pluginId, {
-        code: null,
-        timedOut: codeTimedOut,
-        truncated: false,
-        durationMs: Date.now() - started,
-        ...((options.pluginArgs?.[pluginId] ?? []).length > 0
-          ? { args: options.pluginArgs?.[pluginId] }
-          : {}),
+        pluginLog,
+        exec,
+        started,
       })
+      outcome = code.outcome
+      raw = code.raw
     }
   } catch (error) {
     outcome = "error"
     raw = [stubFinding("plugin-error", `plugin ${pluginId} failed: ${String(error)}`, "high")]
   }
 
+  if (
+    cacheKeyValue !== undefined &&
+    options.cache !== undefined &&
+    !cacheHit &&
+    (outcome === "ok" || outcome === "findings") &&
+    execResult !== undefined
+  ) {
+    try {
+      options.cache.set(cacheKeyValue, execResult.stdout, execResult.truncated, execResult.code)
+    } catch (error) {
+      // The cache is an optimisation: a write failure must not fail the scan.
+      pluginLog(`cache write failed: ${String(error)}`)
+    }
+  }
   writePrivate(pluginLogPath, collectedLogs.join("\n"))
   const normalised = normaliseFindings(
     raw,

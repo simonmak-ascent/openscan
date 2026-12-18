@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "version": "0.0.0",
+  "capabilities": [
+    "sast"
+  ],
+  "id": "bench-flood",
+  "name": "Bench flood",
+  "kind": "command",
+  "description": "Writes a 64 MiB whitespace prefix then an empty SARIF document.",
+  "targets": [
+    "path"
+  ],
+  "command": {
+    "argv": [
+      "node",
+      "-e",
+      "process.stdout.write(' '.repeat(67108864) + JSON.stringify({version:'2.1.0',runs:[{tool:{driver:{name:'flood',rules:[]}},results:[]}]}))",
+      "{target}"
+    ],
+    "parser": "sarif",
+    "maxStdoutBytes": 83886080,
+    "timeoutMs": 30000
+  }
+}

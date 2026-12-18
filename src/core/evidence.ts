@@ -47,6 +47,8 @@ export interface RunMeta {
   /** Operator-supplied scan scope (target/owner statement) recorded before active DAST. */
   scope?: { note?: string; owner?: string; recordedAt: string; authorization?: AuthorizationSummary }
   exitCode?: number
+  /** The wall budget this run was armed with, when one was set. */
+  deadline?: { budgetMs: number; at: string }
 }
 
 /** UTC timestamp + 6 hex, e.g. `20261214T101500Z-a1b2c3`; sorts chronologically. */
@@ -61,6 +63,7 @@ const RUN_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 /** The directory of an existing run, requiring its findings.json. Throws on an invalid id. */
 export function runDirectory(root: string, runId: string): string {
   if (!RUN_ID.test(runId)) throw new Error(`invalid run id ${runId}`)
+  assertStorePath(root)
   const dir = path.join(root, RUNS_DIR, runId)
   let stat: fs.Stats
   try {
@@ -81,7 +84,20 @@ export function aiDirectory(runDir: string): string {
   return path.join(runDir, "ai")
 }
 
+/** `.openscan` and `runs` must be real directories; a planted symlink must not redirect or delete. */
+export function assertStorePath(root: string): void {
+  for (const rel of [OPENSCAN_DIR, RUNS_DIR]) {
+    const full = path.join(root, rel)
+    // lstat with no throw: a dangling symlink is still a symlink.
+    const stat = fs.lstatSync(full, { throwIfNoEntry: false })
+    if (stat !== undefined && !stat.isDirectory()) {
+      throw new Error(`refusing ${full}: not a real directory`)
+    }
+  }
+}
+
 export function createRunPaths(root: string, id: string = newRunId()): RunPaths {
+  assertStorePath(root)
   const dir = path.join(root, RUNS_DIR, id)
   const workDir = path.join(dir, "work")
   for (const made of [dir, workDir]) {
@@ -111,6 +127,66 @@ export function pluginWorkDir(paths: RunPaths, pluginId: string): string {
   fs.rmSync(dir, { recursive: true, force: true })
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
   return dir
+}
+
+/** Open a new private file for streaming writes; the caller owns and closes the fd. */
+export function openPrivate(file: string): number {
+  const dir = path.dirname(file)
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
+  if (!fs.lstatSync(dir).isDirectory()) throw new Error(`refusing ${file}: ${dir} is not a real directory`)
+  return fs.openSync(
+    file,
+    // O_RDWR so the caller can read back through the descriptor (never by path).
+    fs.constants.O_RDWR | fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_NOFOLLOW,
+    0o600,
+  )
+}
+
+/** Append to an existing private file, refusing a symlink at the path. */
+export function appendPrivate(file: string, text: string): void {
+  const fd = fs.openSync(file, fs.constants.O_WRONLY | fs.constants.O_APPEND | fs.constants.O_NOFOLLOW)
+  try {
+    fs.writeSync(fd, text)
+  } finally {
+    fs.closeSync(fd)
+  }
+}
+
+/**
+ * Every existing component of `dir` below `base` must be a real directory. A symlinked ancestor
+ * inside the untrusted tree is refused; paths outside `base` are operator-chosen and not walked.
+ */
+export function assertRealDirChain(base: string, dir: string): void {
+  const baseDir = path.resolve(base)
+  const rel = path.relative(baseDir, path.resolve(dir))
+  // A sibling of base is ".." or "../…"; an in-base name may legitimately start with "..".
+  if (rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) return
+  let current = baseDir
+  const baseStat = fs.lstatSync(current, { throwIfNoEntry: false })
+  if (baseStat !== undefined && !baseStat.isDirectory()) {
+    throw new Error(`refusing ${dir}: ${current} is not a real directory`)
+  }
+  for (const part of rel.split(path.sep)) {
+    if (part === "") continue
+    current = path.join(current, part)
+    const stat = fs.lstatSync(current, { throwIfNoEntry: false })
+    if (stat === undefined) return
+    if (!stat.isDirectory()) throw new Error(`refusing ${dir}: ${current} is not a real directory`)
+  }
+}
+
+/** Write (replace) a file without following a symlink planted at its name. */
+export function writeFileNoFollow(file: string, data: string | Uint8Array): void {
+  const fd = fs.openSync(
+    file,
+    fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC | fs.constants.O_NOFOLLOW,
+    0o600,
+  )
+  try {
+    fs.writeFileSync(fd, data)
+  } finally {
+    fs.closeSync(fd)
+  }
 }
 
 /**
@@ -160,6 +236,11 @@ export function readRunMeta(paths: RunPaths): RunMeta {
  * run or a run newer than it.
  */
 export function pruneRuns(root: string, keep: number, currentRunId: string): string[] {
+  try {
+    assertStorePath(root)
+  } catch {
+    return []
+  }
   const runsDir = path.join(root, RUNS_DIR)
   if (!fs.existsSync(runsDir)) return []
   const ids = fs

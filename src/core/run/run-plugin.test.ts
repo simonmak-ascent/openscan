@@ -7,6 +7,7 @@ import type { RegisteredPlugin } from "../registry.ts"
 import { assertJsonDepth } from "../parsers/index.ts"
 import { preflightPathTarget, runScan, withTargetSeparator } from "../runner.ts"
 import { runPlugin } from "./run-plugin.ts"
+import { CacheStore } from "../cache.ts"
 import { loadScope } from "../scope.ts"
 import { readTrace } from "../trace.ts"
 import { cleanup, fixture, manifest, options, sarifWithOneResult, tempDir } from "./test-helpers.ts"
@@ -86,6 +87,55 @@ describe("runner hardening · run-plugin", () => {
     const aborted = await runScan({ ...options(root, [plugin]), signal: live.signal })
     expect(aborted.plugins[0]?.outcome).toBe("error")
     expect(aborted.findings.map((finding) => finding.rule)).toContain("plugin-aborted")
+  })
+  it("serves a second identical scan from the cache: no throw, hit recorded, exit code replayed", async () => {
+    const root = tempDir()
+    const value = manifest("cache-demo", {
+      command: {
+        argv: [
+          "node",
+          "-e",
+          `process.stdout.write(${JSON.stringify(sarifWithOneResult)}); process.exit(1)`,
+          "{target}",
+        ],
+        parser: "sarif",
+        exitCodes: { findings: [1] },
+      },
+    })
+    const plugin = fixture(root, value)
+    const cache = new CacheStore(path.join(tempDir(), "cache"), { maxEntries: 10, maxBytes: 1024 * 1024 })
+    const first = await runScan({ ...options(root, [plugin]), cache })
+    expect(first.plugins[0]?.outcome).toBe("findings")
+    expect(first.plugins[0]?.exitCode).toBe(1)
+    const second = await runScan({ ...options(root, [plugin]), cache })
+    expect(second.plugins[0]?.outcome).toBe("findings")
+    expect(second.plugins[0]?.exitCode).toBe(1)
+    expect(
+      readTrace(second.paths.tracePath).some((event) => JSON.stringify(event.data ?? {}).includes("plugin:cache-hit")),
+    ).toBe(true)
+    const files = fs.readdirSync(second.paths.dir, { recursive: true }) as string[]
+    expect(files.some((file) => file.endsWith("stdout.log"))).toBe(true)
+    expect(files.some((file) => file.endsWith("stderr.log"))).toBe(true)
+  })
+  it("never caches a secret scanner's raw output", async () => {
+    const root = tempDir()
+    const value = manifest("secret-demo", {
+      capabilities: ["secrets"],
+      command: {
+        argv: ["node", "-e", `process.stdout.write(${JSON.stringify(sarifWithOneResult)})`, "{target}"],
+        parser: "sarif",
+      },
+    })
+    const plugin = fixture(root, value)
+    const cache = new CacheStore(path.join(tempDir(), "cache"), { maxEntries: 10, maxBytes: 1024 * 1024 })
+    const first = await runScan({ ...options(root, [plugin]), cache })
+    expect(first.plugins[0]?.outcome).toBe("findings")
+    const second = await runScan({ ...options(root, [plugin]), cache })
+    expect(second.plugins[0]?.outcome).toBe("findings")
+    expect(
+      readTrace(second.paths.tracePath).some((event) => JSON.stringify(event.data ?? {}).includes("plugin:cache-hit")),
+    ).toBe(false)
+    expect(cache.size).toBe(0)
   })
   it("times out a code plugin that never finishes", async () => {
     const root = tempDir()

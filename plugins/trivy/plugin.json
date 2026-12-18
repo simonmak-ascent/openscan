@@ -3,12 +3,13 @@
   "id": "trivy",
   "name": "Trivy",
   "version": "0.1.0",
-  "description": "Finds vulnerable dependencies, container issues, IaC misconfigurations and secrets; all three result kinds normalise into the shared finding schema with fixed-version hints.",
+  "description": "Finds vulnerable dependencies, container issues, IaC misconfigurations and secrets; all four result kinds normalise into the shared finding schema with fixed-version hints.",
   "kind": "command",
   "capabilities": [
     "dependencies",
     "container",
-    "iac"
+    "iac",
+    "secrets"
   ],
   "targets": [
     "path"

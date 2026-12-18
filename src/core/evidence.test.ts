@@ -5,6 +5,9 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import {
   aiDirectory,
+  appendPrivate,
+  assertRealDirChain,
+  openPrivate,
   createRunPaths,
   pruneRuns,
   runDirectory,
@@ -144,5 +147,55 @@ describe("runDirectory", () => {
 describe("aiDirectory", () => {
   it("is the ai subdirectory of a run", () => {
     expect(aiDirectory("/runs/x")).toBe(path.join("/runs/x", "ai"))
+  })
+})
+
+describe("openPrivate and appendPrivate", () => {
+  it("streams into a new 0600 file and appends to it", () => {
+    const file = path.join(tempDir(), "nested", "stream.log")
+    const fd = openPrivate(file)
+    fs.writeSync(fd, "first")
+    fs.closeSync(fd)
+    appendPrivate(file, "-second")
+    expect(fs.readFileSync(file, "utf8")).toBe("first-second")
+    expect(fs.statSync(file).mode & 0o777).toBe(0o600)
+  })
+
+  it("refuses an existing file and a symlink", () => {
+    const dir = tempDir()
+    const file = path.join(dir, "once.log")
+    fs.closeSync(openPrivate(file))
+    expect(() => openPrivate(file)).toThrow(/EEXIST/)
+    const real = path.join(dir, "real.log")
+    fs.writeFileSync(real, "x")
+    const link = path.join(dir, "link.log")
+    fs.symlinkSync(real, link)
+    expect(() => appendPrivate(link, "y")).toThrow(/ELOOP|EEXIST|ENOENT/)
+    expect(fs.readFileSync(real, "utf8")).toBe("x")
+  })
+})
+
+describe("store path guard", () => {
+  it("refuses a symlinked or dangling .openscan", () => {
+    const outside = tempDir()
+    const root = tempDir()
+    fs.symlinkSync(outside, path.join(root, ".openscan"))
+    expect(() => createRunPaths(root)).toThrow(/not a real directory/)
+    expect(() => runDirectory(root, "20260101T000000Z-aaaaaa")).toThrow(/not a real directory/)
+    const dangling = tempDir()
+    fs.symlinkSync(path.join(dangling, "missing"), path.join(dangling, ".openscan"))
+    expect(() => createRunPaths(dangling)).toThrow(/not a real directory/)
+  })
+})
+
+describe("assertRealDirChain", () => {
+  it("walks an in-root component whose name starts with two dots", () => {
+    const outside = tempDir()
+    const root = tempDir()
+    // `..reports` is inside root; only a real `..` segment means "outside".
+    fs.symlinkSync(outside, path.join(root, "..reports"))
+    expect(() => assertRealDirChain(root, path.join(root, "..reports", "x"))).toThrow(
+      /not a real directory/,
+    )
   })
 })

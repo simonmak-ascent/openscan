@@ -52,7 +52,9 @@ export function options(root: string, plugins: RegisteredPlugin[]): RunnerOption
       codeTimeoutMs: 5_000,
       maxStdoutBytes: 1024 * 1024,
       maxStderrBytes: 64 * 1024,
+      budgetMs: 0,
       keepRuns: 10,
+      cache: false,
     },
   }
 }

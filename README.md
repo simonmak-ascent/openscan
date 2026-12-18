@@ -272,7 +272,7 @@ pinned versions table.
 node src/cli.ts scan --target <dir|url> [--plugin <id>]... [--preset owasp-l1|owasp-l2] [--format json|sarif|pdf]
      [--output <file>] [--sort relevance|severity] [--explain] [--fail-on <severity>]
      [--scope-note <text>] [--scope-owner <who>] [--authorization <file>]
-     [--allow-active] [--allow-remote]
+     [--allow-active] [--allow-remote] [--max-duration <ms>]
 node src/cli.ts doctor [--json]       # every tool's availability, version and install hint
 node src/cli.ts plugins list [--json] | plugins validate <dir> | plugins init <id>
 node src/cli.ts targets list [--json]
@@ -292,6 +292,9 @@ node src/cli.ts serve [--port 3001]
 - `--format pdf` writes `openscan-<runId>.pdf` (or `--output`); it is deterministic and
   dependency-free.
 - `--allow-active` is required before any DAST plugin (like `nuclei`, `zap-baseline` or `zap-full`) will run.
+- `--max-duration <ms>` bounds the whole run (0 = off); a killed adapter keeps its partial findings.
+- `report --targets <file> [--target-concurrency <n>]` scans targets through a bounded pool and
+  prunes runs once at the end.
 - `--authorization <file>` bounds a run to a recorded authorisation scope (hosts, ports, path
   prefixes, validity window). It never replaces `--allow-active` / `--allow-remote`.
 - `doctor [--json]` checks every catalogued tool and never installs anything.
@@ -409,7 +412,7 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 | secrets | gitleaks | `gitleaks-json` | yes |
 | secrets | kubera | `sarif` (shared) | no |
 | secrets | trufflehog | `trufflehog-jsonl` | no |
-| dependencies, container, iac | trivy | `trivy-json` | yes |
+| dependencies, container, iac, secrets | trivy | `trivy-json` | yes |
 | dependencies | osv-scanner, pnpm-audit | `osv-json`, `pnpm-audit-json` | yes |
 | dependencies, container | grype | `grype-json` | no |
 | container | dockle | `dockle-json` | no |
@@ -422,7 +425,8 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 | dast (host) | ssh-audit, tlsx | `ssh-audit-json`, `tlsx-jsonl` | no |
 | secrets | betterleaks, patty | `betterleaks-json`, `patty-json` | no |
 | dependencies | cargo-audit, syft, cdxgen, cyclonedx | `cargo-audit-json`; CycloneDX BOM (code plugins) | no |
-| iac | checkov, hadolint | `checkov-json`, `hadolint-json` | no |
+| iac | hadolint | `hadolint-json` | no |
+| iac, secrets | checkov | `checkov-json` | no |
 | dast | nuclei, zap-baseline, zap-full, httpx, wafw00f, dalfox, wapiti, nikto, katana, ffuf | `nuclei-jsonl`, `zap-json`, `httpx-jsonl`, `wafw00f-json`, `dalfox-json`, `wapiti-json`, `nikto-json`, `katana-jsonl`, `ffuf-jsonl` | nuclei (needs `--allow-active`); others no |
 | lab | lab | vitest JSON (code plugin) | via `--plugin lab` |
 

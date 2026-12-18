@@ -9,6 +9,8 @@ import fs from "node:fs"
 import path from "node:path"
 import { z } from "zod"
 
+import { all, has, last, numberFlag, parseArgs, type ParsedArgs } from "./core/args.ts"
+import { reportCommand } from "./core/report/batch-command.ts"
 import { runAiExplain } from "./core/ai/annotate.ts"
 import {
   formatMetrics,
@@ -17,6 +19,7 @@ import {
   runSelfTest,
 } from "./core/ai/eval/harness.ts"
 import { compareFindings } from "./core/compare.ts"
+import { assertRealDirChain, writeFileNoFollow } from "./core/evidence.ts"
 import { ConfigError, loadConfig, type LoadedConfig } from "./core/config.ts"
 import { buildDoctorReport, formatDoctorTable } from "./core/doctor.ts"
 import { RegistryError, registryFromConfig } from "./core/registry.ts"
@@ -38,64 +41,9 @@ import type { Finding } from "./core/findings.ts"
 import type { Severity, Target } from "./core/plugin.ts"
 import { DEFAULT_PORT, startServer } from "./web/server.ts"
 
-export interface ParsedArgs {
-  command: string[]
-  flags: Map<string, string[]>
-}
+export { parseArgs, type ParsedArgs } from "./core/args.ts"
 
-function push(map: Map<string, string[]>, key: string, value: string): void {
-  const values = map.get(key) ?? []
-  values.push(value)
-  map.set(key, values)
-}
-
-/** `--flag value`, `--flag=value`, repeated flags accumulate; everything else is positional. */
-export function parseArgs(argv: string[]): ParsedArgs {
-  const command: string[] = []
-  const flags = new Map<string, string[]>()
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index]!
-    if (!arg.startsWith("--")) {
-      command.push(arg)
-      continue
-    }
-    const eq = arg.indexOf("=")
-    if (eq !== -1) {
-      push(flags, arg.slice(2, eq), arg.slice(eq + 1))
-      continue
-    }
-    const next = argv[index + 1]
-    if (next !== undefined && !next.startsWith("--")) {
-      push(flags, arg.slice(2), next)
-      index += 1
-    } else {
-      push(flags, arg.slice(2), "true")
-    }
-  }
-  return { command, flags }
-}
-
-function last(args: ParsedArgs, name: string): string | undefined {
-  return args.flags.get(name)?.at(-1)
-}
-
-function all(args: ParsedArgs, name: string): string[] {
-  return args.flags.get(name) ?? []
-}
-
-function has(args: ParsedArgs, name: string): boolean {
-  return args.flags.has(name)
-}
-
-function numberFlag(args: ParsedArgs, name: string): number | undefined {
-  const raw = last(args, name)
-  if (raw === undefined) return undefined
-  const value = Number(raw)
-  if (!Number.isInteger(value) || value <= 0) throw new Error(`--${name} needs a positive integer`)
-  return value
-}
-
-async function scan(args: ParsedArgs, root: string): Promise<number> {
+async function scan(args: ParsedArgs, root: string, internal: { deferPrune?: boolean } = {}): Promise<number> {
   const targetArg = last(args, "target")
   if (targetArg === undefined) {
     console.error("scan: --target is required (a target directory or an http(s) URL)")
@@ -206,6 +154,17 @@ async function scan(args: ParsedArgs, root: string): Promise<number> {
   // leave stale once-listeners behind.
   const concurrency = numberFlag(args, "concurrency")
   const keepRuns = numberFlag(args, "keep-runs")
+  // 0 is the documented "off" value, so this flag cannot use numberFlag (which rejects <= 0).
+  const maxDurationRaw = last(args, "max-duration")
+  let budgetMs: number | undefined
+  if (maxDurationRaw !== undefined) {
+    const parsed = Number(maxDurationRaw)
+    if (!Number.isInteger(parsed) || parsed < 0) {
+      console.error("scan: --max-duration needs a non-negative integer (ms)")
+      return 1
+    }
+    budgetMs = parsed
+  }
   const authorizationFile = last(args, "authorization")
   let authorization: LoadedScope | undefined
   let authorizationNow: Date | undefined
@@ -233,11 +192,15 @@ async function scan(args: ParsedArgs, root: string): Promise<number> {
   const onSignal = (): void => controller.abort()
   process.once("SIGINT", onSignal)
   process.once("SIGTERM", onSignal)
+  // One probe per selected plugin for the whole command: the run and the report share it.
+  const inventory = buildToolInventory(runnableSelection)
   const result = await runScan({
     root,
     signal: controller.signal,
     target,
     plugins: runnableSelection,
+    tools: inventory,
+    ...(internal.deferPrune === true ? { prune: false } : {}),
     pluginArgs: loaded.config.plugins.args,
     allowActive,
     ...(authorization === undefined ? {} : { authorization }),
@@ -259,6 +222,7 @@ async function scan(args: ParsedArgs, root: string): Promise<number> {
       ...loaded.settings,
       ...(concurrency !== undefined ? { concurrency } : {}),
       ...(keepRuns !== undefined ? { keepRuns } : {}),
+      ...(budgetMs !== undefined ? { budgetMs } : {}),
     },
     log: (message) => console.error(message),
   }).finally(() => {
@@ -275,7 +239,6 @@ async function scan(args: ParsedArgs, root: string): Promise<number> {
     console.error(`scan: unknown --fail-on severity ${failOn}`)
     return 1
   }
-  const inventory = buildToolInventory(runnableSelection)
   const scanReport = buildReport(result, inventory)
   const sorted = { ...scanReport, findings: sortFindings(scanReport.findings, sortMode) }
   const body: string | Uint8Array =
@@ -292,8 +255,12 @@ async function scan(args: ParsedArgs, root: string): Promise<number> {
   const output = last(args, "output") ?? (format === "pdf" ? `openscan-${result.runId}.pdf` : undefined)
   const explain = has(args, "explain")
   if (output !== undefined) {
-    fs.mkdirSync(path.dirname(path.resolve(root, output)), { recursive: true })
-    fs.writeFileSync(path.resolve(root, output), body, { mode: 0o600 })
+    const outFile = path.resolve(root, output)
+    // A planted link inside the scanned tree is refused; an operator-chosen path outside it is not.
+    assertRealDirChain(root, path.dirname(outFile))
+    fs.mkdirSync(path.dirname(outFile), { recursive: true })
+    // O_NOFOLLOW: a symlink planted at the output name must not redirect the report.
+    writeFileNoFollow(outFile, body)
     console.error(`scan ${result.runId}: ${result.findings.length} finding(s) → ${output}`)
   } else if (explain) {
     // Keep stdout to the explanation only; the machine report goes to stderr.
@@ -478,105 +445,6 @@ function compareCommand(args: ParsedArgs, root: string): number {
  * `report` drives the normal scan pipeline once per target from a targets file and writes one
  * report per target plus an index. It reuses `scan()` rather than duplicating the pipeline.
  */
-async function reportCommand(args: ParsedArgs, root: string): Promise<number> {
-  const targetsFile = last(args, "targets")
-  if (targetsFile === undefined) {
-    console.error("report: --targets <file> is required")
-    return 1
-  }
-  const file = path.resolve(root, targetsFile)
-  if (!fs.existsSync(file)) {
-    console.error(`report: no such targets file ${targetsFile}`)
-    return 1
-  }
-  const { targets, errors } = parseTargetList(fs.readFileSync(file, "utf8"))
-  const keepGoing = has(args, "keep-going")
-  for (const entry of errors) console.error(`report: line ${entry.line}: ${entry.error} (${entry.raw})`)
-  if (errors.length > 0 && !keepGoing) {
-    console.error("report: fix the lines above or pass --keep-going")
-    return 1
-  }
-  if (targets.length === 0) {
-    console.error("report: no valid targets")
-    return 1
-  }
-  const format = last(args, "format") ?? "json"
-  if (format !== "json" && format !== "sarif" && format !== "pdf") {
-    console.error(`report: unknown format ${format} (json, sarif or pdf)`)
-    return 1
-  }
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*$/, "").replace("T", "-")
-  const outputDir = path.resolve(root, last(args, "output-dir") ?? path.join(".openscan", "reports", stamp))
-  fs.mkdirSync(outputDir, { recursive: true })
-
-  const passThrough: string[] = []
-  for (const id of all(args, "plugin")) passThrough.push("--plugin", id)
-  for (const flag of ["allow-active", "allow-remote"]) {
-    if (has(args, flag)) passThrough.push(`--${flag}`)
-  }
-  for (const flag of ["preset", "sort", "fail-on", "concurrency"]) {
-    const value = last(args, flag)
-    if (value !== undefined) passThrough.push(`--${flag}`, value)
-  }
-  for (const flag of ["scope-note", "scope-owner", "authorization"]) {
-    const value = last(args, flag)
-    if (value !== undefined) passThrough.push(`--${flag}`, value)
-  }
-
-  const rows: BatchReportRow[] = []
-  for (const target of targets) {
-    console.error(`report: scanning ${target.raw}`)
-    const jsonFile = path.join(outputDir, `${target.id}.json`)
-    const scanTarget = target.kind === "host" ? `host:${target.value}` : target.raw
-    const exitCode = await scan(
-      parseArgs(["--target", scanTarget, "--format", "json", "--output", jsonFile, ...passThrough]),
-      root,
-    )
-    let runId: string | undefined
-    let total = 0
-    let bySeverity: Record<string, number> = {}
-    let reportName = path.basename(jsonFile)
-    if (fs.existsSync(jsonFile)) {
-      const parsed = JSON.parse(fs.readFileSync(jsonFile, "utf8")) as {
-        runId: string
-        summary: { total: number; bySeverity: Record<string, number> }
-      } & Parameters<typeof renderJson>[0]
-      runId = parsed.runId
-      total = parsed.summary.total
-      bySeverity = parsed.summary.bySeverity
-      if (format !== "json") {
-        const trace = readTrace(path.join(root, ".openscan", "runs", parsed.runId, "trace.jsonl"))
-        const tools = parsed.tools ?? []
-        const body =
-          format === "sarif"
-            ? renderSarif(parsed)
-            : renderPdf({
-                report: parsed,
-                overview: buildOverview({ runId: parsed.runId, findings: parsed.findings }, tools),
-                tools,
-                trace,
-              })
-        const out = path.join(outputDir, `${target.id}.${format === "sarif" ? "sarif.json" : "pdf"}`)
-        fs.writeFileSync(out, body, { mode: 0o600 })
-        reportName = path.basename(out)
-      }
-    }
-    rows.push({
-      target: target.raw,
-      id: target.id,
-      ...(runId !== undefined ? { runId } : {}),
-      exitCode,
-      total,
-      bySeverity,
-      report: reportName,
-    })
-  }
-  const index = renderIndex(rows, format)
-  fs.writeFileSync(path.join(outputDir, "index.json"), index.json, { mode: 0o600 })
-  fs.writeFileSync(path.join(outputDir, "index.md"), index.markdown, { mode: 0o600 })
-  console.error(`report: ${rows.length} target(s) → ${path.relative(root, outputDir)}`)
-  return rows.some((row) => row.exitCode !== 0) ? 1 : 0
-}
 
 function traceCommand(args: ParsedArgs, root: string): number {
   const id = args.command[1]
@@ -737,13 +605,14 @@ export function help(): string {
     "All commands:",
     "  scan --target <dir|url|host:name> [--plugin <id>]... [--preset owasp-l1|owasp-l2]",
     "       [--format json|sarif|pdf] [--output <file>]",
-    "       [--sort relevance|severity] [--explain] [--allow-active] [--allow-remote]",
+    "       [--sort relevance|severity] [--explain] [--allow-active] [--allow-remote] [--max-duration <ms>]",
     "       [--scope-note <text>] [--scope-owner <who>] [--authorization <file>]",
     "  plugins list [--json] | plugins validate <dir> | plugins init <id>",
     "  targets list [--json]",
     "  report --targets <file> [--format json|sarif|pdf] [--output-dir <dir>] [--keep-going]",
     "         [--plugin <id>]... [--preset <p>] [--sort <m>] [--fail-on <severity>] [--concurrency <n>]",
-    "         [--allow-active] [--allow-remote] [--scope-note <text>] [--scope-owner <who>] [--authorization <file>]",
+    "         [--allow-active] [--allow-remote] [--max-duration <ms>] [--target-concurrency <n>]",
+    "         [--scope-note <text>] [--scope-owner <who>] [--authorization <file>]",
     "  trace <runId> [--json]    the checkpoints a run recorded",
     "  compare <runA> <runB> [--json]  new, fixed and unchanged findings between two runs",
     "  ai explain <runId> [--json] [--base-url <url>] [--model <name>] [--api-key-env <NAME>]",
@@ -780,7 +649,7 @@ export async function main(argv: string[], root: string = process.cwd()): Promis
         if (sub === "validate") return configValidate(root)
         break
       case "report":
-        return await reportCommand(args, root)
+        return await reportCommand(args, root, { scan })
       case "trace":
         return traceCommand(args, root)
       case "compare":

@@ -61,6 +61,16 @@ describe("loadConfig", () => {
     expect(loadConfig(tempDir()).settings.codeTimeoutMs).toBe(DEFAULTS.codeTimeoutMs)
   })
 
+  it("reads scan.budgetMs, defaulting to 0, and rejects a negative value", () => {
+    const dir = tempDir()
+    writeJson(path.join(dir, "openscan.config.json"), { scan: { budgetMs: 600_000 } })
+    expect(loadConfig(dir).settings.budgetMs).toBe(600_000)
+    expect(loadConfig(tempDir()).settings.budgetMs).toBe(0)
+    const bad = tempDir()
+    writeJson(path.join(bad, "openscan.config.json"), { scan: { budgetMs: -1 } })
+    expect(() => loadConfig(bad)).toThrow(ConfigError)
+  })
+
   it("rejects an unknown key, naming the file", () => {
     const dir = tempDir()
     writeJson(path.join(dir, "openscan.config.json"), { scans: {} })

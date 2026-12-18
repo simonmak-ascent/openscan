@@ -17,7 +17,7 @@ Related pages: [OWASP Top 10:2025 mapping](owasp-top10-2025.html) ·
 |---|---|---|---|---|---|
 | [semgrep](https://semgrep.dev) | sast | `semgrep` | `pipx install semgrep` | `semgrep-json` | yes |
 | [gitleaks](https://gitleaks.io) | secrets | `gitleaks` | `brew install gitleaks` (or release binary) | `gitleaks-json` | yes |
-| [trivy](https://trivy.dev) | dependencies, container, iac | `trivy` | `brew install trivy` | `trivy-json` | yes |
+| [trivy](https://trivy.dev) | dependencies, container, iac, secrets | `trivy` | `brew install trivy` | `trivy-json` | yes |
 | [osv-scanner](https://google.github.io/osv-scanner/) | dependencies | `osv-scanner` | `go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest` | `osv-json` | yes |
 | [pnpm-audit](https://pnpm.io/cli/audit) | dependencies | `pnpm` | pnpm is already required | `pnpm-audit-json` | yes |
 | [nuclei](https://docs.projectdiscovery.io/opensource/nuclei/overview) | dast | `nuclei` | `go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest` | `nuclei-jsonl` | yes (needs `--allow-active`) |
@@ -26,7 +26,7 @@ Related pages: [OWASP Top 10:2025 mapping](owasp-top10-2025.html) ·
 | [gosec](https://securego.io) | sast | `gosec` | `go install github.com/securego/gosec/v2/cmd/gosec@latest` | `sarif` (shared) | no |
 | [trufflehog](https://trufflesecurity.com/trufflehog) | secrets | `trufflehog` | `go install github.com/trufflesecurity/trufflehog/v3@latest` | `trufflehog-jsonl` | no |
 | [grype](https://anchore.com/opensource/) | dependencies, container | `grype` | `brew install grype` | `grype-json` | no |
-| [checkov](https://www.checkov.io) | iac | `checkov` | `pipx install checkov` | `checkov-json` | no |
+| [checkov](https://www.checkov.io) | iac, secrets | `checkov` | `pipx install checkov` | `checkov-json` | no |
 | [hadolint](https://hadolint.github.io/hadolint/) | iac | `hadolint` | `brew install hadolint` | `hadolint-json` | no |
 | [zap-full](https://www.zaproxy.org/) | dast (active) | `zap-full-scan.py` | ZAP full scan script (container ships ZAP locally) | `zap-json` | no (needs `--allow-active`) |
 | [zap-baseline](https://www.zaproxy.org/) | dast | `zap-baseline.py` | Host: ZAP's `zap-baseline.py` (needs Docker and `pip install zaproxy`); the container image installs ZAP locally with no Docker daemon (docs/container.md) | `zap-json` | no (needs `--allow-active`) |
@@ -133,7 +133,7 @@ flowchart LR
   CMD --> E["raw report kept in evidence only"]
 ```
 
-### trivy — dependencies, container, IaC
+### trivy — dependencies, container, IaC, secrets
 
 ```mermaid
 flowchart LR
@@ -239,7 +239,7 @@ flowchart LR
   CMD -.-> DB["downloads vulnerability DB on first use"]
 ```
 
-### checkov — IaC (opt-in)
+### checkov — IaC, secrets (opt-in)
 
 ```mermaid
 flowchart LR

@@ -134,6 +134,8 @@ export interface ExecResult {
   stderr: string
   timedOut: boolean
   truncated: boolean
+  /** True when the caller signal (a run deadline) stopped the child. */
+  aborted?: boolean
 }
 
 export interface RunContext {

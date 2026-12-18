@@ -28,8 +28,33 @@ export type VersionProbe = (binary: string) => string | undefined
 const PROBE_TIMEOUT_MS = 3_000
 const VERSION_MAX = 120
 
-/** Default probe: one spawn, PATH only, no shell. */
+const probeCache = new Map<string, string | undefined>()
+const probeStats = { hits: 0, misses: 0 }
+
+/** The default probe's cache counters (process lifetime; an injected probe is never cached). */
+export function probeCacheStats(): { hits: number; misses: number } {
+  return { ...probeStats }
+}
+
+export function clearProbeCache(): void {
+  probeCache.clear()
+  probeStats.hits = 0
+  probeStats.misses = 0
+}
+
+/** Default probe: one spawn per binary per process, PATH only, no shell. */
 export const probeVersion: VersionProbe = (binary) => {
+  if (probeCache.has(binary)) {
+    probeStats.hits += 1
+    return probeCache.get(binary)
+  }
+  probeStats.misses += 1
+  const value = probeUncached(binary)
+  probeCache.set(binary, value)
+  return value
+}
+
+function probeUncached(binary: string): string | undefined {
   if (!binaryAvailable(binary)) return undefined
   const result = spawnSync(binary, ["--version"], {
     timeout: PROBE_TIMEOUT_MS,

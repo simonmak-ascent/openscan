@@ -3,12 +3,19 @@
   "id": "checkov",
   "name": "Checkov",
   "version": "0.1.0",
-  "description": "Infrastructure-as-code policy scanning via Checkov JSON output; failed checks become findings with file, line range start and check id. Not default-enabled because policy packs are large and slower on first run.",
+  "description": "Infrastructure-as-code policy and secret scanning via Checkov JSON output; failed checks become findings with file, line range start and check id. Not default-enabled because policy packs are large and slower on first run.",
   "kind": "command",
-  "capabilities": ["iac"],
-  "targets": ["path"],
+  "capabilities": [
+    "iac",
+    "secrets"
+  ],
+  "targets": [
+    "path"
+  ],
   "requires": {
-    "binaries": ["checkov"]
+    "binaries": [
+      "checkov"
+    ]
   },
   "install": {
     "hint": "pipx install checkov",
@@ -21,10 +28,18 @@
   },
   "valueAdd": "Flattens Checkov's framework results (object or array) into the shared finding schema with check ids, line starts and guideline remediation links.",
   "command": {
-    "argv": ["checkov", "--directory={target}", "-o", "json"],
+    "argv": [
+      "checkov",
+      "--directory={target}",
+      "-o",
+      "json"
+    ],
     "parser": "checkov-json",
     "exitCodes": {
-      "findings": [0, 1]
+      "findings": [
+        0,
+        1
+      ]
     }
   }
 }

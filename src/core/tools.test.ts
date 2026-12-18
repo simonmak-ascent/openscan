@@ -4,7 +4,12 @@ import { describe, expect, it } from "vitest"
 
 import type { RegisteredPlugin } from "./registry.ts"
 import { PluginManifestSchema } from "./schema.ts"
-import { buildToolInventory, resolveToolVersion } from "./tools.ts"
+import {
+  buildToolInventory,
+  clearProbeCache,
+  probeCacheStats,
+  resolveToolVersion,
+} from "./tools.ts"
 
 function plugin(id: string, extra: Record<string, unknown> = {}): RegisteredPlugin {
   const manifest = PluginManifestSchema.parse({
@@ -128,5 +133,20 @@ describe("built-in plugin manifests", () => {
     expect(defaultEnabled, "pie default-enabled").toBe(enabledCommand.length)
     expect(optIn, "pie opt-in").toBe(command.length - enabledCommand.length)
     expect(pieTotal, "pie total").toBe(command.length)
+  })
+})
+
+describe("probe memo", () => {
+  it("caches the default probe per binary and counts hits and misses", () => {
+    clearProbeCache()
+    const plugins = [
+      plugin("a", { requires: { binaries: ["node"] } }),
+      plugin("b", { requires: { binaries: ["node"] } }),
+    ]
+    buildToolInventory(plugins)
+    buildToolInventory(plugins)
+    const stats = probeCacheStats()
+    expect(stats.misses).toBe(1)
+    expect(stats.hits).toBe(3)
   })
 })
