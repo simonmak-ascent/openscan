@@ -36,7 +36,7 @@ Related pages: [OWASP Top 10:2025 mapping](owasp-top10-2025.html) ·
 | [dalfox](https://dalfox.hahwul.com) | dast | `dalfox` | go install github.com/hahwul/dalfox/v2@latest | `dalfox-json` | no |
 | [dockle](https://github.com/goodwithtech/dockle) | container | `dockle` | brew install goodwithtech/r/dockle | `dockle-json` | no |
 | [wapiti](https://wapiti-scanner.github.io/) | dast | `wapiti` | pipx install wapiti3 | `wapiti-json` | no |
-| [nikto](https://cirt.net/Nikto2) | dast | `nikto` | Install Nikto (Perl) | `nikto-json` | no |
+| [nikto](https://cirt.net/Nikto2) | dast | `nikto` | Install Nikto (Perl) | `nikto-xml` | no |
 | [kubescape](https://kubescape.io) | iac, container | `kubescape` | Kubescape release binary | `kubescape-json` | no |
 | [kics](https://www.kics.io) | iac | `kics` | KICS release binary | `kics-json` | no |
 | [ssh-audit](https://github.com/jtesta/ssh-audit) | dast | `ssh-audit` | `pipx install ssh-audit` | `ssh-audit-json` | no (host target) |

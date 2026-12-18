@@ -33,6 +33,14 @@ All notable changes to OpenScan are recorded here. The format follows
   `src/cli/scan-command.ts` and the `ai` command group in `src/cli/ai-command.ts`; the file-size
   allowlist entry for `cli.ts` is removed.
 
+### Fixed
+
+- nikto plugin: read nikto's XML report instead of its JSON report. nikto's JSON writer is
+  intermittent (it has produced 0-byte reports against a live target) and nikto before 2.6 cannot
+  write JSON at all, while XML was complete on every attempt and in every version tested. A new
+  bounded, dependency-free `nikto-xml` parser reads it (CDATA literal, no DTD resolution, no entity
+  expansion, byte/item/field caps); `nikto-json` stays registered for third-party manifests.
+
 ## [1.1.0] - 2026-12-17
 
 The suite release: 62 tool adapters (63 plugins with the demo lab), a container that bundles the

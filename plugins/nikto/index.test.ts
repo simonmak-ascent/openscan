@@ -44,14 +44,18 @@ describe("nikto adapter", () => {
       signal: new AbortController().signal,
       exec: async (command, args) => {
         seen = { command, args }
-        fs.writeFileSync(path.join(evidenceDir, "nikto.json"), JSON.stringify([{ id: "1", msg: "Missing header", uri: "/" }]))
+        fs.writeFileSync(
+          path.join(evidenceDir, "nikto.xml"),
+          `<?xml version="1.0" ?>\n<niktoscans>\n<niktoscan version="2.6.1">\n<scandetails targetip="127.0.0.1" targethostname="localhost" targetport="8000">\n<item id="1" method="GET">\n<description>Missing header</description>\n<uri>/</uri>\n</item>\n</scandetails>\n</niktoscan>\n</niktoscans>\n`,
+        )
         return { code: 0, signal: null, stdout: "", stderr: "", timedOut: false, truncated: false }
       },
     }
     const findings = await plugin.run(ctx)
     expect(seen?.command).toBe("nikto")
-    expect(seen?.args.slice(0, 2)).toEqual(['-h', 'http://127.0.0.1:8000/'])
     expect(seen?.args.slice(0, 2)).toEqual(["-h", "http://127.0.0.1:8000/"])
+    expect(seen?.args).toContain("xml")
+    expect(seen?.args[seen.args.indexOf("-o") + 1]).toMatch(/nikto\.xml$/)
     expect(findings[0]).toMatchObject({ rule: "1", severity: "medium", url: "/" })
   })
 })

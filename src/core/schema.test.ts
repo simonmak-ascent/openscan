@@ -120,6 +120,7 @@ describe("PluginManifestSchema", () => {
       "ssh-audit-json",
       "kubescape-json",
       "nikto-json",
+      "nikto-xml",
       "wapiti-json",
       "kics-json",
       "dockle-json",
