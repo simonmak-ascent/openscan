@@ -57,7 +57,7 @@ export class TraceWriter {
     this.file = file
     this.#fd = fs.openSync(
       file,
-      fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_APPEND,
+      fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_APPEND | fs.constants.O_NOFOLLOW,
       0o600,
     )
     fs.chmodSync(file, 0o600)
