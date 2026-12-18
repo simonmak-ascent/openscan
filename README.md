@@ -29,6 +29,7 @@ is not certified against any standard and does not claim to be one.
 - [One scan, step by step](#one-scan-step-by-step)
 - [Tools, parsers and capabilities](#tools-parsers-and-capabilities)
 - [Quick start](#quick-start)
+- [Use it with an LLM](#use-it-with-an-llm)
 - [Container (the tool set bundled)](#container-the-tool-set-bundled)
 - [OWASP ASVS 5.0 Level 1/2](#owasp-asvs-50-level-12)
 - [Commands](#commands)
@@ -223,6 +224,23 @@ be deployed. Its own README is at `targets/owasp-lab/README.md`.
 `pnpm dlx @simonmak-ascent/openscan --help`), then `openscan doctor`. Build the tarball locally
 with `pnpm pack`; `pnpm run check:pack` verifies its contents, and `pnpm test:e2e` runs the offline
 release end-to-end check. The release checklist is [`docs/release.md`](docs/release.md).
+
+## Use it with an LLM
+
+OpenScan is built to be driven by an LLM agent as well as by hand: the scan and run-inspection commands have machine-readable output (`scan --format json|sarif`, `doctor`/`trace`/`compare`/`ai explain --json`) and every command has a documented exit code (`0` ok, `1` usage/run error, `2` with `--fail-on`). Install it, then paste a prompt like one of these into your agent:
+
+```text
+Run `openscan doctor --json` and list the missing tools with their install hints. Do not install anything.
+```
+
+```text
+Scan this repository read-only with `openscan scan --target . --format json --output
+/tmp/openscan.json` (a path target is a directory containing `target.json`, e.g.
+`{"id":"repo","kind":"path","path":"."}` at the repo root), then report the exit code and the five
+highest-relevance findings with file:line and a one-line next step.
+```
+
+Keep an agent on a leash: it must never add `--allow-active` or `--allow-remote` without your explicit approval, it must quote each command's exit code, and its summary is advisory. For the full prompt set (local-model triage, comparing runs, a reusable template) see [`docs/use-with-llms.md`](docs/use-with-llms.md) or the [rendered page](https://simonmak-ascent.github.io/openscan/use-with-llms.html).
 
 ## Container (the tool set bundled)
 
