@@ -121,6 +121,7 @@ function findingBlock(finding: Finding, tool: ToolInfo | undefined, number: numb
     lines.push(line(`Found by: ${finding.plugin}`))
   }
   if (finding.cwe.length > 0) lines.push(line(`CWE: ${finding.cwe.join(", ")}`))
+  if (finding.firstSeen !== undefined) lines.push(line(`First seen: ${finding.firstSeen.slice(0, 10)}`))
   if (finding.evidence.length > 0) lines.push(line(`Evidence: ${finding.evidence.join(", ")}`))
   return lines
 }

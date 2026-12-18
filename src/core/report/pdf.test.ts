@@ -172,6 +172,14 @@ describe("the PDF writer", () => {
     expect(bytes).toContain("merged from 2 findings")
   })
 
+  it("prints the first-seen date when the run store knows it", () => {
+    const aged = finding({ title: "Aged", firstSeen: "2026-12-15T00:00:00.000Z" })
+    const bytes = Buffer.from(
+      renderPdf({ report: { ...report, findings: [aged] }, overview, tools, trace }),
+    ).toString("latin1")
+    expect(bytes).toContain("First seen: 2026-12-15")
+  })
+
   it("keeps the fixture page list countable", () => {
     expect(buildPdfPages({ report, overview, tools, trace })).toHaveLength(9 + findings.length)
   })

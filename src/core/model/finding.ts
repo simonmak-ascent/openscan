@@ -34,6 +34,8 @@ export interface Finding {
   corroboration: number
   /** False when the fingerprint appeared in the previous run for this target. */
   newSinceBaseline?: boolean
+  /** ISO time this fingerprint was first seen for this target, from the run store. */
+  firstSeen?: string
   /** Canonical OWASP ASVS 5.0.0 requirement ids this finding is reported against. */
   asvs?: string[]
 }

@@ -37,6 +37,7 @@ export const GoldFindingSchema = z
     fixable: z.boolean().optional(),
     corroboration: z.number().int().positive(),
     newSinceBaseline: z.boolean().optional(),
+    firstSeen: z.string().optional(),
     asvs: z.array(z.string()).optional(),
     expectedVerdict: TriageSchema,
     expectedRationale: z.string().min(1),

@@ -21,6 +21,7 @@ import { HostSchema } from "../core/schema.ts"
 import { assertTargetAllowed, loadTarget } from "../core/target.ts"
 import { decide, loadScope, type LoadedScope } from "../core/scope.ts"
 import { GIT_RANGE, changedFiles, relativeTo, withinRange, type ChangedFile } from "../core/diff.ts"
+import { firstSeen } from "../core/run/history.ts"
 import { applySuppressions } from "../core/triage.ts"
 import type { Severity, Target } from "../core/plugin.ts"
 
@@ -203,6 +204,9 @@ export async function scan(args: ParsedArgs, root: string, internal: { deferPrun
   process.once("SIGTERM", onSignal)
   // One probe per selected plugin for the whole command: the run and the report share it.
   const inventory = buildToolInventory(runnableSelection)
+  // Read history before the run: the run prunes old runs, and a finding seen in a pruned run
+  // would otherwise be dated to today. The post-run map adds the current run.
+  const seenBefore = firstSeen(root, target)
   const result = await runScan({
     root,
     signal: controller.signal,
@@ -266,7 +270,17 @@ export async function scan(args: ParsedArgs, root: string, internal: { deferPrun
     if (inside) inDiff.push(finding)
     else outside.push(finding)
   }
-  const scanReport = buildReport({ ...result, findings: inDiff }, inventory)
+  const seenAt = firstSeen(root, target)
+  const scanReport = buildReport(
+    {
+      ...result,
+      findings: inDiff.map((finding) => {
+        const seen = seenBefore.get(finding.id) ?? seenAt.get(finding.id)
+        return seen === undefined ? finding : { ...finding, firstSeen: seen }
+      }),
+    },
+    inventory,
+  )
   const sorted = {
     ...scanReport,
     findings: sortFindings(scanReport.findings, sortMode),
