@@ -110,4 +110,32 @@ describe("cli command modules", () => {
     })
     expect(errors.some((line) => line.includes("1 outside the diff"))).toBe(true)
   })
+
+  it("dates a finding to the run that first reported it", async () => {
+    const { root, targetDir } = workspace()
+    const out = path.join(root, "aged.json")
+    const run = (): Promise<number> =>
+      scan(parseArgs(["--target", targetDir, "--plugin", "demo", "--format", "json", "--output", out]), root)
+    await expect(run()).resolves.toBe(0)
+    const firstRun = JSON.parse(fs.readFileSync(out, "utf8")) as { findings: { firstSeen?: string }[] }
+    const firstMeta = JSON.parse(
+      fs.readFileSync(path.join(root, ".openscan", "runs", fs.readdirSync(path.join(root, ".openscan", "runs"))[0]!, "run.json"), "utf8"),
+    ) as { startedAt: string }
+    // The current run is part of the history: a brand-new finding is dated to this scan.
+    expect(firstRun.findings[0]?.firstSeen).toBe(firstMeta.startedAt)
+    const runs = fs.readdirSync(path.join(root, ".openscan", "runs"))
+    const started = runs
+      .map(
+        (id) =>
+          (
+            JSON.parse(fs.readFileSync(path.join(root, ".openscan", "runs", id, "run.json"), "utf8")) as {
+              startedAt: string
+            }
+          ).startedAt,
+      )
+      .sort()[0]
+    await expect(run()).resolves.toBe(0)
+    const findings = (JSON.parse(fs.readFileSync(out, "utf8")) as { findings: { firstSeen?: string }[] }).findings
+    expect(findings[0]?.firstSeen).toBe(started)
+  })
 })

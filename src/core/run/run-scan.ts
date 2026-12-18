@@ -22,6 +22,7 @@ import { TraceWriter } from "../trace.ts"
 import { preflightPathTarget } from "./preflight.ts"
 import { CacheStore, hashTargetPath, pruneCacheDir } from "../cache.ts"
 import { armDeadline } from "./deadline.ts"
+import { targetMatches } from "./history.ts"
 import { runPlugin } from "./run-plugin.ts"
 import { schedulePlugins } from "./scheduler.ts"
 import type { PluginRunResult, RunnerOptions, RunResult } from "./types.ts"
@@ -97,16 +98,7 @@ export function previousFingerprints(
     if (!fs.existsSync(metaFile) || !fs.existsSync(findingsFile)) continue
     try {
       const meta = JSON.parse(fs.readFileSync(metaFile, "utf8")) as RunMeta
-      const previous = meta.target
-      if (
-        previous === undefined ||
-        meta.finishedAt === undefined ||
-        previous.id !== target.id ||
-        previous.kind !== target.kind ||
-        previous.path !== target.path ||
-        previous.url !== target.url ||
-        previous.host !== target.host
-      ) {
+      if (meta.finishedAt === undefined || !targetMatches(meta.target, target)) {
         continue
       }
       const findings = JSON.parse(fs.readFileSync(findingsFile, "utf8")) as Finding[]

@@ -44,8 +44,9 @@ export function normaliseReport(report: ScanReport, repo: string = process.cwd()
   copy.summary = summary as typeof copy.summary
   copy.findings = copy.findings
     .map((finding) => {
-      const { newSinceBaseline: _baseline, ...rest } = finding
+      const { newSinceBaseline: _baseline, firstSeen: _firstSeen, ...rest } = finding
       void _baseline
+      void _firstSeen
       return rest
     })
     .sort((a, b) => a.id.localeCompare(b.id))
@@ -67,8 +68,9 @@ export function pinReportForRender(report: ScanReport, repo: string = process.cw
   copy.summary.changes = { baseline: false, new: 0, known: 0 }
   copy.findings = copy.findings
     .map((finding) => {
-      const { newSinceBaseline: _baseline, ...rest } = finding
+      const { newSinceBaseline: _baseline, firstSeen: _firstSeen, ...rest } = finding
       void _baseline
+      void _firstSeen
       return rest as typeof finding
     })
     .sort((a, b) => a.id.localeCompare(b.id))
@@ -160,6 +162,8 @@ export function normalisePdf(bytes: Uint8Array, repo: string = process.cwd()): s
   const runId = /\b\d{8}T\d{6}Z-[0-9a-f]{6}\b/.exec(text)?.[0]
   // The rendered date line carries the run's wall-clock time, not just the date.
   let out = text.replace(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/g, (match) => "X".repeat(match.length))
+  // Defense in depth: the report pin strips firstSeen, but a hashed CLI PDF would carry it.
+  out = out.replace(/First seen: \d{4}-\d{2}-\d{2}/g, (match) => "X".repeat(match.length))
   if (runId !== undefined) {
     out = out.split(runId).join("X".repeat(runId.length))
     const date = `${runId.slice(0, 4)}-${runId.slice(4, 6)}-${runId.slice(6, 8)}`

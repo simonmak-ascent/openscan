@@ -86,6 +86,7 @@ function rewritePdf(raw, reps) {
     /\(\d+ new \\267 \d+ known \\\(already present in the previous run\\\)\)/g,
     "(No baseline comparison available for this target.)",
   )
+  body = body.replace(/\(First seen: \d{4}-\d{2}-\d{2}\)/g, "(First seen: YYYY-MM-DD)")
   // Rebuild objects, updating stream lengths and xref offsets after the shorter relative paths.
   const headerMatch = /^(%PDF-\d\.\d\r?\n%[^\n]*\n)/.exec(body)
   if (!headerMatch) throw new Error("PDF header is malformed")
@@ -290,7 +291,10 @@ function generate() {
     const jsonObj = rewriteStrings(JSON.parse(readFileSync(raw.json, "utf8")), reps)
     // Baseline comparison depends on the authoring machine's run history; drop it so the
     // committed example is deterministic everywhere.
-    for (const finding of jsonObj.findings ?? []) delete finding.newSinceBaseline
+    for (const finding of jsonObj.findings ?? []) {
+      delete finding.newSinceBaseline
+      delete finding.firstSeen
+    }
     if (jsonObj.summary !== undefined) delete jsonObj.summary.changes
     writeFileSync(clean.json, `${JSON.stringify(jsonObj, null, 2)}\n`, "utf8")
     const sarifObj = rewriteStrings(JSON.parse(readFileSync(raw.sarif, "utf8")), reps)

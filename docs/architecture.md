@@ -266,7 +266,7 @@ single scan and at the deferred batch drain alike.
 
 | format | consumer | notes |
 |---|---|---|
-| JSON (`--format json`) | scripts, the UI | canonical: `runId`, `target`, `plugins`, `summary` (counts + headline/topActions + `changes`: baseline compared, new vs known), `tools[]`, `findings[]` sorted by relevance |
+| JSON (`--format json`) | scripts, the UI | canonical: `runId`, `target`, `plugins`, `summary` (counts + headline/topActions + `changes`: baseline compared, new vs known + `suppressed`/`outsideDiff`), `tools[]`, `findings[]` sorted by relevance; a finding carries `firstSeen` from the oldest matching run in the store |
 | SARIF 2.1.0 (`--format sarif`) | code scanning and SARIF consumers | `tool.driver.informationUri`, rule `helpUri` from the tool homepage, result `properties.tool`, `runs[0].properties.tools`, `partialFingerprints.openscanFingerprint` |
 | PDF (`--format pdf`) | people | deterministic, zero dependency: cover, contents with internal page links, executive summary, severity dashboard, OWASP table, numbered findings with an index, scope and method, ASVS coverage, glossary and tool inventory, clickable links and PDF bookmarks |
 
