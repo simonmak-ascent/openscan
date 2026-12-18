@@ -12,7 +12,7 @@
  */
 import { loadAsvsRequirements, loadCrosswalk, type AsvsLevel } from "../asvs.ts"
 import type { Capability } from "../plugin.ts"
-import type { ScanReport } from "./json.ts"
+import type { ScanReport } from "../model/report.ts"
 
 export type AsvsCoverageStatus = "reported" | "checked-no-finding" | "not-covered"
 

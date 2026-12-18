@@ -7,7 +7,7 @@
  */
 import type { Finding } from "../findings.ts"
 import type { Severity } from "../plugin.ts"
-import { OPENSCAN_VERSION } from "../runner.ts"
+import { OPENSCAN_VERSION } from "../version.ts"
 import type { ScanReport } from "./json.ts"
 
 export const SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"

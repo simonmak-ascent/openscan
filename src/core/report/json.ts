@@ -9,32 +9,9 @@ import type { ToolInfo } from "../tools.ts"
 import type { RunResult } from "../runner.ts"
 import { buildAsvsCoverage, type AsvsCoverage, type CoveragePlugin } from "./asvs.ts"
 import { buildOverview } from "./overview.ts"
+import type { PluginSummary, ScanReport } from "../model/report.ts"
 
-export interface PluginSummary {
-  plugin: string
-  outcome: string
-  exitCode: number | null
-  timedOut: boolean
-  truncated: boolean
-  durationMs: number
-  findings: number
-}
-
-export interface ScanReport {
-  runId: string
-  target: { id: string; kind: string; path?: string; url?: string; host?: string }
-  plugins: PluginSummary[]
-  /** Counts, plus the plain-language overview built from the same findings. */
-  summary: FindingSummary & {
-    headline: string
-    topActions: string[]
-    explanation: string
-  }
-  tools?: ToolInfo[]
-  /** OWASP ASVS 5.0.0 Level 1/2 coverage (optional; built by `buildReport`). */
-  asvsCoverage?: AsvsCoverage
-  findings: Finding[]
-}
+export type { PluginSummary, ScanReport } from "../model/report.ts"
 
 export function buildReport(result: RunResult, tools: ToolInfo[] = []): ScanReport {
   const target = result.target

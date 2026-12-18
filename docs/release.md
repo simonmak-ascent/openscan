@@ -41,7 +41,7 @@ GitHub (`gh`).
    type-strip `.ts` inside `node_modules`, which is why the published `bin` is the compiled
    `dist/src/cli.js`.
 4. **Version and changelog.** `package.json` `version` is `1.1.0`,
-   `src/core/runner.ts` `OPENSCAN_VERSION` matches it and `CHANGELOG.md` has the `## [1.1.0]` entry.
+   `src/core/version.ts` `OPENSCAN_VERSION` matches it and `CHANGELOG.md` has the `## [1.1.0]` entry.
 5. **Tag.** `git tag -a v1.1.0 -m "OpenScan 1.1.0" && git push origin v1.1.0`.
 6. **Publish.** Use `pnpm publish --access public` (pnpm only; never npm) or create a GitHub
    release with `gh` attached to the tag. Not part of CI; the operator runs it. The package is
