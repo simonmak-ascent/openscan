@@ -8,6 +8,9 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ### Added
 
+- Triage policy: `triage.suppress` in `openscan.config.json` accepts a finding by fingerprint, or
+  by rule with an optional path glob. Accepted findings leave the JSON, SARIF, PDF and web reports
+  and the `--fail-on` exit code, are counted in `summary.suppressed`, and stay in the run store.
 - Report change summary: the JSON and PDF summary state whether a previous run was compared and how
   many findings are new versus known (`summary.changes`), so a reader can tell whether a run got
   better or worse. Counts are 0 when no baseline exists, never a fabricated comparison.

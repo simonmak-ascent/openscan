@@ -46,6 +46,7 @@ const report: ScanReport = {
     byOwasp: { "A03:2025": 1 },
     unmapped: 1,
     changes: { baseline: false, new: 0, known: 0 },
+    suppressed: 0,
     headline: "2 findings",
     topActions: [`fix ${repo}/src/a.ts`],
     explanation: "x",

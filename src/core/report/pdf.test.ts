@@ -68,6 +68,7 @@ const report: ScanReport = {
     byOwasp: { "A05:2025": 1, "A08:2025": 1 },
     unmapped: 0,
     changes: { baseline: true, new: 1, known: 1 },
+    suppressed: 0,
     headline: "2 finding(s)",
     topActions: ["Upgrade the package."],
     explanation: "Severity says how bad a finding is if someone exploits it.",

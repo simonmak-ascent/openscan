@@ -173,6 +173,9 @@ export function buildPdfPages(input: PdfReportInput): PdfPageSpec[] {
             ),
           ]
         : [line("No baseline comparison available for this target.")]),
+      ...(report.summary.suppressed > 0
+        ? [line(`${report.summary.suppressed} finding(s) suppressed by the triage policy in openscan.config.json.`)]
+        : []),
       line("Do this first", { font: "bold", size: 12, gapBefore: 10 }),
       ...(overview.topActions.length === 0
         ? [line("Nothing to fix from this run.")]

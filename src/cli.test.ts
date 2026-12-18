@@ -58,22 +58,7 @@ describe("main", () => {
   })
 })
 
-const SARIF_ONE_HIGH = JSON.stringify({
-  version: "2.1.0",
-  runs: [
-    {
-      tool: { driver: { name: "demo", rules: [{ id: "r1", shortDescription: { text: "R1" } }] } },
-      results: [
-        {
-          ruleId: "r1",
-          level: "error",
-          message: { text: "demo finding" },
-          locations: [{ physicalLocation: { artifactLocation: { uri: "a.ts" }, region: { startLine: 1 } } }],
-        },
-      ],
-    },
-  ],
-})
+import { SARIF_ONE_HIGH } from "./cli/test-helpers.ts"
 
 function workspace(): { root: string; targetDir: string } {
   const root = tempDir()
