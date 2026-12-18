@@ -262,6 +262,20 @@ single scan and at the deferred batch drain alike.
 | doctor | `openscan doctor [--json]`: availability, version and install hint for every catalogued tool; never installs or probes an absent binary |
 | lab | the lab's exploit suite reported as OWASP-mapped findings with evidence |
 
+## Deliberate non-goals
+
+Four things a commercial peer offers that OpenScan does not, each a decision rather than an omission.
+
+**A hosted policy and portfolio layer.** OpenScan is a local CLI with no server, account or upload: a report is a file you keep. There is no cross-team dashboard, central policy engine or shared triage database. The trade is deliberate: nothing leaves the machine, there is no service to trust, and the same binary works offline. Triage state and history are local (`triage.suppress` in the config, runs under `.openscan/runs`), not a multi-tenant service.
+
+**A composite risk score.** Findings are ordered by a documented lexicographic key (severity → confidence → corroboration → fixable → new since baseline), not a 0-100 score. A composite would need weights that local data cannot defend (no EPSS/KEV feed, no asset criticality), and the project treats a made-up score as worse than an explicit order. Severity says how bad a finding is if exploited; it is not a risk score for your setup.
+
+**Compliance mappings beyond OWASP Top 10:2025 and ASVS 5.0.** Peers ship PCI-DSS, ISO 27001 or HIPAA views. OpenScan maps only what it can source: CWE to OWASP Top 10:2025, and ASVS requirement ids from the vendored crosswalk that is labelled as derived. A finding with no mapping is counted as unmapped, never guessed. Adding a framework means adding its authoritative mapping, not a plausible table.
+
+**Its own detection engine.** OpenScan orchestrates open-source tools through plugins and normalises their output; it does not implement its own static or dynamic analysis. The value is one schema, one run record and one report over many engines, and new detection arrives as a plugin rather than as core code.
+
+Where a peer capability was a real gap rather than a choice, the local equivalent is now in the report: triage state, diff scoping, finding age and code flows.
+
 ## Report formats
 
 | format | consumer | notes |
