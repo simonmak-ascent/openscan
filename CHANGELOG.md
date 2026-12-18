@@ -8,6 +8,9 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ### Added
 
+- Report change summary: the JSON and PDF summary state whether a previous run was compared and how
+  many findings are new versus known (`summary.changes`), so a reader can tell whether a run got
+  better or worse. Counts are 0 when no baseline exists, never a fabricated comparison.
 - `scan --authorization <file>`: a strict authorization scope record (hosts, ports, path prefixes,
   validity window) enforced at the CLI and in the runner preflight (`scope-refused` outcome and trace
   event), and recorded in run.json as `scope.authorization`. It bounds a run and never replaces

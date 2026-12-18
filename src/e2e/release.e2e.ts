@@ -140,6 +140,8 @@ try {
     if (tool.versionSource === "binary") tool.version = "<BINARY>"
   }
   pdfReport.findings = [...pdfReport.findings].sort((a, b) => a.id.localeCompare(b.id))
+  // Fixed so the golden hash does not depend on the machine's run history.
+  pdfReport.summary.changes = { baseline: false, new: 0, known: 0 }
   const pdfBytes = renderPdf({
     report: pdfReport,
     overview: buildOverview(pdfReport, pdfReport.tools ?? []),
