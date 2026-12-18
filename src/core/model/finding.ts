@@ -1,5 +1,5 @@
 /** The normalised finding vocabulary: one shape every adapter and report shares. */
-import type { Severity } from "../plugin.ts"
+import type { CodeFlow, Severity } from "../plugin.ts"
 
 export type { Severity }
 
@@ -36,6 +36,8 @@ export interface Finding {
   newSinceBaseline?: boolean
   /** ISO time this fingerprint was first seen for this target, from the run store. */
   firstSeen?: string
+  /** The tool's trace of how the finding was reached, when it reports one. */
+  codeFlows?: CodeFlow[]
   /** Canonical OWASP ASVS 5.0.0 requirement ids this finding is reported against. */
   asvs?: string[]
 }

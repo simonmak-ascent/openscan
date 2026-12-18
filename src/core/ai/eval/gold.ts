@@ -38,6 +38,24 @@ export const GoldFindingSchema = z
     corroboration: z.number().int().positive(),
     newSinceBaseline: z.boolean().optional(),
     firstSeen: z.string().optional(),
+    codeFlows: z
+      .array(
+        z
+          .object({
+            message: z.string().optional(),
+            locations: z.array(
+              z
+                .object({
+                  file: z.string().optional(),
+                  line: z.number().int().positive().optional(),
+                  message: z.string().optional(),
+                })
+                .strict(),
+            ),
+          })
+          .strict(),
+      )
+      .optional(),
     asvs: z.array(z.string()).optional(),
     expectedVerdict: TriageSchema,
     expectedRationale: z.string().min(1),

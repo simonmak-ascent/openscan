@@ -158,6 +158,39 @@ describe("buildSarif", () => {
     scoped.summary.outsideDiff = 2
     const scopedSarif = buildSarif(scoped) as { runs: { properties: { suppressed: number; outsideDiff: number } }[] }
     expect(scopedSarif.runs[0]?.properties).toMatchObject({ suppressed: 1, outsideDiff: 2 })
+    const withFlow = buildReport(result, tools)
+    withFlow.findings = withFlow.findings.map((finding, index) =>
+      index === 0
+        ? {
+            ...finding,
+            codeFlows: [
+              {
+                message: "taint",
+                locations: [{ file: "a.ts", line: 1, message: "source" }, { file: "a.ts", line: 9 }],
+              },
+            ],
+          }
+        : finding,
+    )
+    const flowSarif = buildSarif(withFlow) as { runs: { results: { codeFlows?: unknown }[] }[] }
+    expect(flowSarif.runs[0]?.results[0]?.codeFlows).toEqual([
+      {
+        message: { text: "taint" },
+        threadFlows: [
+          {
+            locations: [
+              {
+                location: {
+                  message: { text: "source" },
+                  physicalLocation: { artifactLocation: { uri: "a.ts" }, region: { startLine: 1 } },
+                },
+              },
+              { location: { physicalLocation: { artifactLocation: { uri: "a.ts" }, region: { startLine: 9 } } } },
+            ],
+          },
+        ],
+      },
+    ])
     expect(sarif.runs[0]?.results).toHaveLength(2)
     expect(sarif.runs[0]?.results[0]?.level).toBe("error")
     expect(sarif.runs[0]?.results[0]?.partialFingerprints.openscanFingerprint).toBe("a".repeat(64))

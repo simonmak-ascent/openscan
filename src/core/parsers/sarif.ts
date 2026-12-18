@@ -2,7 +2,7 @@
  * SARIF 2.1.0 → raw findings. The one parser several adapters share (semgrep, nuclei, gosec…),
  * so the level mapping and CWE extraction live here once.
  */
-import type { RawFinding, Severity } from "../plugin.ts"
+import type { CodeFlow, CodeFlowLocation, RawFinding, Severity } from "../plugin.ts"
 import { cwesFrom, severityFromCvss } from "../findings.ts"
 
 interface SarifRegion {
@@ -33,8 +33,17 @@ interface SarifResult {
   kind?: string
   message?: { text?: string }
   locations?: SarifLocation[]
+  codeFlows?: SarifCodeFlow[]
   helpUri?: string
   properties?: Record<string, unknown>
+}
+
+interface SarifCodeFlow {
+  message?: { text?: string }
+  threadFlows?: {
+    message?: { text?: string }
+    locations?: { location?: SarifLocation & { message?: { text?: string } } }[]
+  }[]
 }
 
 interface SarifRun {
@@ -65,6 +74,44 @@ function severityOf(result: SarifResult, rule: SarifRule | undefined): Severity 
   return LEVELS[result.level ?? "warning"] ?? "info"
 }
 
+function decodeUri(uri: string): string {
+  try {
+    return decodeURIComponent(uri)
+  } catch {
+    return uri
+  }
+}
+
+function codeFlowsOf(result: SarifResult): CodeFlow[] {
+  const flows: CodeFlow[] = []
+  for (const flow of Array.isArray(result.codeFlows) ? result.codeFlows : []) {
+    if (flow === null || typeof flow !== "object") continue
+    // One CodeFlow per thread: separate threads are separate paths, never one interleaving.
+    for (const thread of Array.isArray(flow.threadFlows) ? flow.threadFlows : []) {
+      if (thread === null || typeof thread !== "object") continue
+      const locations: CodeFlowLocation[] = []
+      for (const entry of Array.isArray(thread.locations) ? thread.locations : []) {
+        const location = entry?.location
+        const physical = location?.physicalLocation
+        const uri = physical?.artifactLocation?.uri
+        const line = physical?.region?.startLine
+        const message = location?.message?.text
+        if (uri === undefined && line === undefined && message === undefined) continue
+        locations.push({
+          ...(uri !== undefined ? { file: decodeUri(uri) } : {}),
+          ...(line !== undefined ? { line } : {}),
+          ...(message !== undefined ? { message } : {}),
+        })
+      }
+      const message = thread.message?.text ?? flow.message?.text
+      if (locations.length > 0) {
+        flows.push({ ...(message !== undefined ? { message } : {}), locations })
+      }
+    }
+  }
+  return flows
+}
+
 export function parseSarif(text: string): RawFinding[] {
   let log: SarifLog
   try {
@@ -86,19 +133,21 @@ export function parseSarif(text: string): RawFinding[] {
           : rules[result.ruleIndex ?? -1]
       const location = result.locations?.[0]?.physicalLocation
       const cwe = cwesFrom([rule?.properties, result.properties])
+      const codeFlows = codeFlowsOf(result)
       findings.push({
         rule: result.ruleId ?? rule?.id ?? "sarif-result",
         title: rule?.shortDescription?.text,
         severity: severityOf(result, rule),
         message: result.message?.text ?? "",
         ...(location?.artifactLocation?.uri !== undefined
-          ? { file: decodeURIComponent(location.artifactLocation.uri) }
+          ? { file: decodeUri(location.artifactLocation.uri) }
           : {}),
         ...(location?.region?.startLine !== undefined ? { line: location.region.startLine } : {}),
         ...(location?.region?.startColumn !== undefined
           ? { column: location.region.startColumn }
           : {}),
         ...(cwe.length > 0 ? { cwe } : {}),
+        ...(codeFlows.length > 0 ? { codeFlows } : {}),
       })
     }
   }
