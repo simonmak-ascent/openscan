@@ -82,9 +82,9 @@ endobj
 << /Length 721 >>
 stream
 BT /F2 22 Tf 36.00 779.60 Td (OpenScan security report) Tj ET
-BT /F1 11 Tf 36.00 760.40 Td (Run 20261218T105546Z-3b52c2) Tj ET
+BT /F1 11 Tf 36.00 760.40 Td (Run 20261218T111019Z-bf03fd) Tj ET
 BT /F1 11 Tf 36.00 747.20 Td (Target owasp-lab \(path\)) Tj ET
-BT /F1 11 Tf 36.00 734.00 Td (Date 2026-12-18 10:55 UTC) Tj ET
+BT /F1 11 Tf 36.00 734.00 Td (Date 2026-12-18 11:10 UTC) Tj ET
 BT /F1 11 Tf 36.00 720.80 Td (OpenScan 1 plugin\(s\) ran) Tj ET
 BT /F1 9 Tf 36.00 700.00 Td () Tj ET
 BT /F2 13 Tf 36.00 674.40 Td (Tool credits) Tj ET
@@ -527,9 +527,9 @@ BT /F1 9 Tf 36.00 770.00 Td (Target owasp-lab \(path\) at) Tj ET
 BT /F1 9 Tf 36.00 759.20 Td (targets/owasp-lab. This) Tj ET
 BT /F1 9 Tf 36.00 748.40 Td (report covers exactly that target with the plugins listed below; nothing outside it was) Tj ET
 BT /F1 9 Tf 36.00 737.60 Td (touched.) Tj ET
-BT /F1 9 Tf 36.00 722.80 Td (Run 20261218T105546Z-3b52c2 \267 2026-12-18 10:55 UTC) Tj ET
+BT /F1 9 Tf 36.00 722.80 Td (Run 20261218T111019Z-bf03fd \267 2026-12-18 11:10 UTC) Tj ET
 BT /F2 12 Tf 36.00 698.40 Td (Plugin outcomes) Tj ET
-BT /F1 9 Tf 36.00 687.60 Td (lab findings 12 finding\(s\) 793 ms) Tj ET
+BT /F1 9 Tf 36.00 687.60 Td (lab findings 12 finding\(s\) 790 ms) Tj ET
 BT /F2 12 Tf 36.00 663.20 Td (Limitations) Tj ET
 BT /F1 9 Tf 36.00 652.40 Td (A clean result is not proof of absence: a tool sees only what it can parse, and anything) Tj ET
 BT /F1 9 Tf 36.00 641.60 Td (listed under what was not checked was not assessed. This is not a compliance statement.) Tj ET

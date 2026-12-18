@@ -12,6 +12,8 @@ import {
   normaliseRunDir,
   normaliseSarif,
   normaliseTrace,
+  pinMachinePaths,
+  pinReportForRender,
   traceMultiset,
 } from "./contract.ts"
 
@@ -176,5 +178,34 @@ describe("checkGolden", () => {
     } finally {
       fs.rmSync(root, { recursive: true, force: true })
     }
+  })
+})
+
+describe("pinReportForRender", () => {
+  it("pins the checkout path and every machine-dependent report field", () => {
+    const out = pinReportForRender(
+      {
+        ...report,
+        summary: { ...report.summary, changes: { baseline: true, new: 2, known: 1 } },
+        tools: [
+          { id: "semgrep", name: "Semgrep", version: "1.2.3", versionSource: "binary", capabilities: ["sast"] },
+        ],
+        findings: [...report.findings, ...report.findings.map((item) => ({ ...item, newSinceBaseline: true }))],
+      },
+      repo,
+    )
+    expect(out.target.path).toBe("<REPO>/targets/owasp-lab")
+    expect(out.tools?.[0]?.version).toBe("<BINARY>")
+    expect(out.plugins.every((plugin) => plugin.durationMs === 0)).toBe(true)
+    expect(out.summary.changes).toEqual({ baseline: false, new: 0, known: 0 })
+    expect(out.findings.every((item) => item.newSinceBaseline === undefined)).toBe(true)
+    const ids = out.findings.map((item) => item.id)
+    expect(ids).toEqual([...ids].sort())
+    // The input is untouched.
+    expect(report.target.path).toBe(`${repo}/targets/owasp-lab`)
+    expect(pinMachinePaths({ path: `${os.tmpdir()}/fixture`, repo }, repo)).toEqual({
+      path: "<TMP>/fixture",
+      repo: "<REPO>",
+    })
   })
 })

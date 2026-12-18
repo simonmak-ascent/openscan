@@ -52,6 +52,39 @@ export function normaliseReport(report: ScanReport, repo: string = process.cwd()
   return scrubDeep(copy, repo)
 }
 
+/**
+ * Pin everything machine-dependent in a report BEFORE an in-process render: the checkout path
+ * (a path target is an absolute realpath, and its length changes wrapping), binary tool versions,
+ * durations, baseline flags and change counts. Same field list as `normaliseReport`, but values
+ * are pinned rather than dropped, because the PDF must keep its layout.
+ */
+export function pinReportForRender(report: ScanReport, repo: string = process.cwd()): ScanReport {
+  const copy = structuredClone(report)
+  for (const tool of copy.tools ?? []) {
+    if (tool.versionSource === "binary") tool.version = "<BINARY>"
+  }
+  for (const plugin of copy.plugins) plugin.durationMs = 0
+  copy.summary.changes = { baseline: false, new: 0, known: 0 }
+  copy.findings = copy.findings
+    .map((finding) => {
+      const { newSinceBaseline: _baseline, ...rest } = finding
+      void _baseline
+      return rest as typeof finding
+    })
+    .sort((a, b) => a.id.localeCompare(b.id))
+  return pinMachinePaths(copy, repo)
+}
+
+/** Replace the checkout and temp prefixes in every string, so a rendered golden is machine-free. */
+export function pinMachinePaths<T>(value: T, repo: string = process.cwd()): T {
+  const text = JSON.stringify(value)
+    .split(path.resolve(repo))
+    .join("<REPO>")
+    .split(os.tmpdir())
+    .join("<TMP>")
+  return JSON.parse(text) as T
+}
+
 /** SARIF: rules by id, results by fingerprint, binary tool versions placeholdered. */
 export function normaliseSarif(sarif: unknown, repo: string = process.cwd()): unknown {
   const copy = structuredClone(sarif) as {

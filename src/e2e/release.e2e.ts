@@ -23,6 +23,8 @@ import {
   normaliseSarif,
   normaliseTrace,
   traceMultiset,
+  pinMachinePaths,
+  pinReportForRender,
 } from "./contract.ts"
 
 const root = path.resolve(import.meta.dirname, "..", "..")
@@ -135,20 +137,13 @@ try {
   checkGolden("lab-run-dir.json", listing, fail, root)
   // Render in-process from a normalised report: a binary tool version embedded in the PDF
   // changes both the text and every /Length and xref offset, so it cannot be replaced afterwards.
-  const pdfReport = structuredClone(report)
-  for (const tool of pdfReport.tools ?? []) {
-    if (tool.versionSource === "binary") tool.version = "<BINARY>"
-  }
-  // Durations are machine-dependent; the golden is about layout, not speed.
-  for (const plugin of pdfReport.plugins) plugin.durationMs = 0
-  pdfReport.findings = [...pdfReport.findings].sort((a, b) => a.id.localeCompare(b.id))
-  // Fixed so the golden hash does not depend on the machine's run history.
-  pdfReport.summary.changes = { baseline: false, new: 0, known: 0 }
+  // Every machine-dependent field is pinned before rendering (see pinReportForRender).
+  const pdfReport = pinReportForRender(report, root)
   const pdfBytes = renderPdf({
     report: pdfReport,
     overview: buildOverview(pdfReport, pdfReport.tools ?? []),
     tools: pdfReport.tools ?? [],
-    trace: traceEvents,
+    trace: pinMachinePaths(traceEvents, root),
   })
   checkGolden("lab-report.pdf.sha256", normalisePdf(pdfBytes, root), fail, root)
   for (const entry of listing) {
