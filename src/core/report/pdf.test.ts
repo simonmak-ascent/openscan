@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import type { Finding } from "../findings.ts"
 import type { TraceEvent } from "../trace.ts"
 import type { ToolInfo } from "../tools.ts"
+import { prioritySignals } from "../relevance.ts"
 import type { Overview } from "./overview.ts"
 import type { ScanReport } from "./json.ts"
 import {
@@ -146,6 +147,23 @@ describe("the PDF writer", () => {
     }
     const noBaseline = Buffer.from(renderPdf({ report: first, overview, tools, trace })).toString("latin1")
     expect(noBaseline).toContain("No baseline comparison available for this target.")
+  })
+
+  it("states the priority signals a finding carries", () => {
+    const ranked = finding({
+      title: "Ranked",
+      corroboration: 2,
+      confidence: 0.9000000000000001,
+      fixable: true,
+      newSinceBaseline: true,
+    })
+    expect(prioritySignals(ranked)).toBe("confidence 0.9 · merged from 2 findings · fix available")
+    expect(prioritySignals(finding({}))).toBeUndefined()
+    const bytes = Buffer.from(
+      renderPdf({ report: { ...report, findings: [ranked] }, overview, tools, trace }),
+    ).toString("latin1")
+    expect(bytes).toContain("Priority signals:")
+    expect(bytes).toContain("merged from 2 findings")
   })
 
   it("keeps the fixture page list countable", () => {
