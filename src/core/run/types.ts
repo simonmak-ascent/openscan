@@ -6,6 +6,7 @@ import type { Target } from "../plugin.ts"
 import type { RegisteredPlugin } from "../registry.ts"
 import type { ToolInfo, VersionProbe } from "../tools.ts"
 import type { CacheStore } from "../cache.ts"
+import type { ChangedFile } from "../diff.ts"
 import type { LoadedScope } from "../scope.ts"
 
 export interface RunnerOptions {
@@ -29,6 +30,8 @@ export interface RunnerOptions {
   scope?: { note?: string; owner?: string }
   /** A loaded authorization record: bounds the run, never widens it. */
   authorization?: LoadedScope
+  /** Diff scope this run reports under; recorded in run.json so the web UI applies the same one. */
+  changedOnly?: { range: string; files: ChangedFile[] }
   /** One evaluation time per run, injected by tests. */
   now?: Date
   /** Wall deadline (epoch ms) when a run budget is set; no plugin starts after it. */

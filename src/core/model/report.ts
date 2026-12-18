@@ -36,6 +36,8 @@ export interface ScanReport {
     changes: ChangeSummary
     /** Findings an operator's triage policy suppressed; they stay in the raw run store. */
     suppressed: number
+    /** Findings outside the `--changed-only` range; 0 when the flag was not used. */
+    outsideDiff: number
   }
   tools?: ToolInfo[]
   /** OWASP ASVS 5.0.0 Level 1/2 coverage (optional; built by `buildReport`). */

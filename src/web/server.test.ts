@@ -213,4 +213,42 @@ describe("the local web server", () => {
       fs.rmSync(config, { force: true })
     }
   })
+
+  it("applies the diff scope recorded in a run", async () => {
+    const runId = "20261215T000001Z-aaaaaa"
+    const runDir = path.join(root, ".openscan", "runs", runId)
+    fs.mkdirSync(runDir, { recursive: true })
+    fs.writeFileSync(
+      path.join(runDir, "run.json"),
+      JSON.stringify({
+        runId,
+        target: { id: "demo", kind: "path", path: "/repo/target" },
+        changedOnly: { range: "HEAD", files: [{ file: "src/a.ts", lines: [[2, 2]] }] },
+      }),
+    )
+    fs.writeFileSync(
+      path.join(runDir, "findings.json"),
+      JSON.stringify([
+        {
+          id: "x1",
+          plugin: "demo",
+          rule: "r1",
+          title: "t",
+          severity: "high",
+          message: "m",
+          location: { file: "src/a.ts", line: 1 },
+          cwe: [],
+          evidence: [],
+          corroboration: 1,
+        },
+      ]),
+    )
+    try {
+      const response = await get(`/api/runs/${runId}/findings`, { "x-openscan-request": "1" })
+      expect(response.status).toBe(200)
+      expect(await response.json()).toMatchObject({ findings: [], outsideDiff: 1 })
+    } finally {
+      fs.rmSync(runDir, { recursive: true, force: true })
+    }
+  })
 })

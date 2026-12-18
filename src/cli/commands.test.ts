@@ -1,7 +1,8 @@
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { afterEach, describe, expect, it } from "vitest"
+import { execFileSync } from "node:child_process"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { parseArgs } from "../core/args.ts"
 import { aiCommand } from "./ai-command.ts"
@@ -67,5 +68,46 @@ describe("cli command modules", () => {
       findings: [],
       summary: { total: 0, suppressed: 1 },
     })
+  })
+
+  it("scopes the report to the lines a git range changed", async () => {
+    const { root, targetDir } = workspace()
+    const git = (...gitArgs: string[]): void => {
+      execFileSync("git", ["-C", root, "-c", "commit.gpgsign=false", ...gitArgs], { stdio: "ignore" })
+    }
+    git("init")
+    fs.writeFileSync(path.join(targetDir, "a.ts"), "first\nsecond\n")
+    fs.writeFileSync(path.join(targetDir, "b.ts"), "b\n")
+    git("add", ".")
+    git("-c", "user.email=t@example.test", "-c", "user.name=test", "commit", "-m", "init")
+    const out = path.join(root, "diff.json")
+    const run = (): Promise<number> =>
+      scan(
+        parseArgs(["--target", targetDir, "--plugin", "demo", "--format", "json", "--output", out, "--changed-only", "HEAD"]),
+        root,
+      )
+    fs.writeFileSync(path.join(targetDir, "a.ts"), "changed\nsecond\n")
+    await expect(run()).resolves.toBe(0)
+    expect(JSON.parse(fs.readFileSync(out, "utf8"))).toMatchObject({
+      findings: [{ location: { file: "a.ts", line: 1 } }],
+      summary: { outsideDiff: 0 },
+    })
+    git("add", ".")
+    git("-c", "user.email=t@example.test", "-c", "user.name=test", "commit", "-m", "change")
+    fs.writeFileSync(path.join(targetDir, "b.ts"), "b changed\n")
+    const errors: string[] = []
+    const spy = vi.spyOn(console, "error").mockImplementation((...values: unknown[]) => {
+      errors.push(values.map(String).join(" "))
+    })
+    try {
+      await expect(run()).resolves.toBe(0)
+    } finally {
+      spy.mockRestore()
+    }
+    expect(JSON.parse(fs.readFileSync(out, "utf8"))).toMatchObject({
+      findings: [],
+      summary: { outsideDiff: 1 },
+    })
+    expect(errors.some((line) => line.includes("1 outside the diff"))).toBe(true)
   })
 })

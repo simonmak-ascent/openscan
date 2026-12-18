@@ -33,6 +33,7 @@ function report(findings: Finding[] = []): ScanReport {
       unmapped: 0,
       changes: { baseline: false, new: 0, known: 0 },
       suppressed: 0,
+      outsideDiff: 0,
       headline: "",
       topActions: [],
       explanation: "",

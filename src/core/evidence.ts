@@ -10,6 +10,7 @@ import fs from "node:fs"
 import path from "node:path"
 
 import type { AuthorizationSummary } from "./scope.ts"
+import type { ChangedFile } from "./diff.ts"
 import type { ToolInfo } from "./tools.ts"
 
 export const OPENSCAN_DIR = ".openscan"
@@ -49,6 +50,8 @@ export interface RunMeta {
   exitCode?: number
   /** The wall budget this run was armed with, when one was set. */
   deadline?: { budgetMs: number; at: string }
+  /** Diff scope the operator requested, with the ranges it resolved to at scan time. */
+  changedOnly?: { range: string; files: ChangedFile[] }
 }
 
 /** UTC timestamp + 6 hex, e.g. `20261214T101500Z-a1b2c3`; sorts chronologically. */

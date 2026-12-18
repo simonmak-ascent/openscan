@@ -105,7 +105,11 @@ export function buildSarif(report: ScanReport, toolVersion: string = OPENSCAN_VE
           },
         },
         taxonomies,
-        properties: { tools: report.tools ?? [] },
+        properties: {
+          tools: report.tools ?? [],
+          suppressed: report.summary.suppressed,
+          outsideDiff: report.summary.outsideDiff,
+        },
         results: report.findings.map((finding) => {
           const tool = toolsById.get(finding.plugin)
           return {
