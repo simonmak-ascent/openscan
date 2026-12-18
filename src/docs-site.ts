@@ -74,6 +74,7 @@ const DOC_PAGE_LINKS = [
   "owasp-top10-2025.html",
   "sarif-report.html",
   "ci-integration.html",
+  "use-with-llms.html",
   "openscan-design.html",
   "openscan-v2-addendum.html",
   "openscan-release-plan.html",

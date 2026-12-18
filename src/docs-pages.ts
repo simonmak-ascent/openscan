@@ -6,6 +6,7 @@ import { contrastRatio } from "./docs-site.ts"
 export const EXPECTED_DOC_PAGES = [
   "ai-assistance",
   "ai-assistance-research",
+  "use-with-llms",
   "architecture",
   "plugins",
   "tools",

@@ -16,6 +16,7 @@ const REQUIRED_SURFACES = [
   "docs/owasp-top10-2025.md",
   "docs/sarif-report.md",
   "docs/ci-integration.md",
+  "docs/use-with-llms.md",
   "docs/index.html",
   "docs/_layouts/default.html",
   "docs/tools.md",

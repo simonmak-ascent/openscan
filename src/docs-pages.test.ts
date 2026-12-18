@@ -168,6 +168,7 @@ describe("the docs pages", () => {
       release: 0,
       "sarif-report": 0,
       "threat-model": 0,
+      "use-with-llms": 0,
       tools: 18,
     })
     expect(Object.values(counts).reduce((sum, n) => sum + n, 0)).toBe(29)

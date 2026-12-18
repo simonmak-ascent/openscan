@@ -13,6 +13,7 @@ OpenScan is published as `@simonmak-ascent/openscan` on npm and as `ghcr.io/simo
 - [Container](https://simonmak-ascent.github.io/openscan/container.html): self-contained image and pinned tools
 - [OWASP ASVS coverage](https://simonmak-ascent.github.io/openscan/owasp-asvs.html): ASVS 5.0 L1/L2 tagging and presets
 - [Threat model](https://simonmak-ascent.github.io/openscan/threat-model.html): trust boundaries and SSDF mapping
+- [Using OpenScan with an LLM](https://simonmak-ascent.github.io/openscan/use-with-llms.html): prompts and guardrails for agent-driven scans and AI triage
 - [Release checklist](https://simonmak-ascent.github.io/openscan/release.html)
 - [Changelog](https://github.com/simonmak-ascent/openscan/blob/main/CHANGELOG.md)
 - [Security policy](https://github.com/simonmak-ascent/openscan/blob/main/SECURITY.md)
