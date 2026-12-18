@@ -6,7 +6,7 @@ OpenScan is published as `@simonmak-ascent/openscan` on npm and as `ghcr.io/simo
 
 ## Documentation
 
-- [Home](https://simonmak-ascent.github.io/openscan/): overview, quick start, tool catalogue and OWASP mapping
+- [Home](https://simonmak-ascent.github.io/openscan/): overview and quick start, with links to the tool catalogue and OWASP mapping
 - [Architecture](https://simonmak-ascent.github.io/openscan/architecture.html): pipeline, trace checkpoints, trust model and reports
 - [Tool catalogue](https://simonmak-ascent.github.io/openscan/tools.html): 45 command adapters plus the `zap-baseline`, `zap-full`, `kics`, `wapiti`, `nikto`, `kubescape`, `kube-score`, `spotbugs`, `cppcheck`, `shellcheck`, `sqlfluff`, `syft`, `cdxgen`, `cyclonedx`, `schemathesis`, `yara-x`, `capa` and `lab` code plugins
 - [Writing a plugin](https://simonmak-ascent.github.io/openscan/plugins.html): command adapters, code plugins and the finding schema

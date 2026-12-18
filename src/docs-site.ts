@@ -1,5 +1,7 @@
 /** Content validator for the GitHub Pages landing page (`docs/index.html` + `docs/assets/site.css`). */
 
+import { contentIssues, plainText } from "./docs-content.ts"
+
 export interface DocsSiteInput {
   /** The saved `docs/index.html` source. */
   html: string
@@ -11,59 +13,13 @@ export interface DocsSiteInput {
   legacyIndexMd: boolean
   /** OWASP Top 10:2025 id → name pairs (from `src/core/owasp.ts`). */
   owasp: ReadonlyArray<readonly [string, string]>
+  /** Page stem → `docs/<stem>.md` source, for content owned by another page. */
+  pages: ReadonlyMap<string, string>
 }
 
 const HTML_BUDGET = 20_480
 const CSS_BUDGET = 16_384
 const COMBINED_BUDGET = 36_864
-
-const TOOL_IDS = [
-  "semgrep",
-  "gitleaks",
-  "trivy",
-  "osv-scanner",
-  "pnpm-audit",
-  "nuclei",
-  "bandit",
-  "gosec",
-  "njsscan",
-  "trufflehog",
-  "grype",
-  "checkov",
-  "hadolint",
-  "zap-baseline",
-  "zap-full",
-  "kubescape",
-  "nikto",
-  "wapiti",
-  "kics",
-  "dockle",
-  "dalfox",
-  "wafw00f",
-  "httpx",
-  "lab",
-  "psalm",
-  "devskim",
-  "cppcheck",
-  "shellcheck",
-  "sqlfluff",
-  "gitleaks-git",
-  "kingfisher",
-  "titus",
-  "secretlint",
-  "grant",
-  "pip-audit",
-  "cargo-deny",
-  "govulncheck",
-  "kubera",
-  "spotbugs",
-  "opengrep",
-  "kube-score",
-  "tflint",
-  "ansible-lint",
-  "ssh-audit",
-  "tlsx",
-] as const
 
 const SECTION_IDS = ["what", "tools", "owasp", "quickstart", "reports", "docs"] as const
 
@@ -75,6 +31,8 @@ const DOC_PAGE_LINKS = [
   "sarif-report.html",
   "ci-integration.html",
   "use-with-llms.html",
+  "ai-assistance.html",
+  "ai-assistance-research.html",
   "openscan-design.html",
   "openscan-v2-addendum.html",
   "openscan-release-plan.html",
@@ -178,16 +136,6 @@ const REQUIRED_TOKENS = [
 const FONT_TOKENS = ["--ap-font-heading", "--ap-font-body", "--ap-font-accent", "--ap-font-mono"] as const
 
 const LEGACY_TOKENS = ["paper", "ink", "ink-soft", "rule", "accent", "serif", "mono"] as const
-
-function decodeEntities(text: string): string {
-  return text
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, " ")
-}
 
 function parseHex(hex: string): [number, number, number] | null {
   const match = /^#([0-9a-f]{6})$/i.exec(hex.trim())
@@ -342,14 +290,8 @@ export function validateDocsSite(input: DocsSiteInput): string[] {
   }
 
   // V5-content
-  const plain = decodeEntities(html.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").toLowerCase()
-  for (const id of TOOL_IDS) {
-    if (!plain.includes(id)) issues.push(`V5-content: tool id ${id} is missing`)
-  }
-  for (const [id, name] of input.owasp) {
-    if (!plain.includes(id.toLowerCase())) issues.push(`V5-content: OWASP id ${id} is missing`)
-    if (!plain.includes(name.toLowerCase())) issues.push(`V5-content: OWASP name ${name} is missing`)
-  }
+  const plain = plainText(html)
+  issues.push(...contentIssues({ owasp: input.owasp, pages: input.pages }))
   for (const phrase of WHAT_POINTS) {
     if (!plain.includes(phrase)) issues.push(`V5-content: #what point "${phrase}" is missing`)
   }
