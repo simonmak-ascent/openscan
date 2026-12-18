@@ -63,6 +63,7 @@ export type ParserId =
   | "kics-json"
   | "wapiti-json"
   | "nikto-json"
+  | "nikto-xml"
   | "kubescape-json"
   | "ssh-audit-json"
   | "tlsx-jsonl"

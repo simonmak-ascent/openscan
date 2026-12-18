@@ -24,7 +24,7 @@ codes. `{target}`, `{host}`, `{workDir}`, `{evidenceDir}` and `{pluginDir}` are 
 Built-in parser ids: `capa-json`, `yara-json`, `floss-json`, `betterleaks-json`, `patty-json`, `cargo-audit-json`, `semgrep-json`, `gitleaks-json`, `trivy-json`, `osv-json`,
 `pnpm-audit-json`, `nuclei-jsonl`, `sarif` (shared; gosec uses it too), `vitest-json`,
 `bandit-json`, `njsscan-json`, `trufflehog-jsonl`, `grype-json`, `checkov-json`,
-`hadolint-json`, `zap-json`, `httpx-jsonl`, `wafw00f-json`, `dalfox-json`, `dockle-json`, `kics-json`, `wapiti-json`, `nikto-json`, `kubescape-json`. Run `node src/cli.ts doctor [--json]` to see every plugin's
+`hadolint-json`, `zap-json`, `httpx-jsonl`, `wafw00f-json`, `dalfox-json`, `dockle-json`, `kics-json`, `wapiti-json`, `nikto-json` (kept for compatibility), `nikto-xml`, `kubescape-json`. Run `node src/cli.ts doctor [--json]` to see every plugin's
 availability, version and install hint; it never installs or probes an absent binary.
 
 **Code plugin** (`"kind": "code"`) is TypeScript whose entry module default-exports `{ run(ctx) }`.

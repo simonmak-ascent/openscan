@@ -65,6 +65,7 @@ export const ParserIdSchema = z.enum([
   "kics-json",
   "wapiti-json",
   "nikto-json",
+  "nikto-xml",
   "kubescape-json",
   "ssh-audit-json",
   "tlsx-jsonl",

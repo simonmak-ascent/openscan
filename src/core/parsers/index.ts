@@ -12,7 +12,7 @@ import { parseGrype } from "./grype.ts"
 import { parseHadolint } from "./hadolint.ts"
 import { parseNjsscan } from "./njsscan.ts"
 import { parseNucleiJsonl } from "./nuclei.ts"
-import { parseNikto } from "./nikto.ts"
+import { parseNikto, parseNiktoXml } from "./nikto.ts"
 import { parseOsv } from "./osv.ts"
 import { parsePnpmAudit } from "./pnpm-audit.ts"
 import { parseSarif } from "./sarif.ts"
@@ -133,6 +133,7 @@ const PARSERS: Partial<Record<ParserId, Parser>> = {
   "kics-json": (text) => parseKics(text),
   "wapiti-json": (text) => parseWapiti(text),
   "nikto-json": (text) => parseNikto(text),
+  "nikto-xml": (text) => parseNiktoXml(text),
   "kubescape-json": (text) => parseKubescape(text),
   // Vitest JSON carries test assertions, not findings; only a code plugin (the lab) maps them.
   // A command manifest declaring this id gets a clear parse error instead of "not registered".

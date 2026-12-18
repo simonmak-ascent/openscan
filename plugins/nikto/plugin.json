@@ -3,7 +3,7 @@
   "id": "nikto",
   "name": "Nikto",
   "version": "0.1.0",
-  "description": "HTTP server scanning via Nikto (active: it sends probe and injection requests, so it needs --allow-active); the JSON report is written into the evidence directory.",
+  "description": "HTTP server scanning via Nikto (active: it sends probe and injection requests, so it needs --allow-active); the XML report is written into the evidence directory (XML because nikto's JSON writer is intermittent and absent before 2.6).",
   "kind": "code",
   "capabilities": ["dast"],
   "targets": ["url"],
@@ -19,7 +19,7 @@
     "repository": "https://github.com/sullo/nikto",
     "license": "GPL-3.0"
   },
-  "valueAdd": "Normalises Nikto's JSON entries into the shared schema with a severity derived from the message.",
+  "valueAdd": "Normalises Nikto's XML entries into the shared schema with a severity derived from the message.",
   "entry": "./index.ts",
   "exclusive": true
 }

@@ -176,7 +176,7 @@ flowchart LR
     wafw00f["wafw00f → wafw00f-json"]
     dalfox["dalfox → dalfox-json"]
     wapiti["wapiti → wapiti-json"]
-    nikto["nikto → nikto-json"]
+    nikto["nikto → nikto-xml"]
   end
   subgraph LAB["Demo code plugin"]
     lab["lab → vitest JSON mapped in index.ts"]
@@ -359,7 +359,7 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 | [dockle](https://github.com/goodwithtech/dockle) | container image lint levels mapped to the shared scale |
 | [kics](https://www.kics.io) | IaC query results with file, line and CWE beside Checkov/Trivy |
 | [wapiti](https://wapiti-scanner.github.io/) | web attack results with module, level and CWE |
-| [nikto](https://cirt.net/Nikto2) | Nikto JSON entries normalised with a derived severity |
+| [nikto](https://cirt.net/Nikto2) | Nikto XML entries normalised with a derived severity |
 | [kubescape](https://kubescape.io) | Kubernetes posture failed controls with file and failed paths |
 | [ssh-audit](https://github.com/jtesta/ssh-audit) | SSH server algorithm and configuration findings on a host target |
 | [tlsx](https://github.com/projectdiscovery/tlsx) | TLS handshake and certificate data on a host target |
@@ -427,7 +427,7 @@ The full catalogue — tool, capability, binary, install hint, parser and defaul
 | dependencies | cargo-audit, syft, cdxgen, cyclonedx | `cargo-audit-json`; CycloneDX BOM (code plugins) | no |
 | iac | hadolint | `hadolint-json` | no |
 | iac, secrets | checkov | `checkov-json` | no |
-| dast | nuclei, zap-baseline, zap-full, httpx, wafw00f, dalfox, wapiti, nikto, katana, ffuf | `nuclei-jsonl`, `zap-json`, `httpx-jsonl`, `wafw00f-json`, `dalfox-json`, `wapiti-json`, `nikto-json`, `katana-jsonl`, `ffuf-jsonl` | nuclei (needs `--allow-active`); others no |
+| dast | nuclei, zap-baseline, zap-full, httpx, wafw00f, dalfox, wapiti, nikto, katana, ffuf | `nuclei-jsonl`, `zap-json`, `httpx-jsonl`, `wafw00f-json`, `dalfox-json`, `wapiti-json`, `nikto-xml`, `katana-jsonl`, `ffuf-jsonl` | nuclei (needs `--allow-active`); others no |
 | lab | lab | vitest JSON (code plugin) | via `--plugin lab` |
 
 ## Known limitations
