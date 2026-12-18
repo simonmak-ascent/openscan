@@ -45,3 +45,17 @@ export function compareSeverity(a: Finding, b: Finding): number {
 export function sortFindings(findings: Finding[], mode: SortMode = "relevance"): Finding[] {
   return [...findings].sort(mode === "severity" ? compareSeverity : compareRelevance)
 }
+
+/**
+ * The relevance keys a finding actually carries, for a report reader: qualifiers only, never a
+ * score. Baseline state is deliberately excluded: it depends on the machine's run history and is
+ * already reported once in `summary.changes` (and per finding in the JSON). The wording stays
+ * neutral because a PDF can be rendered in any sort order.
+ */
+export function prioritySignals(finding: Finding): string | undefined {
+  const signals: string[] = []
+  if (finding.confidence !== undefined) signals.push(`confidence ${Number(finding.confidence.toFixed(3))}`)
+  if (finding.corroboration > 1) signals.push(`merged from ${finding.corroboration} findings`)
+  if (finding.fixable === true) signals.push("fix available")
+  return signals.length > 0 ? signals.join(" · ") : undefined
+}

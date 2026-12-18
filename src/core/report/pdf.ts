@@ -9,6 +9,7 @@
 import { GLOSSARY, RELEVANCE_KEYS } from "../glossary.ts"
 import type { Finding } from "../findings.ts"
 import { OWASP_2025, type OwaspId } from "../owasp.ts"
+import { prioritySignals } from "../relevance.ts"
 import type { TraceEvent } from "../trace.ts"
 import type { ToolInfo } from "../tools.ts"
 import type { Overview } from "./overview.ts"
@@ -215,11 +216,15 @@ export function collectNotChecked(trace: TraceEvent[]): string[] {
 }
 
 function findingBlock(finding: Finding, tool: ToolInfo | undefined): PdfTextLine[] {
+  const signals = prioritySignals(finding)
   const lines: PdfTextLine[] = [
     line(finding.title, { font: "bold", size: 12 }),
     line(`${GLOSSARY[finding.severity].plain} · ${finding.severity} · ${finding.owasp ?? "unmapped"}`, {
       gapBefore: 4,
     }),
+    ...(signals !== undefined
+      ? wrapText(`Priority signals: ${signals}`).map((text) => line(text))
+      : []),
     ...wrapText(
       `What this means: ${GLOSSARY[finding.severity].meaning} ${finding.message}`,
     ).map((text) => line(text)),
