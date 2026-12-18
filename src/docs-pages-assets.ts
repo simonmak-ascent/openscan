@@ -1,0 +1,127 @@
+/** The docs asset and link checks (D4-D7). */
+import {
+  ALLOWED_SCRIPTS,
+  ASSET_LINK_RELS,
+  SECTION_ANCHORS,
+  hasSelector,
+  parseTokenNames,
+  scriptIssues,
+  stripComments,
+  type DocsCheckContext,
+} from "./docs-pages-rules.ts"
+
+export function checkAssetRules(ctx: DocsCheckContext): void {
+  const { input, layoutHtml, rawLayoutHtml, docsCss, siteCss, issues } = ctx
+  // D4-no-external
+  issues.push(...scriptIssues(layoutHtml, "D4-no-external", ALLOWED_SCRIPTS))
+  for (const tag of layoutHtml.match(/<(?:img|source|iframe)\b[^>]*>/gi) ?? []) {
+    if (/(?:href|src)\s*=\s*"(?:https?:)?\/\//i.test(tag)) {
+      issues.push("D4-no-external: external image/embedded asset reference in the layout")
+    }
+  }
+  for (const tag of layoutHtml.match(/<link\b[^>]*>/gi) ?? []) {
+    const relTokens = (/\brel="([^"]*)"/i.exec(tag)?.[1] ?? "")
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean)
+    const assetRel = relTokens.find((token) => ASSET_LINK_RELS.has(token))
+    if (assetRel !== undefined && /(?:href|src)\s*=\s*"(?:https?:)?\/\//i.test(tag)) {
+      issues.push(`D4-no-external: external <link rel="${assetRel}"> asset reference in the layout`)
+    }
+  }
+  const ids = new Set<string>()
+  for (const match of layoutHtml.matchAll(/\bid="([^"]+)"/g)) {
+    if (match[1] !== undefined) ids.add(match[1])
+  }
+  for (const match of layoutHtml.matchAll(/(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
+    const raw = match[1] ?? match[2] ?? ""
+    if (raw.includes("{{") || raw.includes("{%")) continue
+    if (raw.startsWith("#")) {
+      if (!ids.has(raw.slice(1))) issues.push(`D4-no-external: fragment ${raw} has no matching id in the layout`)
+      continue
+    }
+    if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) continue
+    if (raw.startsWith("/")) {
+      issues.push(`D4-no-external: root-absolute reference ${raw} in the layout`)
+      continue
+    }
+    const target = raw.split("#")[0]?.split("?")[0] ?? ""
+    if (target === "") continue
+    if (target.endsWith(".html")) {
+      if (!input.docsFiles.has(target) && !input.docsFiles.has(target.replace(/\.html$/, ".md"))) {
+        issues.push(`D4-no-external: ${raw} resolves to no file under docs/`)
+      }
+    } else if (!input.docsFiles.has(target)) {
+      issues.push(`D4-no-external: ${raw} resolves to no file under docs/`)
+    }
+  }
+  // A bare relative reference resolves against the page's own directory, which breaks every page
+  // published below the site root (e.g. the /guides/ permalink). Every local reference must be a
+  // relative_url expression; the loop above then validates its unwrapped path.
+  const depthIndependentRef = /^\{\{[^}]*\|\s*(?:relative_url|absolute_url)\s*\}\}(?:#[^"']*)?$/
+  for (const match of rawLayoutHtml.matchAll(/(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
+    const raw = match[1] ?? match[2] ?? ""
+    if (raw === "" || raw.startsWith("#") || raw.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(raw)) continue
+    if (!depthIndependentRef.test(raw)) {
+      issues.push(`D4-no-external: local reference ${raw} must use the relative_url filter`)
+    }
+  }
+  if (/https?:\/\//i.test(docsCss)) issues.push("D4-no-external: docs.css contains an http(s) URL")
+  if (/@import/i.test(docsCss)) issues.push("D4-no-external: docs.css contains @import")
+  if (/url\(/i.test(docsCss)) issues.push("D4-no-external: docs.css contains url()")
+  if (/@font-face/i.test(docsCss)) issues.push("D4-no-external: docs.css contains @font-face")
+
+  // D5-css-tokens
+  const cssNoComments = stripComments(docsCss)
+  if (/#[0-9a-f]{3,8}\b/i.test(cssNoComments)) issues.push("D5-css-tokens: docs.css contains a raw hex colour")
+  if (/:root\b/i.test(cssNoComments)) issues.push("D5-css-tokens: docs.css must not declare a :root block")
+  if (/--ap-[a-z0-9-]+\s*:/i.test(cssNoComments)) {
+    issues.push("D5-css-tokens: docs.css must not declare --ap-* tokens")
+  }
+  const declared = parseTokenNames(siteCss)
+  for (const match of docsCss.matchAll(/var\(\s*(--[a-z0-9-]+)\s*\)/gi)) {
+    const name = match[1]
+    if (name !== undefined && !declared.has(name)) {
+      issues.push(`D5-css-tokens: docs.css references undeclared token ${name}`)
+    }
+  }
+
+  // D6-css-prose
+  if (!docsCss.includes(":focus-visible")) issues.push("D6-css-prose: :focus-visible is missing")
+  if (!docsCss.includes("prefers-reduced-motion")) issues.push("D6-css-prose: prefers-reduced-motion guard is missing")
+  if (!/@media[^{]*max-width/i.test(docsCss)) issues.push("D6-css-prose: narrow @media breakpoint is missing")
+  for (const selector of ["h1", "h2", "h3", "p", "a", "ul", "ol", "table", "th", "td", "pre", "code", "blockquote", "hr", "img"]) {
+    if (!hasSelector(cssNoComments, selector)) issues.push(`D6-css-prose: docs.css has no ${selector} selector`)
+  }
+  if (!/overflow-x\s*:\s*auto/i.test(docsCss)) issues.push("D6-css-prose: overflow-x: auto is missing")
+  if (!/pre\s+code[^{]*\{[^}]*white-space\s*:\s*pre\b/.test(docsCss)) {
+    issues.push("D6-css-prose: pre code must use white-space: pre")
+  }
+  if (!/\.language-mermaid[^{]*\{[^}]*white-space\s*:\s*pre\b/.test(docsCss)) {
+    issues.push("D6-css-prose: .language-mermaid must use white-space: pre")
+  }
+  if (/white-space\s*:\s*pre-wrap/i.test(docsCss)) issues.push("D6-css-prose: docs.css must not use white-space: pre-wrap")
+  if (!/\.mermaid[^{]*\{[^}]*overflow-x\s*:\s*auto/i.test(docsCss)) {
+    issues.push("D6-css-prose: .mermaid selector with overflow-x: auto is missing")
+  }
+  if (!/\.mermaid[^{]*svg[^{]*\{[^}]*max-width\s*:\s*100%/i.test(docsCss)) {
+    issues.push("D6-css-prose: .mermaid svg max-width: 100% rule is missing")
+  }
+
+  // D7-layout-links
+  if (!layoutHtml.includes('href="assets/site.css"')) issues.push("D7-layout-links: assets/site.css link is missing")
+  if (!layoutHtml.includes('href="assets/docs.css"')) issues.push("D7-layout-links: assets/docs.css link is missing")
+  if (!layoutHtml.includes('href="index.html"')) issues.push("D7-layout-links: index.html link is missing")
+  for (const anchor of SECTION_ANCHORS) {
+    if (!layoutHtml.includes(`href="index.html#${anchor}"`)) {
+      issues.push(`D7-layout-links: index.html#${anchor} link is missing`)
+    }
+  }
+  if (!layoutHtml.includes("https://github.com/simonmak-ascent/openscan")) {
+    issues.push("D7-layout-links: GitHub repository link is missing")
+  }
+  for (const phrase of ["MIT", "not certified", "never be deployed"]) {
+    if (!layoutHtml.includes(phrase)) issues.push(`D7-layout-links: footer text "${phrase}" is missing`)
+  }
+}

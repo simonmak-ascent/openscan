@@ -12,7 +12,6 @@ export const LIMIT = 400
 export const ALLOWLIST: Record<string, number> = {
   "src/cli.test.ts": 1059,
   "src/docs-pages.test.ts": 474,
-  "src/docs-pages.ts": 770,
 }
 
 export interface MeasuredFile {
