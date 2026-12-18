@@ -30,7 +30,10 @@ A short, honest model of what OpenScan trusts, what it controls, and what remain
    and `X-Content-Type-Options: nosniff`; the browser UI renders with `textContent`.
 5. **Evidence and run data** — `.openscan/` and `evidence/` are gitignored; evidence files are
    written 0600 with `O_EXCL|O_NOFOLLOW` inside 0700 directories; raw output may contain secrets and
-   is documented as sensitive. Secret-scanner findings redact values (gitleaks, trufflehog, bandit
+   is documented as sensitive. The opt-in incremental cache (`scan.cache`) stores capped raw stdout
+   under `.openscan/cache` with the same permissions and is pruned to the kept runs, so cached
+   output is retained no longer than the evidence that already holds it; adapters that can emit raw
+   secrets declare `capabilities: ["secrets"]` and are never cached. Secret-scanner findings redact values (gitleaks, trufflehog, bandit
    B105/B106/B107); parser errors carry fixed strings with no raw output excerpt; `plugin-error`
    findings quote the last 2 KB of raw stderr, so tools/plugins must not print secrets to stderr.
 6. **The container** — non-root `USER 10001:10001`, no Docker socket, caches under

@@ -491,7 +491,7 @@ credits and licences are in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
 | path | contents |
 |---|---|
 | `src/core/` | contract, schemas, config, registry, runner, findings, trace, doctor, parsers, reports |
-| `src/cli.ts`, `src/web/` | the CLI and the loopback UI/API |
+| `src/cli.ts`, `src/cli/`, `src/web/` | the CLI dispatcher, its command modules, and the loopback UI/API |
 | `src/e2e/`, `src/release/` | the release end-to-end check and packaging contents check |
 | `plugins/<id>/` | one directory per tool adapter or code plugin |
 | `targets/<id>/` | a target descriptor plus the application under test (not shipped in the package) |

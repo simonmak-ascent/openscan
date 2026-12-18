@@ -19,6 +19,16 @@ All notable changes to OpenScan are recorded here. The format follows
   validity window) enforced at the CLI and in the runner preflight (`scope-refused` outcome and trace
   event), and recorded in run.json as `scope.authorization`. It bounds a run and never replaces
   `--allow-active` / `--allow-remote`.
+- PDF report upgrade: a contents page with internal page links, outline bookmarks, document
+  metadata, a running header and a `Page X of Y` footer, a severity dashboard with bars, numbered
+  findings with an index, a scope-and-method section and a glossary appendix. The writer moved to
+  `src/core/report/pdf-writer.ts` to stay under the 400-line budget.
+
+### Changed
+
+- `src/cli.ts` is now the dispatcher and `help` (331 lines): `scan` lives in
+  `src/cli/scan-command.ts` and the `ai` command group in `src/cli/ai-command.ts`; the file-size
+  allowlist entry for `cli.ts` is removed.
 
 ## [1.1.0] - 2026-12-17
 
