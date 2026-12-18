@@ -6,6 +6,7 @@
  */
 import { GLOSSARY, atOrAbove } from "../glossary.ts"
 import { summariseFindings, type Finding } from "../findings.ts"
+import type { ChangeSummary } from "../model/report.ts"
 import type { Severity } from "../plugin.ts"
 import { compareRelevance } from "../relevance.ts"
 import type { ToolInfo } from "../tools.ts"
@@ -17,6 +18,22 @@ export interface Overview {
   topActions: string[]
   tools: ToolInfo[]
   explanation: string
+  changes: ChangeSummary
+}
+
+/**
+ * What changed since the last completed run for this target.
+ *
+ * `baseline` is true only when at least one finding carries `newSinceBaseline`, which
+ * normalisation sets when a matching previous run exists. Findings that never carried the flag
+ * (operational stubs) are excluded from both counts, and without a baseline nothing was
+ * compared, so both counts stay 0 rather than presenting the total as "known".
+ */
+export function changesOf(findings: Finding[]): ChangeSummary {
+  const compared = findings.filter((finding) => finding.newSinceBaseline !== undefined)
+  if (compared.length === 0) return { baseline: false, new: 0, known: 0 }
+  const fresh = compared.filter((finding) => finding.newSinceBaseline === true).length
+  return { baseline: true, new: fresh, known: compared.length - fresh }
 }
 
 const ORDER: Severity[] = ["critical", "high", "medium", "low", "info"]
@@ -53,7 +70,7 @@ export function buildOverview(
           highest !== undefined ? GLOSSARY[highest].meaning : ""
         } Start with the first action below.`
 
-  return { runId: input.runId, headline, counts, topActions, tools, explanation }
+  return { runId: input.runId, headline, counts, topActions, tools, explanation, changes: changesOf(input.findings) }
 }
 
 /** Findings at or above a threshold, for `--explain` and the UI filter. */

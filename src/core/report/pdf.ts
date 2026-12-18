@@ -279,6 +279,14 @@ export function buildPdfPages(input: PdfReportInput): PdfPageSpec[] {
       line("Executive summary", { font: "bold", size: 16 }),
       line(overview.headline, { size: 11, gapBefore: 6 }),
       ...wrapText(overview.explanation).map((text) => line(text)),
+      line("Changes since the last run", { font: "bold", size: 12, gapBefore: 10 }),
+      ...(report.summary.changes.baseline
+        ? [
+            line(
+              `${report.summary.changes.new} new · ${report.summary.changes.known} known (already present in the previous run)`,
+            ),
+          ]
+        : [line("No baseline comparison available for this target.")]),
       line("Do this first", { font: "bold", size: 12, gapBefore: 10 }),
       ...(overview.topActions.length === 0
         ? [line("Nothing to fix from this run.")]

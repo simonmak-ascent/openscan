@@ -80,6 +80,12 @@ function rewritePdf(raw, reps) {
     const prefix = abs.endsWith("/") || abs.endsWith("\\") ? abs : `${abs}/`
     body = body.replaceAll(prefix, rel).replaceAll(abs, rel)
   }
+  // The changes line depends on the authoring machine's run history; pin it to the no-baseline
+  // wording, matching the JSON example where `summary.changes` is dropped.
+  body = body.replace(
+    /\(\d+ new \\267 \d+ known \\\(already present in the previous run\\\)\)/g,
+    "(No baseline comparison available for this target.)",
+  )
   // Rebuild objects, updating stream lengths and xref offsets after the shorter relative paths.
   const headerMatch = /^(%PDF-\d\.\d\r?\n%[^\n]*\n)/.exec(body)
   if (!headerMatch) throw new Error("PDF header is malformed")
@@ -285,6 +291,7 @@ function generate() {
     // Baseline comparison depends on the authoring machine's run history; drop it so the
     // committed example is deterministic everywhere.
     for (const finding of jsonObj.findings ?? []) delete finding.newSinceBaseline
+    if (jsonObj.summary !== undefined) delete jsonObj.summary.changes
     writeFileSync(clean.json, `${JSON.stringify(jsonObj, null, 2)}\n`, "utf8")
     const sarifObj = rewriteStrings(JSON.parse(readFileSync(raw.sarif, "utf8")), reps)
     writeFileSync(clean.sarif, `${JSON.stringify(sarifObj, null, 2)}\n`, "utf8")

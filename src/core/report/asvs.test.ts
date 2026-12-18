@@ -31,6 +31,7 @@ function report(findings: Finding[] = []): ScanReport {
       bySeverity: { critical: 0, high: findings.length, medium: 0, low: 0, info: 0 },
       byOwasp: {},
       unmapped: 0,
+      changes: { baseline: false, new: 0, known: 0 },
       headline: "",
       topActions: [],
       explanation: "",

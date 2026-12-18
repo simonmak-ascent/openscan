@@ -58,4 +58,41 @@ describe("buildOverview", () => {
     expect(overview.tools[0]?.id).toBe("semgrep")
     expect(overview.explanation).toContain("tool that could not run")
   })
+
+  it("reports no comparison without a baseline, even when findings exist", () => {
+    const overview = buildOverview(report([finding(), finding({ severity: "high" })]))
+    expect(overview.changes).toEqual({ baseline: false, new: 0, known: 0 })
+  })
+
+  it("counts new and known against the baseline", () => {
+    const overview = buildOverview(
+      report([
+        finding({ newSinceBaseline: true }),
+        finding({ newSinceBaseline: true }),
+        finding({ newSinceBaseline: false }),
+        finding({ newSinceBaseline: false }),
+        finding({ newSinceBaseline: false }),
+      ]),
+    )
+    expect(overview.changes).toEqual({ baseline: true, new: 2, known: 3 })
+    expect(overview.changes.new + overview.changes.known).toBe(5)
+  })
+
+  it("is all new or all known at the edges", () => {
+    expect(buildOverview(report([finding({ newSinceBaseline: true })])).changes).toEqual({
+      baseline: true,
+      new: 1,
+      known: 0,
+    })
+    expect(buildOverview(report([finding({ newSinceBaseline: false })])).changes).toEqual({
+      baseline: true,
+      new: 0,
+      known: 1,
+    })
+  })
+
+  it("excludes operational stubs that never carried the flag from both counts", () => {
+    const overview = buildOverview(report([finding({ newSinceBaseline: true }), finding()]))
+    expect(overview.changes).toEqual({ baseline: true, new: 1, known: 0 })
+  })
 })

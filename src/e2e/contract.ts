@@ -38,6 +38,10 @@ export function normaliseReport(report: ScanReport, repo: string = process.cwd()
     if (tool.versionSource === "binary") tool.version = "<BINARY>"
   }
   copy.plugins = copy.plugins.map((plugin) => ({ ...plugin, durationMs: 0 }))
+  // The change counts depend on the machine's run history, like the per-finding baseline flag.
+  const { changes: _changes, ...summary } = copy.summary
+  void _changes
+  copy.summary = summary as typeof copy.summary
   copy.findings = copy.findings
     .map((finding) => {
       const { newSinceBaseline: _baseline, ...rest } = finding

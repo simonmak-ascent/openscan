@@ -65,6 +65,7 @@ const report: ScanReport = {
     bySeverity: { critical: 0, high: 1, medium: 1, low: 0, info: 0 },
     byOwasp: { "A05:2025": 1, "A08:2025": 1 },
     unmapped: 0,
+    changes: { baseline: true, new: 1, known: 1 },
     headline: "2 finding(s)",
     topActions: ["Upgrade the package."],
     explanation: "Severity says how bad a finding is if someone exploits it.",
@@ -79,6 +80,7 @@ const overview: Overview = {
   topActions: ["Upgrade the package."],
   tools,
   explanation: "Severity says how bad a finding is if someone exploits it.",
+  changes: { baseline: true, new: 1, known: 1 },
 }
 
 const trace: TraceEvent[] = [
@@ -131,6 +133,19 @@ describe("the PDF writer", () => {
     const bytes = Buffer.from(renderPdf({ report, overview, tools, trace })).toString("latin1")
     expect(bytes).toContain("/Subtype /Link")
     expect(bytes).toContain("/URI (https://semgrep.dev)")
+  })
+
+  it("states what changed since the last run, or that there is no baseline", () => {
+    const bytes = Buffer.from(renderPdf({ report, overview, tools, trace })).toString("latin1")
+    expect(bytes).toContain("Changes since the last run")
+    expect(bytes).toContain("1 new")
+    expect(bytes).toContain("1 known")
+    const first = {
+      ...report,
+      summary: { ...report.summary, changes: { baseline: false, new: 0, known: 0 } },
+    }
+    const noBaseline = Buffer.from(renderPdf({ report: first, overview, tools, trace })).toString("latin1")
+    expect(noBaseline).toContain("No baseline comparison available for this target.")
   })
 
   it("keeps the fixture page list countable", () => {
