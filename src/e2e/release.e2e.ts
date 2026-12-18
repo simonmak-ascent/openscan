@@ -139,6 +139,8 @@ try {
   for (const tool of pdfReport.tools ?? []) {
     if (tool.versionSource === "binary") tool.version = "<BINARY>"
   }
+  // Durations are machine-dependent; the golden is about layout, not speed.
+  for (const plugin of pdfReport.plugins) plugin.durationMs = 0
   pdfReport.findings = [...pdfReport.findings].sort((a, b) => a.id.localeCompare(b.id))
   // Fixed so the golden hash does not depend on the machine's run history.
   pdfReport.summary.changes = { baseline: false, new: 0, known: 0 }

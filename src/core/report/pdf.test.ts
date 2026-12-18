@@ -6,6 +6,7 @@ import type { ToolInfo } from "../tools.ts"
 import { prioritySignals } from "../relevance.ts"
 import type { Overview } from "./overview.ts"
 import type { ScanReport } from "./json.ts"
+import { renderPages } from "./pdf-writer.ts"
 import {
   COLUMNS,
   buildPdfPages,
@@ -105,10 +106,10 @@ describe("the PDF writer", () => {
     expect(bytes).toContain("/Root 1 0 R")
   })
 
-  it("has 4 + findings pages for the fixture (cover, summary, OWASP, tool inventory, one per finding)", () => {
+  it("has 9 + findings pages for the fixture (cover, contents, summary, severity, OWASP, findings, scope, inventory, glossary, index)", () => {
     const bytes = Buffer.from(renderPdf({ report, overview, tools, trace })).toString("latin1")
     const pages = bytes.match(/\/Type \/Page(?!s)/g) ?? []
-    expect(pages).toHaveLength(4 + findings.length)
+    expect(pages).toHaveLength(9 + findings.length)
   })
 
   it("puts every finding title in the uncompressed content stream", () => {
@@ -167,7 +168,66 @@ describe("the PDF writer", () => {
   })
 
   it("keeps the fixture page list countable", () => {
-    expect(buildPdfPages({ report, overview, tools, trace })).toHaveLength(4 + findings.length)
+    expect(buildPdfPages({ report, overview, tools, trace })).toHaveLength(9 + findings.length)
+  })
+
+  it("has a contents page listing every section with its page number and an internal link", () => {
+    const pages = buildPdfPages({ report, overview, tools, trace })
+    const contents = pages[1]!
+    const text = contents.lines.map((item) => item.text).join("\n")
+    expect(text).toContain("Contents")
+    expect(text).toMatch(/Executive summary \.+ 3/)
+    expect(text).toMatch(/OWASP Top 10:2025 \.+ 5/)
+    expect(text).toMatch(/Tool inventory \.+ 9/)
+    expect(contents.lines.some((item) => item.pageLink === 2)).toBe(true)
+    expect(text).toMatch(/Findings index \.+ 11/)
+    const bytes = Buffer.from(renderPdf({ report, overview, tools, trace })).toString("latin1")
+    expect(bytes).toContain("/Dest [")
+  })
+
+  it("builds a nested outline from the section and finding bookmarks", () => {
+    const bytes = Buffer.from(renderPdf({ report, overview, tools, trace })).toString("latin1")
+    expect(bytes).toContain("/Type /Outlines")
+    expect(bytes).toContain("/Title (Contents)")
+    expect(bytes).toContain("/Title (Executive summary)")
+    expect(bytes).toContain("/Title (Tool inventory)")
+    // Findings are level 2 under the Findings section.
+    expect(bytes).toContain(`/Title (Finding 1: ${escapePdfText(findings[0]!.title)})`)
+    expect(bytes).toMatch(/\/Type \/Outlines \/First \d+ 0 R/)
+  })
+
+  it("nests every finding under the Findings section bookmark", () => {
+    const bytes = Buffer.from(renderPdf({ report, overview, tools, trace })).toString("latin1")
+    const objectAt = (marker: string): string => {
+      const at = bytes.indexOf(marker)
+      const start = bytes.lastIndexOf("<<", at)
+      return bytes.slice(start, bytes.indexOf(">>", at))
+    }
+    const findingsSection = objectAt(`/Title (${escapePdfText(`Findings (${findings.length})`)})`)
+    expect(findingsSection).toContain(`/Count ${findings.length}`)
+  })
+
+  it("truncates a long finding title in the index so the row fits the page", () => {
+    const long = finding({ title: "T".repeat(120) })
+    const pages = buildPdfPages({ report: { ...report, findings: [long] }, overview, tools, trace })
+    const indexPage = pages.find((page) => page.lines[0]?.text === "Findings index")
+    expect(indexPage).toBeDefined()
+    for (const item of indexPage!.lines) expect(item.text.length).toBeLessThanOrEqual(COLUMNS)
+  })
+
+  it("writes document metadata without a date", () => {
+    const bytes = Buffer.from(renderPdf({ report, overview, tools, trace })).toString("latin1")
+    expect(bytes).toContain("/Title (OpenScan security report)")
+    expect(bytes).toContain("/Author (OpenScan)")
+    expect(bytes).toContain("/Subject (Security scan report for owasp-lab \\(path\\))")
+    expect(bytes).toMatch(/\/Info \d+ 0 R/)
+  })
+
+  it("numbers every page but the cover", () => {
+    const bytes = Buffer.from(renderPdf({ report, overview, tools, trace })).toString("latin1")
+    expect(bytes).toContain(`Page 2 of ${9 + findings.length}`)
+    expect(bytes).toContain(`Page ${9 + findings.length} of ${9 + findings.length}`)
+    expect(bytes).not.toContain(`Page 1 of ${9 + findings.length}`)
   })
 
   it("adds one ASVS coverage page only when asvsCoverage is present", () => {
@@ -189,7 +249,7 @@ describe("the PDF writer", () => {
       },
     }
     const pages = buildPdfPages({ report: withCoverage, overview, tools, trace })
-    expect(pages).toHaveLength(5 + findings.length)
+    expect(pages).toHaveLength(10 + findings.length)
     const bytes = Buffer.from(
       renderPdf({ report: withCoverage, overview, tools, trace }),
     ).toString("latin1")
@@ -228,5 +288,26 @@ describe("wrapping and layout helpers", () => {
       { seq: 1, at: "t", event: "preflight", plugin: "nuclei", data: { state: "skipped", reason: "DAST requires --allow-active" } },
     ]
     expect(collectNotChecked(skipped)).toEqual(["nuclei: skipped (DAST requires --allow-active)"])
+  })
+})
+
+describe("the writer primitives", () => {
+  it("writes an outline, an info dictionary and an internal link", () => {
+    const bytes = Buffer.from(
+      renderPages(
+        [
+          { lines: [{ text: "go to page two", pageLink: 1 }], chrome: false },
+          { lines: [{ text: "page two" }], bookmarks: [{ title: "Second" }] },
+        ],
+        { title: "Doc" },
+      ),
+    ).toString("latin1")
+    expect(bytes).toContain("/Type /Outlines")
+    expect(bytes).toContain("/Title (Second)")
+    expect(bytes).toContain("/Title (Doc)")
+    expect(bytes).toMatch(/\/Info \d+ 0 R/)
+    expect(bytes).toMatch(/\/Dest \[\d+ 0 R \/Fit\]/)
+    expect(bytes).toContain("Page 2 of 2")
+    expect(bytes).not.toContain("Page 1 of 2")
   })
 })

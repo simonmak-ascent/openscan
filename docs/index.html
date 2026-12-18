@@ -149,7 +149,7 @@ node src/cli.ts serve   # 127.0.0.1:3001</code></pre>
     <ul class="report-list">
       <li><strong>JSON</strong> — canonical report: runId, target, plugins, summary, tools and findings sorted by relevance.</li>
       <li><strong>SARIF 2.1.0</strong> — code scanning and SARIF consumers, with rule help URIs, tool metadata and partial fingerprints.</li>
-      <li><strong>PDF</strong> — deterministic and dependency-free: cover, executive summary, OWASP table, one page per finding, tool inventory.</li>
+      <li><strong>PDF</strong> — deterministic and dependency-free: cover, contents with page links, executive summary, severity dashboard, OWASP table, numbered findings with an index, scope and method, ASVS coverage, glossary and tool inventory.</li>
       <li><strong>trace.jsonl</strong> — one checkpoint per step; <code>node src/cli.ts trace &lt;runId&gt;</code> prints the timeline.</li>
       <li><strong>Local UI</strong> — read-only loopback server on <code>127.0.0.1:3001</code>; every <code>/api/*</code> request requires a loopback Host, same-origin Origin/Sec-Fetch-Site and the <code>x-openscan-request: 1</code> header.</li>
     </ul>
