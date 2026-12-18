@@ -22,3 +22,5 @@ Dropped or not applied:
 Honest limits: the RSS gate needs the flood to dominate the worker's baseline (the first version
 imported the whole CLI and measured nothing); timings depend on the machine, which is why the
 thresholds are relative (1.5x) and the self-test proves both directions.
+
+Final state: merged as PR #67 (`b1a4a45`). Post-merge gate on main: 174 test files, 819 passed / 43 skipped, e2e ok, bench sweep all gates OK with `BENCH_SELFTEST_OK`.

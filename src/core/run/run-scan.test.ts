@@ -2,12 +2,8 @@ import fs from "node:fs"
 import path from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 
-import type { PluginManifest } from "../plugin.ts"
 import type { RegisteredPlugin } from "../registry.ts"
-import { assertJsonDepth } from "../parsers/index.ts"
-import { preflightPathTarget, withTargetSeparator } from "../runner.ts"
 import { runScan } from "./run-scan.ts"
-import { loadScope } from "../scope.ts"
 import { readTrace } from "../trace.ts"
 import { cleanup, fixture, manifest, options, sarifWithOneResult, tempDir } from "./test-helpers.ts"
 
