@@ -13,6 +13,17 @@ export interface PluginSummary {
   findings: number
 }
 
+/**
+ * What changed since the last completed run for the same target.
+ *
+ * Counts are 0 when `baseline` is false: no previous run was compared.
+ */
+export interface ChangeSummary {
+  baseline: boolean
+  new: number
+  known: number
+}
+
 export interface ScanReport {
   runId: string
   target: { id: string; kind: string; path?: string; url?: string; host?: string }
@@ -22,6 +33,7 @@ export interface ScanReport {
     headline: string
     topActions: string[]
     explanation: string
+    changes: ChangeSummary
   }
   tools?: ToolInfo[]
   /** OWASP ASVS 5.0.0 Level 1/2 coverage (optional; built by `buildReport`). */

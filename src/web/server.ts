@@ -16,7 +16,7 @@ import { registryFromConfig } from "../core/registry.ts"
 import { sortFindings } from "../core/relevance.ts"
 import type { ScanReport } from "../core/report/json.ts"
 import { summariseFindings } from "../core/findings.ts"
-import { buildOverview } from "../core/report/overview.ts"
+import { buildOverview, changesOf } from "../core/report/overview.ts"
 import { renderPdf } from "../core/report/pdf.ts"
 import { readTrace } from "../core/trace.ts"
 import type { Finding } from "../core/findings.ts"
@@ -155,7 +155,7 @@ function reportOfRun(
       durationMs: 0,
       findings: 0,
     })),
-    summary: { ...summary, headline: "", topActions: [], explanation: "" },
+    summary: { ...summary, headline: "", topActions: [], explanation: "", changes: changesOf(findings) },
     findings,
   }
   return { report, meta }

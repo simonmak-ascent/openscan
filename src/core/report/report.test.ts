@@ -92,6 +92,21 @@ describe("buildReport", () => {
     expect(parsed.tools).toHaveLength(2)
   })
 
+  it("reports no comparison without a baseline", () => {
+    const report = buildReport(result, tools)
+    expect(report.summary.changes).toEqual({ baseline: false, new: 0, known: 0 })
+  })
+
+  it("summarises what changed since the baseline", () => {
+    const withBaseline = {
+      ...result,
+      findings: findings.map((finding, index) => ({ ...finding, newSinceBaseline: index === 0 })),
+    }
+    const report = buildReport(withBaseline, tools)
+    expect(report.summary.changes).toEqual({ baseline: true, new: 1, known: 1 })
+    expect(report.summary.changes.new + report.summary.changes.known).toBe(report.summary.total)
+  })
+
   it("puts tools[] in JSON with optional tool fields omitted, never empty", () => {
     const report = buildReport(result, tools)
     const serialised = JSON.parse(renderJson(report)) as {

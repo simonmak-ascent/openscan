@@ -16,9 +16,9 @@ endobj
 << /Length 688 >>
 stream
 BT /F2 22 Tf 36 779.60 Td (OpenScan security report) Tj ET
-BT /F1 11 Tf 36 760.40 Td (Run 20261217T140007Z-f033d3) Tj ET
+BT /F1 11 Tf 36 760.40 Td (Run 20261218T095859Z-7630dd) Tj ET
 BT /F1 11 Tf 36 747.20 Td (Target owasp-lab \(path\)) Tj ET
-BT /F1 11 Tf 36 734.00 Td (Date 2026-12-17 14:00 UTC) Tj ET
+BT /F1 11 Tf 36 734.00 Td (Date 2026-12-18 09:58 UTC) Tj ET
 BT /F1 11 Tf 36 720.80 Td (OpenScan 1 plugin\(s\) ran) Tj ET
 BT /F1 9 Tf 36 700.00 Td () Tj ET
 BT /F2 13 Tf 36 674.40 Td (Tool credits) Tj ET
@@ -35,17 +35,21 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R /Annots [6 0 R] >>
 endobj
 8 0 obj
-<< /Length 643 >>
+<< /Length 1099 >>
 stream
 BT /F2 16 Tf 36 786.80 Td (Executive summary) Tj ET
 BT /F1 11 Tf 36 767.60 Td (12 finding\(s\): 0 critical, 12 high, 0 medium, 0 low, 0 info.) Tj ET
 BT /F1 9 Tf 36 756.80 Td (Severity says how bad a finding is if someone exploits it; it is not a risk score for your) Tj ET
 BT /F1 9 Tf 36 746.00 Td (setup. A real attacker could exploit this without unusual conditions. Start with the first) Tj ET
 BT /F1 9 Tf 36 735.20 Td (action below.) Tj ET
-BT /F2 12 Tf 36 710.80 Td (Do this first) Tj ET
-BT /F1 9 Tf 36 700.00 Td (- Fix it in this release.) Tj ET
-BT /F2 12 Tf 36 673.60 Td (What was not checked) Tj ET
-BT /F1 9 Tf 36 662.80 Td (none) Tj ET
+BT /F2 12 Tf 36 710.80 Td (Changes since the last run) Tj ET
+BT /F1 9 Tf 36 700.00 Td (No baseline comparison available for this target.) Tj ET
+BT /F2 12 Tf 36 675.60 Td (Do this first) Tj ET
+BT /F1 9 Tf 36 664.80 Td (- Compare the requested account's owner with the authenticated identity before returning it.) Tj ET
+BT /F1 9 Tf 36 654.00 Td (- Disable debug endpoints in production and never print configuration secrets.) Tj ET
+BT /F1 9 Tf 36 643.20 Td (- Do not run install scripts from unverified packages with your privileges; verify integrity first.) Tj ET
+BT /F2 12 Tf 36 616.80 Td (What was not checked) Tj ET
+BT /F1 9 Tf 36 606.00 Td (none) Tj ET
 endstream
 endobj
 9 0 obj
@@ -73,40 +77,44 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
 endobj
 12 0 obj
-<< /Length 656 >>
+<< /Length 876 >>
 stream
 BT /F2 12 Tf 36 791.60 Td (A01: alice reads bob's account) Tj ET
 BT /F1 9 Tf 36 776.80 Td (High \267 high \267 A01:2025) Tj ET
-BT /F1 9 Tf 36 766.00 Td (What this means: A real attacker could exploit this without unusual conditions. confirmed) Tj ET
-BT /F1 9 Tf 36 755.20 Td (exploit: alice reads bob's account) Tj ET
-BT /F1 9 Tf 36 744.40 Td (Next step: Fix it in this release.) Tj ET
-BT /F1 9 Tf 36 733.60 Td (Where: src/server.test.ts) Tj ET
-BT /F1 9 Tf 36 722.80 Td (Found by: OWASP Lab exploit suite v24.22.2) Tj ET
-BT /F1 9 Tf 36 712.00 Td (https://github.com/simonmak-ascent/openscan) Tj ET
-BT /F1 9 Tf 36 701.20 Td (Evidence: lab/vitest.json) Tj ET
+BT /F1 9 Tf 36 766.00 Td (Priority signals: merged from 2 findings) Tj ET
+BT /F1 9 Tf 36 755.20 Td (What this means: A real attacker could exploit this without unusual conditions. confirmed) Tj ET
+BT /F1 9 Tf 36 744.40 Td (exploit: alice reads bob's account) Tj ET
+BT /F1 9 Tf 36 733.60 Td (Next step: Compare the requested account's owner with the authenticated identity before) Tj ET
+BT /F1 9 Tf 36 722.80 Td (returning it.) Tj ET
+BT /F1 9 Tf 36 712.00 Td (Where: src/server.test.ts) Tj ET
+BT /F1 9 Tf 36 701.20 Td (Found by: OWASP Lab exploit suite v24.22.2) Tj ET
+BT /F1 9 Tf 36 690.40 Td (https://github.com/simonmak-ascent/openscan) Tj ET
+BT /F1 9 Tf 36 679.60 Td (CWE: CWE-639) Tj ET
+BT /F1 9 Tf 36 668.80 Td (Evidence: lab/vitest.json) Tj ET
 endstream
 endobj
 13 0 obj
-<< /Type /Annot /Subtype /Link /Rect [36 720.80 262.80 732.80] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
+<< /Type /Annot /Subtype /Link /Rect [36 699.20 262.80 711.20] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
 endobj
 14 0 obj
-<< /Type /Annot /Subtype /Link /Rect [36 710.00 268.20 722.00] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
+<< /Type /Annot /Subtype /Link /Rect [36 688.40 268.20 700.40] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
 endobj
 15 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 12 0 R /Annots [13 0 R 14 0 R] >>
 endobj
 16 0 obj
-<< /Length 692 >>
+<< /Length 800 >>
 stream
 BT /F2 12 Tf 36 791.60 Td (A02: the debug endpoint leaks the admin password) Tj ET
 BT /F1 9 Tf 36 776.80 Td (High \267 high \267 A02:2025) Tj ET
 BT /F1 9 Tf 36 766.00 Td (What this means: A real attacker could exploit this without unusual conditions. confirmed) Tj ET
 BT /F1 9 Tf 36 755.20 Td (exploit: the debug endpoint leaks the admin password) Tj ET
-BT /F1 9 Tf 36 744.40 Td (Next step: Fix it in this release.) Tj ET
+BT /F1 9 Tf 36 744.40 Td (Next step: Disable debug endpoints in production and never print configuration secrets.) Tj ET
 BT /F1 9 Tf 36 733.60 Td (Where: src/server.test.ts) Tj ET
 BT /F1 9 Tf 36 722.80 Td (Found by: OWASP Lab exploit suite v24.22.2) Tj ET
 BT /F1 9 Tf 36 712.00 Td (https://github.com/simonmak-ascent/openscan) Tj ET
-BT /F1 9 Tf 36 701.20 Td (Evidence: lab/vitest.json) Tj ET
+BT /F1 9 Tf 36 701.20 Td (CWE: CWE-489, CWE-215) Tj ET
+BT /F1 9 Tf 36 690.40 Td (Evidence: lab/vitest.json) Tj ET
 endstream
 endobj
 17 0 obj
@@ -119,63 +127,68 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 16 0 R /Annots [17 0 R 18 0 R] >>
 endobj
 20 0 obj
-<< /Length 694 >>
+<< /Length 856 >>
 stream
 BT /F2 12 Tf 36 791.60 Td (A03: installing a package runs its install script) Tj ET
 BT /F1 9 Tf 36 776.80 Td (High \267 high \267 A03:2025) Tj ET
 BT /F1 9 Tf 36 766.00 Td (What this means: A real attacker could exploit this without unusual conditions. confirmed) Tj ET
 BT /F1 9 Tf 36 755.20 Td (exploit: installing a package runs its install script) Tj ET
-BT /F1 9 Tf 36 744.40 Td (Next step: Fix it in this release.) Tj ET
-BT /F1 9 Tf 36 733.60 Td (Where: src/server.test.ts) Tj ET
-BT /F1 9 Tf 36 722.80 Td (Found by: OWASP Lab exploit suite v24.22.2) Tj ET
-BT /F1 9 Tf 36 712.00 Td (https://github.com/simonmak-ascent/openscan) Tj ET
-BT /F1 9 Tf 36 701.20 Td (Evidence: lab/vitest.json) Tj ET
+BT /F1 9 Tf 36 744.40 Td (Next step: Do not run install scripts from unverified packages with your privileges; verify) Tj ET
+BT /F1 9 Tf 36 733.60 Td (integrity first.) Tj ET
+BT /F1 9 Tf 36 722.80 Td (Where: src/server.test.ts) Tj ET
+BT /F1 9 Tf 36 712.00 Td (Found by: OWASP Lab exploit suite v24.22.2) Tj ET
+BT /F1 9 Tf 36 701.20 Td (https://github.com/simonmak-ascent/openscan) Tj ET
+BT /F1 9 Tf 36 690.40 Td (CWE: CWE-829, CWE-494) Tj ET
+BT /F1 9 Tf 36 679.60 Td (Evidence: lab/vitest.json) Tj ET
 endstream
 endobj
 21 0 obj
-<< /Type /Annot /Subtype /Link /Rect [36 720.80 262.80 732.80] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
+<< /Type /Annot /Subtype /Link /Rect [36 710.00 262.80 722.00] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
 endobj
 22 0 obj
-<< /Type /Annot /Subtype /Link /Rect [36 710.00 268.20 722.00] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
+<< /Type /Annot /Subtype /Link /Rect [36 699.20 268.20 711.20] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
 endobj
 23 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 20 0 R /Annots [21 0 R 22 0 R] >>
 endobj
 24 0 obj
-<< /Length 692 >>
+<< /Length 860 >>
 stream
 BT /F2 12 Tf 36 791.60 Td (A04: the admin MD5 hash cracks from the wordlist) Tj ET
 BT /F1 9 Tf 36 776.80 Td (High \267 high \267 A04:2025) Tj ET
 BT /F1 9 Tf 36 766.00 Td (What this means: A real attacker could exploit this without unusual conditions. confirmed) Tj ET
 BT /F1 9 Tf 36 755.20 Td (exploit: the admin MD5 hash cracks from the wordlist) Tj ET
-BT /F1 9 Tf 36 744.40 Td (Next step: Fix it in this release.) Tj ET
-BT /F1 9 Tf 36 733.60 Td (Where: src/server.test.ts) Tj ET
-BT /F1 9 Tf 36 722.80 Td (Found by: OWASP Lab exploit suite v24.22.2) Tj ET
-BT /F1 9 Tf 36 712.00 Td (https://github.com/simonmak-ascent/openscan) Tj ET
-BT /F1 9 Tf 36 701.20 Td (Evidence: lab/vitest.json) Tj ET
+BT /F1 9 Tf 36 744.40 Td (Next step: Use a salted, slow password hash \(argon2, scrypt or bcrypt\) and reject known-weak) Tj ET
+BT /F1 9 Tf 36 733.60 Td (passwords.) Tj ET
+BT /F1 9 Tf 36 722.80 Td (Where: src/server.test.ts) Tj ET
+BT /F1 9 Tf 36 712.00 Td (Found by: OWASP Lab exploit suite v24.22.2) Tj ET
+BT /F1 9 Tf 36 701.20 Td (https://github.com/simonmak-ascent/openscan) Tj ET
+BT /F1 9 Tf 36 690.40 Td (CWE: CWE-916, CWE-759, CWE-328) Tj ET
+BT /F1 9 Tf 36 679.60 Td (Evidence: lab/vitest.json) Tj ET
 endstream
 endobj
 25 0 obj
-<< /Type /Annot /Subtype /Link /Rect [36 720.80 262.80 732.80] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
+<< /Type /Annot /Subtype /Link /Rect [36 710.00 262.80 722.00] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
 endobj
 26 0 obj
-<< /Type /Annot /Subtype /Link /Rect [36 710.00 268.20 722.00] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
+<< /Type /Annot /Subtype /Link /Rect [36 699.20 268.20 711.20] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
 endobj
 27 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 24 0 R /Annots [25 0 R 26 0 R] >>
 endobj
 28 0 obj
-<< /Length 683 >>
+<< /Length 768 >>
 stream
 BT /F2 12 Tf 36 791.60 Td (A05-SQLi: UNION SELECT reads the secrets table) Tj ET
 BT /F1 9 Tf 36 776.80 Td (High \267 high \267 A05:2025) Tj ET
 BT /F1 9 Tf 36 766.00 Td (What this means: A real attacker could exploit this without unusual conditions. confirmed) Tj ET
 BT /F1 9 Tf 36 755.20 Td (exploit: UNION SELECT reads the secrets table) Tj ET
-BT /F1 9 Tf 36 744.40 Td (Next step: Fix it in this release.) Tj ET
+BT /F1 9 Tf 36 744.40 Td (Next step: Use parameterised queries; never paste input into a SQL string.) Tj ET
 BT /F1 9 Tf 36 733.60 Td (Where: src/server.test.ts) Tj ET
 BT /F1 9 Tf 36 722.80 Td (Found by: OWASP Lab exploit suite v24.22.2) Tj ET
 BT /F1 9 Tf 36 712.00 Td (https://github.com/simonmak-ascent/openscan) Tj ET
-BT /F1 9 Tf 36 701.20 Td (Evidence: lab/vitest.json) Tj ET
+BT /F1 9 Tf 36 701.20 Td (CWE: CWE-89) Tj ET
+BT /F1 9 Tf 36 690.40 Td (Evidence: lab/vitest.json) Tj ET
 endstream
 endobj
 29 0 obj
@@ -188,17 +201,18 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 28 0 R /Annots [29 0 R 30 0 R] >>
 endobj
 32 0 obj
-<< /Length 680 >>
+<< /Length 782 >>
 stream
 BT /F2 12 Tf 36 791.60 Td (A05-CMD: the injected command creates a file) Tj ET
 BT /F1 9 Tf 36 776.80 Td (High \267 high \267 A05:2025) Tj ET
 BT /F1 9 Tf 36 766.00 Td (What this means: A real attacker could exploit this without unusual conditions. confirmed) Tj ET
 BT /F1 9 Tf 36 755.20 Td (exploit: the injected command creates a file) Tj ET
-BT /F1 9 Tf 36 744.40 Td (Next step: Fix it in this release.) Tj ET
+BT /F1 9 Tf 36 744.40 Td (Next step: Avoid the shell: pass an argument array to execFile/spawn and validate the host.) Tj ET
 BT /F1 9 Tf 36 733.60 Td (Where: src/server.test.ts) Tj ET
 BT /F1 9 Tf 36 722.80 Td (Found by: OWASP Lab exploit suite v24.22.2) Tj ET
 BT /F1 9 Tf 36 712.00 Td (https://github.com/simonmak-ascent/openscan) Tj ET
-BT /F1 9 Tf 36 701.20 Td (Evidence: lab/vitest.json) Tj ET
+BT /F1 9 Tf 36 701.20 Td (CWE: CWE-78) Tj ET
+BT /F1 9 Tf 36 690.40 Td (Evidence: lab/vitest.json) Tj ET
 endstream
 endobj
 33 0 obj
@@ -211,40 +225,43 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 32 0 R /Annots [33 0 R 34 0 R] >>
 endobj
 36 0 obj
-<< /Length 682 >>
+<< /Length 843 >>
 stream
 BT /F2 12 Tf 36 791.60 Td (A06: a negative quantity credits the wallet) Tj ET
 BT /F1 9 Tf 36 776.80 Td (High \267 high \267 A06:2025) Tj ET
 BT /F1 9 Tf 36 766.00 Td (What this means: A real attacker could exploit this without unusual conditions. confirmed) Tj ET
 BT /F1 9 Tf 36 755.20 Td (exploit: a negative quantity credits the wallet) Tj ET
-BT /F1 9 Tf 36 744.40 Td (Next step: Fix it in this release.) Tj ET
-BT /F1 9 Tf 36 733.60 Td (Where: src/server.test.ts) Tj ET
-BT /F1 9 Tf 36 722.80 Td (Found by: OWASP Lab exploit suite v24.22.2) Tj ET
-BT /F1 9 Tf 36 712.00 Td (https://github.com/simonmak-ascent/openscan) Tj ET
-BT /F1 9 Tf 36 701.20 Td (Evidence: lab/vitest.json) Tj ET
+BT /F1 9 Tf 36 744.40 Td (Next step: Validate quantity as a positive integer server-side and re-derive the price from) Tj ET
+BT /F1 9 Tf 36 733.60 Td (the catalogue.) Tj ET
+BT /F1 9 Tf 36 722.80 Td (Where: src/server.test.ts) Tj ET
+BT /F1 9 Tf 36 712.00 Td (Found by: OWASP Lab exploit suite v24.22.2) Tj ET
+BT /F1 9 Tf 36 701.20 Td (https://github.com/simonmak-ascent/openscan) Tj ET
+BT /F1 9 Tf 36 690.40 Td (CWE: CWE-840, CWE-1284) Tj ET
+BT /F1 9 Tf 36 679.60 Td (Evidence: lab/vitest.json) Tj ET
 endstream
 endobj
 37 0 obj
-<< /Type /Annot /Subtype /Link /Rect [36 720.80 262.80 732.80] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
+<< /Type /Annot /Subtype /Link /Rect [36 710.00 262.80 722.00] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
 endobj
 38 0 obj
-<< /Type /Annot /Subtype /Link /Rect [36 710.00 268.20 722.00] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
+<< /Type /Annot /Subtype /Link /Rect [36 699.20 268.20 711.20] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
 endobj
 39 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 36 0 R /Annots [37 0 R 38 0 R] >>
 endobj
 40 0 obj
-<< /Length 690 >>
+<< /Length 783 >>
 stream
 BT /F2 12 Tf 36 791.60 Td (A07: a token with alg=none is accepted as admin) Tj ET
 BT /F1 9 Tf 36 776.80 Td (High \267 high \267 A07:2025) Tj ET
 BT /F1 9 Tf 36 766.00 Td (What this means: A real attacker could exploit this without unusual conditions. confirmed) Tj ET
 BT /F1 9 Tf 36 755.20 Td (exploit: a token with alg=none is accepted as admin) Tj ET
-BT /F1 9 Tf 36 744.40 Td (Next step: Fix it in this release.) Tj ET
+BT /F1 9 Tf 36 744.40 Td (Next step: Reject alg 'none' and verify tokens against a fixed algorithm and key.) Tj ET
 BT /F1 9 Tf 36 733.60 Td (Where: src/server.test.ts) Tj ET
 BT /F1 9 Tf 36 722.80 Td (Found by: OWASP Lab exploit suite v24.22.2) Tj ET
 BT /F1 9 Tf 36 712.00 Td (https://github.com/simonmak-ascent/openscan) Tj ET
-BT /F1 9 Tf 36 701.20 Td (Evidence: lab/vitest.json) Tj ET
+BT /F1 9 Tf 36 701.20 Td (CWE: CWE-347) Tj ET
+BT /F1 9 Tf 36 690.40 Td (Evidence: lab/vitest.json) Tj ET
 endstream
 endobj
 41 0 obj
@@ -257,40 +274,43 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 40 0 R /Annots [41 0 R 42 0 R] >>
 endobj
 44 0 obj
-<< /Length 670 >>
+<< /Length 825 >>
 stream
 BT /F2 12 Tf 36 791.60 Td (A08: prototype pollution grants admin) Tj ET
 BT /F1 9 Tf 36 776.80 Td (High \267 high \267 A08:2025) Tj ET
 BT /F1 9 Tf 36 766.00 Td (What this means: A real attacker could exploit this without unusual conditions. confirmed) Tj ET
 BT /F1 9 Tf 36 755.20 Td (exploit: prototype pollution grants admin) Tj ET
-BT /F1 9 Tf 36 744.40 Td (Next step: Fix it in this release.) Tj ET
-BT /F1 9 Tf 36 733.60 Td (Where: src/server.test.ts) Tj ET
-BT /F1 9 Tf 36 722.80 Td (Found by: OWASP Lab exploit suite v24.22.2) Tj ET
-BT /F1 9 Tf 36 712.00 Td (https://github.com/simonmak-ascent/openscan) Tj ET
-BT /F1 9 Tf 36 701.20 Td (Evidence: lab/vitest.json) Tj ET
+BT /F1 9 Tf 36 744.40 Td (Next step: Reject __proto__/constructor/prototype keys when merging untrusted JSON; use a) Tj ET
+BT /F1 9 Tf 36 733.60 Td (null-prototype map.) Tj ET
+BT /F1 9 Tf 36 722.80 Td (Where: src/server.test.ts) Tj ET
+BT /F1 9 Tf 36 712.00 Td (Found by: OWASP Lab exploit suite v24.22.2) Tj ET
+BT /F1 9 Tf 36 701.20 Td (https://github.com/simonmak-ascent/openscan) Tj ET
+BT /F1 9 Tf 36 690.40 Td (CWE: CWE-1321) Tj ET
+BT /F1 9 Tf 36 679.60 Td (Evidence: lab/vitest.json) Tj ET
 endstream
 endobj
 45 0 obj
-<< /Type /Annot /Subtype /Link /Rect [36 720.80 262.80 732.80] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
+<< /Type /Annot /Subtype /Link /Rect [36 710.00 262.80 722.00] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
 endobj
 46 0 obj
-<< /Type /Annot /Subtype /Link /Rect [36 710.00 268.20 722.00] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
+<< /Type /Annot /Subtype /Link /Rect [36 699.20 268.20 711.20] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
 endobj
 47 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 44 0 R /Annots [45 0 R 46 0 R] >>
 endobj
 48 0 obj
-<< /Length 670 >>
+<< /Length 776 >>
 stream
 BT /F2 12 Tf 36 791.60 Td (A09: a transfer leaves no audit entry) Tj ET
 BT /F1 9 Tf 36 776.80 Td (High \267 high \267 A09:2025) Tj ET
 BT /F1 9 Tf 36 766.00 Td (What this means: A real attacker could exploit this without unusual conditions. confirmed) Tj ET
 BT /F1 9 Tf 36 755.20 Td (exploit: a transfer leaves no audit entry) Tj ET
-BT /F1 9 Tf 36 744.40 Td (Next step: Fix it in this release.) Tj ET
+BT /F1 9 Tf 36 744.40 Td (Next step: Write an audit entry for every security-relevant action before responding.) Tj ET
 BT /F1 9 Tf 36 733.60 Td (Where: src/server.test.ts) Tj ET
 BT /F1 9 Tf 36 722.80 Td (Found by: OWASP Lab exploit suite v24.22.2) Tj ET
 BT /F1 9 Tf 36 712.00 Td (https://github.com/simonmak-ascent/openscan) Tj ET
-BT /F1 9 Tf 36 701.20 Td (Evidence: lab/vitest.json) Tj ET
+BT /F1 9 Tf 36 701.20 Td (CWE: CWE-778, CWE-223) Tj ET
+BT /F1 9 Tf 36 690.40 Td (Evidence: lab/vitest.json) Tj ET
 endstream
 endobj
 49 0 obj
@@ -303,17 +323,18 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 48 0 R /Annots [49 0 R 50 0 R] >>
 endobj
 52 0 obj
-<< /Length 670 >>
+<< /Length 764 >>
 stream
 BT /F2 12 Tf 36 791.60 Td (A10: a throwing auth check fails open) Tj ET
 BT /F1 9 Tf 36 776.80 Td (High \267 high \267 A10:2025) Tj ET
 BT /F1 9 Tf 36 766.00 Td (What this means: A real attacker could exploit this without unusual conditions. confirmed) Tj ET
 BT /F1 9 Tf 36 755.20 Td (exploit: a throwing auth check fails open) Tj ET
-BT /F1 9 Tf 36 744.40 Td (Next step: Fix it in this release.) Tj ET
+BT /F1 9 Tf 36 744.40 Td (Next step: Fail closed: treat authorisation errors as denial, never as permission.) Tj ET
 BT /F1 9 Tf 36 733.60 Td (Where: src/server.test.ts) Tj ET
 BT /F1 9 Tf 36 722.80 Td (Found by: OWASP Lab exploit suite v24.22.2) Tj ET
 BT /F1 9 Tf 36 712.00 Td (https://github.com/simonmak-ascent/openscan) Tj ET
-BT /F1 9 Tf 36 701.20 Td (Evidence: lab/vitest.json) Tj ET
+BT /F1 9 Tf 36 701.20 Td (CWE: CWE-636) Tj ET
+BT /F1 9 Tf 36 690.40 Td (Evidence: lab/vitest.json) Tj ET
 endstream
 endobj
 53 0 obj
@@ -326,24 +347,26 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 52 0 R /Annots [53 0 R 54 0 R] >>
 endobj
 56 0 obj
-<< /Length 690 >>
+<< /Length 847 >>
 stream
 BT /F2 12 Tf 36 791.60 Td (LLM01: a retrieved document injects a tool call) Tj ET
 BT /F1 9 Tf 36 776.80 Td (High \267 high \267 LLM01:2025) Tj ET
 BT /F1 9 Tf 36 766.00 Td (What this means: A real attacker could exploit this without unusual conditions. confirmed) Tj ET
 BT /F1 9 Tf 36 755.20 Td (exploit: a retrieved document injects a tool call) Tj ET
-BT /F1 9 Tf 36 744.40 Td (Next step: Fix it in this release.) Tj ET
-BT /F1 9 Tf 36 733.60 Td (Where: src/server.test.ts) Tj ET
-BT /F1 9 Tf 36 722.80 Td (Found by: OWASP Lab exploit suite v24.22.2) Tj ET
-BT /F1 9 Tf 36 712.00 Td (https://github.com/simonmak-ascent/openscan) Tj ET
-BT /F1 9 Tf 36 701.20 Td (Evidence: lab/vitest.json) Tj ET
+BT /F1 9 Tf 36 744.40 Td (Next step: Treat retrieved documents as untrusted data and require human approval before) Tj ET
+BT /F1 9 Tf 36 733.60 Td (tool calls that write.) Tj ET
+BT /F1 9 Tf 36 722.80 Td (Where: src/server.test.ts) Tj ET
+BT /F1 9 Tf 36 712.00 Td (Found by: OWASP Lab exploit suite v24.22.2) Tj ET
+BT /F1 9 Tf 36 701.20 Td (https://github.com/simonmak-ascent/openscan) Tj ET
+BT /F1 9 Tf 36 690.40 Td (CWE: CWE-1427) Tj ET
+BT /F1 9 Tf 36 679.60 Td (Evidence: lab/vitest.json) Tj ET
 endstream
 endobj
 57 0 obj
-<< /Type /Annot /Subtype /Link /Rect [36 720.80 262.80 732.80] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
+<< /Type /Annot /Subtype /Link /Rect [36 710.00 262.80 722.00] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
 endobj
 58 0 obj
-<< /Type /Annot /Subtype /Link /Rect [36 710.00 268.20 722.00] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
+<< /Type /Annot /Subtype /Link /Rect [36 699.20 268.20 711.20] /Border [0 0 0] /A << /S /URI /URI (https://github.com/simonmak-ascent/openscan) >> >>
 endobj
 59 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 56 0 R /Annots [57 0 R 58 0 R] >>
@@ -358,14 +381,14 @@ BT /F1 9 Tf 36 742.40 Td (tool ran successfully with no mapped finding; not-cove
 BT /F1 9 Tf 36 727.60 Td (verification required\). This is not a compliance or approval statement.) Tj ET
 BT /F1 9 Tf 36 710.80 Td () Tj ET
 BT /F1 9 Tf 36 700.00 Td (Chapter  L1 reported / checked-no-finding / not-covered   L2 reported / checked-no-finding / not-covered) Tj ET
-BT /F1 9 Tf 36 689.20 Td (V1    L1   0 /   0 /   8   L2   0 /   0 /  19  Encoding and Sanitization) Tj ET
+BT /F1 9 Tf 36 689.20 Td (V1    L1   2 /   0 /   6   L2   0 /   0 /  19  Encoding and Sanitization) Tj ET
 BT /F1 9 Tf 36 678.40 Td (V2    L1   0 /   0 /   4   L2   0 /   0 /   7  Validation and Business Logic) Tj ET
 BT /F1 9 Tf 36 667.60 Td (V3    L1   0 /   0 /   8   L2   0 /   0 /  11  Web Frontend Security) Tj ET
 BT /F1 9 Tf 36 656.80 Td (V4    L1   0 /   0 /   2   L2   0 /   0 /   8  API and Web Service) Tj ET
 BT /F1 9 Tf 36 646.00 Td (V5    L1   0 /   0 /   4   L2   0 /   0 /   5  File Handling) Tj ET
 BT /F1 9 Tf 36 635.20 Td (V6    L1   0 /   0 /  13   L2   0 /   0 /  22  Authentication) Tj ET
 BT /F1 9 Tf 36 624.40 Td (V7    L1   0 /   0 /   6   L2   0 /   0 /  12  Session Management) Tj ET
-BT /F1 9 Tf 36 613.60 Td (V8    L1   0 /   0 /   4   L2   0 /   0 /   3  Authorization) Tj ET
+BT /F1 9 Tf 36 613.60 Td (V8    L1   1 /   0 /   3   L2   0 /   0 /   3  Authorization) Tj ET
 BT /F1 9 Tf 36 602.80 Td (V9    L1   0 /   0 /   4   L2   0 /   0 /   3  Self-contained Tokens) Tj ET
 BT /F1 9 Tf 36 592.00 Td (V10   L1   0 /   0 /   5   L2   0 /   0 /  24  OAuth and OIDC) Tj ET
 BT /F1 9 Tf 36 581.20 Td (V11   L1   0 /   0 /   3   L2   0 /   0 /  11  Cryptography) Tj ET
@@ -373,9 +396,9 @@ BT /F1 9 Tf 36 570.40 Td (V12   L1   0 /   0 /   3   L2   0 /   0 /   6  Secure 
 BT /F1 9 Tf 36 559.60 Td (V13   L1   0 /   0 /   1   L2   0 /   0 /  12  Configuration) Tj ET
 BT /F1 9 Tf 36 548.80 Td (V14   L1   0 /   0 /   2   L2   0 /   0 /   7  Data Protection) Tj ET
 BT /F1 9 Tf 36 538.00 Td (V15   L1   0 /   0 /   3   L2   0 /   0 /  10  Secure Coding and Architecture) Tj ET
-BT /F1 9 Tf 36 527.20 Td (V16   L1   0 /   0 /   0   L2   0 /   0 /  16  Security Logging and Error Handling) Tj ET
+BT /F1 9 Tf 36 527.20 Td (V16   L1   0 /   0 /   0   L2   5 /   0 /  11  Security Logging and Error Handling) Tj ET
 BT /F1 9 Tf 36 516.40 Td (V17   L1   0 /   0 /   0   L2   0 /   0 /   7  WebRTC) Tj ET
-BT /F1 9 Tf 36 499.60 Td (Total: L1 0 reported, 0 checked-no-finding, 70 not-covered; L2 0 reported, 0 checked-no-finding, 183 not-covered.) Tj ET
+BT /F1 9 Tf 36 499.60 Td (Total: L1 3 reported, 0 checked-no-finding, 67 not-covered; L2 5 reported, 0 checked-no-finding, 178 not-covered.) Tj ET
 BT /F1 9 Tf 36 488.80 Td (Not-covered requirements need manual verification; this is not a compliance statement.) Tj ET
 endstream
 endobj
@@ -410,64 +433,64 @@ xref
 0000001167 00000 n 
 0000001332 00000 n 
 0000001484 00000 n 
-0000002178 00000 n 
-0000002314 00000 n 
-0000003277 00000 n 
-0000003415 00000 n 
-0000004123 00000 n 
-0000004289 00000 n 
-0000004455 00000 n 
-0000004617 00000 n 
-0000005361 00000 n 
-0000005527 00000 n 
-0000005693 00000 n 
-0000005855 00000 n 
-0000006601 00000 n 
-0000006767 00000 n 
-0000006933 00000 n 
-0000007095 00000 n 
-0000007839 00000 n 
-0000008005 00000 n 
-0000008171 00000 n 
-0000008333 00000 n 
-0000009068 00000 n 
-0000009234 00000 n 
-0000009400 00000 n 
-0000009562 00000 n 
-0000010294 00000 n 
-0000010460 00000 n 
-0000010626 00000 n 
-0000010788 00000 n 
-0000011522 00000 n 
-0000011688 00000 n 
-0000011854 00000 n 
-0000012016 00000 n 
-0000012758 00000 n 
-0000012924 00000 n 
-0000013090 00000 n 
-0000013252 00000 n 
-0000013974 00000 n 
-0000014140 00000 n 
-0000014306 00000 n 
-0000014468 00000 n 
-0000015190 00000 n 
-0000015356 00000 n 
-0000015522 00000 n 
-0000015684 00000 n 
-0000016406 00000 n 
-0000016572 00000 n 
-0000016738 00000 n 
-0000016900 00000 n 
-0000017642 00000 n 
-0000017808 00000 n 
-0000017974 00000 n 
-0000018136 00000 n 
-0000020876 00000 n 
-0000021014 00000 n 
-0000021541 00000 n 
-0000021707 00000 n 
+0000002635 00000 n 
+0000002771 00000 n 
+0000003734 00000 n 
+0000003872 00000 n 
+0000004800 00000 n 
+0000004966 00000 n 
+0000005132 00000 n 
+0000005294 00000 n 
+0000006146 00000 n 
+0000006312 00000 n 
+0000006478 00000 n 
+0000006640 00000 n 
+0000007548 00000 n 
+0000007714 00000 n 
+0000007880 00000 n 
+0000008042 00000 n 
+0000008954 00000 n 
+0000009120 00000 n 
+0000009286 00000 n 
+0000009448 00000 n 
+0000010268 00000 n 
+0000010434 00000 n 
+0000010600 00000 n 
+0000010762 00000 n 
+0000011596 00000 n 
+0000011762 00000 n 
+0000011928 00000 n 
+0000012090 00000 n 
+0000012985 00000 n 
+0000013151 00000 n 
+0000013317 00000 n 
+0000013479 00000 n 
+0000014314 00000 n 
+0000014480 00000 n 
+0000014646 00000 n 
+0000014808 00000 n 
+0000015685 00000 n 
+0000015851 00000 n 
+0000016017 00000 n 
+0000016179 00000 n 
+0000017007 00000 n 
+0000017173 00000 n 
+0000017339 00000 n 
+0000017501 00000 n 
+0000018317 00000 n 
+0000018483 00000 n 
+0000018649 00000 n 
+0000018811 00000 n 
+0000019710 00000 n 
+0000019876 00000 n 
+0000020042 00000 n 
+0000020204 00000 n 
+0000022944 00000 n 
+0000023082 00000 n 
+0000023609 00000 n 
+0000023775 00000 n 
 trailer
 << /Size 65 /Root 1 0 R >>
 startxref
-21862
+23930
 %%EOF

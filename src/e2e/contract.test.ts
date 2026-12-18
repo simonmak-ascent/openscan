@@ -43,6 +43,7 @@ const report: ScanReport = {
     bySeverity: { critical: 0, high: 1, medium: 1, low: 0, info: 0 },
     byOwasp: { "A03:2025": 1 },
     unmapped: 1,
+    changes: { baseline: false, new: 0, known: 0 },
     headline: "2 findings",
     topActions: [`fix ${repo}/src/a.ts`],
     explanation: "x",

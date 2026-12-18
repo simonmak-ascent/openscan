@@ -120,7 +120,9 @@ describe("the local web server", () => {
     const runId = "20261215T000000Z-abcdef"
     const overview = await get(`/api/runs/${runId}/overview`, { "x-openscan-request": "1" })
     expect(overview.status).toBe(200)
-    expect(((await overview.json()) as { headline: string }).headline).toContain("1 finding")
+    const overviewBody = (await overview.json()) as { headline: string; changes: unknown }
+    expect(overviewBody.headline).toContain("1 finding")
+    expect(overviewBody.changes).toEqual({ baseline: false, new: 0, known: 0 })
     expect(
       (await get(`/api/runs/${runId}/findings?sort=severity`, { "x-openscan-request": "1" })).status,
     ).toBe(200)

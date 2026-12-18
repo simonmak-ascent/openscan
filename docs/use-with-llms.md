@@ -186,3 +186,4 @@ Deliverable: <findings table, fix order and open questions>.
 - [Architecture](architecture.html): the pipeline, trust model and trace checkpoints
 - [SARIF report](sarif-report.html) and [CI integration](ci-integration.html): wiring a scan into a pipeline
 - [Threat model](threat-model.html): trust boundaries and the SSDF mapping
+- [Report handoff template](guides/reporting-handoff.html): turn a report into an owned decision record with a closure test

@@ -9,6 +9,7 @@
 import { GLOSSARY, RELEVANCE_KEYS } from "../glossary.ts"
 import type { Finding } from "../findings.ts"
 import { OWASP_2025, type OwaspId } from "../owasp.ts"
+import { prioritySignals } from "../relevance.ts"
 import type { TraceEvent } from "../trace.ts"
 import type { ToolInfo } from "../tools.ts"
 import type { Overview } from "./overview.ts"
@@ -215,11 +216,15 @@ export function collectNotChecked(trace: TraceEvent[]): string[] {
 }
 
 function findingBlock(finding: Finding, tool: ToolInfo | undefined): PdfTextLine[] {
+  const signals = prioritySignals(finding)
   const lines: PdfTextLine[] = [
     line(finding.title, { font: "bold", size: 12 }),
     line(`${GLOSSARY[finding.severity].plain} · ${finding.severity} · ${finding.owasp ?? "unmapped"}`, {
       gapBefore: 4,
     }),
+    ...(signals !== undefined
+      ? wrapText(`Priority signals: ${signals}`).map((text) => line(text))
+      : []),
     ...wrapText(
       `What this means: ${GLOSSARY[finding.severity].meaning} ${finding.message}`,
     ).map((text) => line(text)),
@@ -279,6 +284,14 @@ export function buildPdfPages(input: PdfReportInput): PdfPageSpec[] {
       line("Executive summary", { font: "bold", size: 16 }),
       line(overview.headline, { size: 11, gapBefore: 6 }),
       ...wrapText(overview.explanation).map((text) => line(text)),
+      line("Changes since the last run", { font: "bold", size: 12, gapBefore: 10 }),
+      ...(report.summary.changes.baseline
+        ? [
+            line(
+              `${report.summary.changes.new} new · ${report.summary.changes.known} known (already present in the previous run)`,
+            ),
+          ]
+        : [line("No baseline comparison available for this target.")]),
       line("Do this first", { font: "bold", size: 12, gapBefore: 10 }),
       ...(overview.topActions.length === 0
         ? [line("Nothing to fix from this run.")]
