@@ -45,6 +45,7 @@ export function buildReport(result: RunResult, tools: ToolInfo[] = []): ScanRepo
       topActions: overview.topActions,
       explanation: overview.explanation,
       changes: overview.changes,
+      suppressed: 0,
     },
     tools,
     findings: [...result.findings].sort(compareRelevance),

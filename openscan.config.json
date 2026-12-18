@@ -9,5 +9,8 @@
   "safety": {
     "allowActive": false,
     "allowRemote": false
+  },
+  "triage": {
+    "suppress": []
   }
 }

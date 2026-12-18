@@ -201,4 +201,16 @@ describe("the local web server", () => {
     const html = fs.readFileSync(path.join(import.meta.dirname, "public", "index.html"), "utf8")
     expect(html).toContain('id="ai"')
   })
+
+  it("keeps serving stored runs when openscan.config.json is malformed", async () => {
+    const config = path.join(root, "openscan.config.json")
+    fs.writeFileSync(config, "{ not json")
+    try {
+      const response = await get("/api/runs/20261215T000000Z-abcdef/findings", { "x-openscan-request": "1" })
+      expect(response.status).toBe(200)
+      expect(((await response.json()) as { findings: unknown[] }).findings).toHaveLength(1)
+    } finally {
+      fs.rmSync(config, { force: true })
+    }
+  })
 })

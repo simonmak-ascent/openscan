@@ -184,6 +184,34 @@ const AiConfigSchema = z
 
 export type AiConfig = z.infer<typeof AiConfigSchema>
 
+const SuppressionSchema = z
+  .object({
+    /** Exact finding fingerprint (the `id` in the report). */
+    fingerprint: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+    /** Rule id as the tool or plugin reports it, e.g. `A01`. */
+    rule: z.string().min(1).max(200).optional(),
+    /** Optional file-path glob (`*` within a segment, `**` across segments) narrowing a rule. */
+    path: z.string().min(1).max(500).optional(),
+    /** Optional target id this entry is scoped to; absent means every target. */
+    target: z.string().min(1).max(100).optional(),
+    /** Why it is accepted; kept in the config, not copied into the report. */
+    reason: z.string().min(1).max(500).optional(),
+  })
+  .strict()
+  .superRefine((entry, ctx) => {
+    if (entry.fingerprint === undefined && entry.rule === undefined) {
+      ctx.addIssue({ code: "custom", message: "a suppression needs a fingerprint or a rule" })
+    }
+    if (entry.rule === undefined && entry.path !== undefined) {
+      ctx.addIssue({ code: "custom", message: "path narrows a rule; give a rule too" })
+    }
+  })
+
+const TriageConfigSchema = z
+  .object({ suppress: z.array(SuppressionSchema).max(500).default([]) })
+  .strict()
+  .default({ suppress: [] })
+
 export const OpenscanConfigSchema = z
   .object({
     /** Optional AI review settings; absent means the `ai` command has nothing configured. */
@@ -222,6 +250,7 @@ export const OpenscanConfigSchema = z
       })
       .strict()
       .default({ allowActive: false, allowRemote: false, allowEgress: false }),
+    triage: TriageConfigSchema,
   })
   .strict()
 

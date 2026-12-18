@@ -19,6 +19,7 @@ import { readTrace } from "../core/trace.ts"
 import { HostSchema } from "../core/schema.ts"
 import { assertTargetAllowed, loadTarget } from "../core/target.ts"
 import { decide, loadScope, type LoadedScope } from "../core/scope.ts"
+import { applySuppressions } from "../core/triage.ts"
 import type { Severity, Target } from "../core/plugin.ts"
 
 export async function scan(args: ParsedArgs, root: string, internal: { deferPrune?: boolean } = {}): Promise<number> {
@@ -217,8 +218,16 @@ export async function scan(args: ParsedArgs, root: string, internal: { deferPrun
     console.error(`scan: unknown --fail-on severity ${failOn}`)
     return 1
   }
-  const scanReport = buildReport(result, inventory)
-  const sorted = { ...scanReport, findings: sortFindings(scanReport.findings, sortMode) }
+  const triage = applySuppressions(result.findings, loaded.config.triage.suppress, {
+    root: target.path,
+    targetId: target.id,
+  })
+  const scanReport = buildReport({ ...result, findings: triage.kept }, inventory)
+  const sorted = {
+    ...scanReport,
+    findings: sortFindings(scanReport.findings, sortMode),
+    summary: { ...scanReport.summary, suppressed: triage.suppressed.length },
+  }
   const body: string | Uint8Array =
     format === "pdf"
       ? renderPdf({
@@ -239,7 +248,9 @@ export async function scan(args: ParsedArgs, root: string, internal: { deferPrun
     fs.mkdirSync(path.dirname(outFile), { recursive: true })
     // O_NOFOLLOW: a symlink planted at the output name must not redirect the report.
     writeFileNoFollow(outFile, body)
-    console.error(`scan ${result.runId}: ${result.findings.length} finding(s) → ${output}`)
+    console.error(
+      `scan ${result.runId}: ${sorted.findings.length} finding(s)${triage.suppressed.length > 0 ? `, ${triage.suppressed.length} suppressed` : ""} → ${output}`,
+    )
   } else if (explain) {
     // Keep stdout to the explanation only; the machine report goes to stderr.
     process.stderr.write(body)

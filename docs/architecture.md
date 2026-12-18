@@ -196,6 +196,23 @@ hosts, union of entry fields, the record's SHA-256 and `evaluatedAt`) beside the
 authorisation, not a verified one, because no local trust anchor exists. Methods and rate are
 recorded, not enforced: the runner cannot see or throttle requests inside an external tool.
 
+## Triage policy
+
+`triage.suppress` in `openscan.config.json` records findings an operator has accepted, so they leave the report and the `--fail-on` gate without leaving the run:
+
+```json
+{
+  "triage": {
+    "suppress": [
+      { "rule": "javascript.express.security.audit.xss", "path": "test/**", "reason": "test fixture" },
+      { "fingerprint": "<64-hex finding id>", "reason": "accepted risk, review 2027-01-31" }
+    ]
+  }
+}
+```
+
+An entry needs a `fingerprint` (the finding's `id`) or a `rule`; `path` is an optional glob that narrows a rule (`*` within one segment, `**` across segments). Matching findings are excluded from the JSON, SARIF, PDF and web reports and from the exit code, and `summary.suppressed` counts them. The run store keeps every finding in `findings.json`, so this is a reporting decision, not deletion. Suppression only hides findings that exist: a plugin that did not run is still reported through its outcome. The raw run store, the trace and `ai explain` still see every finding.
+
 ## Performance and the run deadline
 
 `scan --max-duration <ms>` (or `scan.budgetMs`, 0 = off) arms one abort signal for the whole run: a

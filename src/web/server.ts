@@ -19,6 +19,7 @@ import { summariseFindings } from "../core/findings.ts"
 import { buildOverview, changesOf } from "../core/report/overview.ts"
 import { renderPdf } from "../core/report/pdf.ts"
 import { readTrace } from "../core/trace.ts"
+import { applySuppressions, type Suppression } from "../core/triage.ts"
 import type { Finding } from "../core/findings.ts"
 import type { ToolInfo } from "../core/tools.ts"
 
@@ -85,9 +86,20 @@ function runsDir(root: string): string {
   return path.join(root, RUNS_DIR)
 }
 
+/** The triage policy, or none when the config is unreadable: a broken config must not hide runs. */
+function suppressionPolicy(root: string): Suppression[] {
+  try {
+    return loadConfig(root).config.triage.suppress
+  } catch (error) {
+    console.error(`web: ignoring openscan.config.json (${error instanceof Error ? error.message : String(error)})`)
+    return []
+  }
+}
+
 function listRuns(root: string): unknown[] {
   const dir = runsDir(root)
   if (!fs.existsSync(dir)) return []
+  const policy = suppressionPolicy(root)
   return fs
     .readdirSync(dir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -98,9 +110,15 @@ function listRuns(root: string): unknown[] {
       const runDir = path.join(dir, id)
       const metaFile = path.join(runDir, "run.json")
       const findingsFile = path.join(runDir, "findings.json")
-      const meta = fs.existsSync(metaFile) ? readJson(metaFile) : { runId: id }
-      const findings = fs.existsSync(findingsFile) ? (readJson(findingsFile) as unknown[]) : []
-      return { ...(meta as object), findings: findings.length }
+      const meta = (fs.existsSync(metaFile) ? readJson(metaFile) : { runId: id }) as {
+        target?: ScanReport["target"]
+      }
+      const findings = fs.existsSync(findingsFile) ? (readJson(findingsFile) as Finding[]) : []
+      const triage = applySuppressions(findings, policy, {
+        root: meta.target?.path,
+        targetId: meta.target?.id,
+      })
+      return { ...(meta as object), findings: triage.kept.length, suppressed: triage.suppressed.length }
     })
 }
 
@@ -142,7 +160,11 @@ function reportOfRun(
     tools?: ToolInfo[]
     plugins?: { id: string; state?: string }[]
   }
-  const summary = summariseFindings(findings)
+  const triage = applySuppressions(findings, suppressionPolicy(root), {
+    root: meta.target?.path,
+    targetId: meta.target?.id,
+  })
+  const summary = summariseFindings(triage.kept)
   const report: ScanReport = {
     runId,
     target: meta.target ?? { id: runId, kind: "path" },
@@ -155,8 +177,15 @@ function reportOfRun(
       durationMs: 0,
       findings: 0,
     })),
-    summary: { ...summary, headline: "", topActions: [], explanation: "", changes: changesOf(findings) },
-    findings,
+    summary: {
+      ...summary,
+      headline: "",
+      topActions: [],
+      explanation: "",
+      changes: changesOf(triage.kept),
+      suppressed: triage.suppressed.length,
+    },
+    findings: triage.kept,
   }
   return { report, meta }
 }
@@ -243,7 +272,10 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse, optio
     if (part === "findings" || part === "overview" || part === "report.pdf") {
       const { report, meta } = reportOfRun(options.root, runId)
       if (part === "overview") {
-        json(res, 200, buildOverview({ runId, findings: report.findings }, meta.tools ?? []))
+        json(res, 200, {
+          ...buildOverview({ runId, findings: report.findings }, meta.tools ?? []),
+          suppressed: report.summary.suppressed,
+        })
         return
       }
       if (part === "report.pdf") {
@@ -265,7 +297,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse, optio
         json(res, 400, { error: `unknown sort ${sort} (relevance or severity)` })
         return
       }
-      json(res, 200, { findings: sortFindings(report.findings, sort) })
+      json(res, 200, { findings: sortFindings(report.findings, sort), suppressed: report.summary.suppressed })
       return
     }
     if (part === "evidence") {

@@ -34,6 +34,8 @@ export interface ScanReport {
     topActions: string[]
     explanation: string
     changes: ChangeSummary
+    /** Findings an operator's triage policy suppressed; they stay in the raw run store. */
+    suppressed: number
   }
   tools?: ToolInfo[]
   /** OWASP ASVS 5.0.0 Level 1/2 coverage (optional; built by `buildReport`). */

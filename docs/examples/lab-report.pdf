@@ -82,9 +82,9 @@ endobj
 << /Length 721 >>
 stream
 BT /F2 22 Tf 36.00 779.60 Td (OpenScan security report) Tj ET
-BT /F1 11 Tf 36.00 760.40 Td (Run 20261218T111019Z-bf03fd) Tj ET
+BT /F1 11 Tf 36.00 760.40 Td (Run 20261218T155127Z-f3b592) Tj ET
 BT /F1 11 Tf 36.00 747.20 Td (Target owasp-lab \(path\)) Tj ET
-BT /F1 11 Tf 36.00 734.00 Td (Date 2026-12-18 11:10 UTC) Tj ET
+BT /F1 11 Tf 36.00 734.00 Td (Date 2026-12-18 15:51 UTC) Tj ET
 BT /F1 11 Tf 36.00 720.80 Td (OpenScan 1 plugin\(s\) ran) Tj ET
 BT /F1 9 Tf 36.00 700.00 Td () Tj ET
 BT /F2 13 Tf 36.00 674.40 Td (Tool credits) Tj ET
@@ -519,20 +519,18 @@ BT /F1 8 Tf 266.30 20.00 Td (Page 18 of 22) Tj ET
 endstream
 endobj
 79 0 obj
-<< /Length 971 >>
+<< /Length 900 >>
 stream
 BT /F1 8 Tf 36.00 818.00 Td (OpenScan security report) Tj ET
 BT /F2 16 Tf 36.00 786.80 Td (Scope and method) Tj ET
-BT /F1 9 Tf 36.00 770.00 Td (Target owasp-lab \(path\) at) Tj ET
-BT /F1 9 Tf 36.00 759.20 Td (targets/owasp-lab. This) Tj ET
-BT /F1 9 Tf 36.00 748.40 Td (report covers exactly that target with the plugins listed below; nothing outside it was) Tj ET
-BT /F1 9 Tf 36.00 737.60 Td (touched.) Tj ET
-BT /F1 9 Tf 36.00 722.80 Td (Run 20261218T111019Z-bf03fd \267 2026-12-18 11:10 UTC) Tj ET
-BT /F2 12 Tf 36.00 698.40 Td (Plugin outcomes) Tj ET
-BT /F1 9 Tf 36.00 687.60 Td (lab findings 12 finding\(s\) 790 ms) Tj ET
-BT /F2 12 Tf 36.00 663.20 Td (Limitations) Tj ET
-BT /F1 9 Tf 36.00 652.40 Td (A clean result is not proof of absence: a tool sees only what it can parse, and anything) Tj ET
-BT /F1 9 Tf 36.00 641.60 Td (listed under what was not checked was not assessed. This is not a compliance statement.) Tj ET
+BT /F1 9 Tf 36.00 770.00 Td (Target owasp-lab \(path\) at targets/owasp-lab. This report) Tj ET
+BT /F1 9 Tf 36.00 759.20 Td (covers exactly that target with the plugins listed below; nothing outside it was touched.) Tj ET
+BT /F1 9 Tf 36.00 744.40 Td (Run 20261218T155127Z-f3b592 \267 2026-12-18 15:51 UTC) Tj ET
+BT /F2 12 Tf 36.00 720.00 Td (Plugin outcomes) Tj ET
+BT /F1 9 Tf 36.00 709.20 Td (lab findings 12 finding\(s\) 1633 ms) Tj ET
+BT /F2 12 Tf 36.00 684.80 Td (Limitations) Tj ET
+BT /F1 9 Tf 36.00 674.00 Td (A clean result is not proof of absence: a tool sees only what it can parse, and anything) Tj ET
+BT /F1 9 Tf 36.00 663.20 Td (listed under what was not checked was not assessed. This is not a compliance statement.) Tj ET
 BT /F1 8 Tf 266.30 20.00 Td (Page 19 of 22) Tj ET
 endstream
 endobj
@@ -785,48 +783,48 @@ xref
 0000026685 00000 n 
 0000026851 00000 n 
 0000029780 00000 n 
-0000030803 00000 n 
-0000031459 00000 n 
-0000031625 00000 n 
-0000032969 00000 n 
-0000034732 00000 n 
-0000034850 00000 n 
-0000034968 00000 n 
-0000035086 00000 n 
-0000035204 00000 n 
-0000035322 00000 n 
-0000035440 00000 n 
-0000035558 00000 n 
-0000035676 00000 n 
-0000035794 00000 n 
-0000035912 00000 n 
-0000036030 00000 n 
-0000036148 00000 n 
-0000036224 00000 n 
-0000036311 00000 n 
-0000036420 00000 n 
-0000036533 00000 n 
-0000036644 00000 n 
-0000036794 00000 n 
-0000036923 00000 n 
-0000037035 00000 n 
-0000037145 00000 n 
-0000037249 00000 n 
-0000037345 00000 n 
-0000037469 00000 n 
-0000037625 00000 n 
-0000037782 00000 n 
-0000037938 00000 n 
-0000038092 00000 n 
-0000038244 00000 n 
-0000038395 00000 n 
-0000038550 00000 n 
-0000038695 00000 n 
-0000038841 00000 n 
-0000038987 00000 n 
-0000039129 00000 n 
+0000030732 00000 n 
+0000031388 00000 n 
+0000031554 00000 n 
+0000032898 00000 n 
+0000034661 00000 n 
+0000034779 00000 n 
+0000034897 00000 n 
+0000035015 00000 n 
+0000035133 00000 n 
+0000035251 00000 n 
+0000035369 00000 n 
+0000035487 00000 n 
+0000035605 00000 n 
+0000035723 00000 n 
+0000035841 00000 n 
+0000035959 00000 n 
+0000036077 00000 n 
+0000036153 00000 n 
+0000036240 00000 n 
+0000036349 00000 n 
+0000036462 00000 n 
+0000036573 00000 n 
+0000036723 00000 n 
+0000036852 00000 n 
+0000036964 00000 n 
+0000037074 00000 n 
+0000037178 00000 n 
+0000037274 00000 n 
+0000037398 00000 n 
+0000037554 00000 n 
+0000037711 00000 n 
+0000037867 00000 n 
+0000038021 00000 n 
+0000038173 00000 n 
+0000038324 00000 n 
+0000038479 00000 n 
+0000038624 00000 n 
+0000038770 00000 n 
+0000038916 00000 n 
+0000039058 00000 n 
 trailer
 << /Size 120 /Root 1 0 R >>
 startxref
-39334
+39263
 %%EOF
