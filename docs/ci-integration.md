@@ -20,6 +20,11 @@ certified against any standard.
 `--fail-on <severity>` accepts `critical`, `high`, `medium`, `low` or `info`. `--sort
 relevance|severity` controls the report order; `relevance` is the default (severity, then confidence,
 corroboration, fixable, with `newSinceBaseline` as the last tie-breaker).
+`--max-duration <ms>` (or `scan.budgetMs`) bounds the whole run: a plugin that has not started when
+the budget expires is refused without spawning, and a running command adapter is stopped with its
+partial findings kept. Exit codes are unchanged.
+`report --targets <file> --target-concurrency <n>` scans targets through a bounded pool and prunes
+runs once after the pool drains.
 `compare <runA> <runB>` reports new, fixed and unchanged findings by fingerprint.
 
 ## Baseline and new findings

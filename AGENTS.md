@@ -22,13 +22,25 @@ node src/cli.ts doctor [--json]
 node src/cli.ts serve          # read-only loopback UI on 127.0.0.1:3001
 node src/cli.ts scan --target targets/owasp-lab --plugin lab --format json
 pnpm exec vitest run src/core/runner.test.ts -t "never spawns"   # single file / test pattern
+pnpm run bench                 # bench sweep: every gate + the self-test (prints BENCH_SELFTEST_OK)
+pnpm run bench -- --gate rss   # one gate (inventory|rss|deadline|batch|cache)
+pnpm run bench -- --self-test  # proves the harness can pass AND fail (doubled sleep fails 1.5x)
+CONTRACT_UPDATE=1 pnpm test:e2e   # rewrite goldens after a deliberate contract/PDF change
+node scripts/generate-example-reports.mjs   # rebuild docs/examples from a real lab scan
 ```
 
 - CI (`.github/workflows/ci.yml`) runs typecheck, the root suite, the lab suite, e2e, pack,
   versions, docs smoke, marketing and example-report checks on every PR; the container job runs
   only on `workflow_dispatch`. No lint/format step exists.
+- `pnpm test <paths>` filters to matching files, but `pnpm test -- <paths>` forwards the `--`: vitest
+  then stops treating the paths as file filters and the whole root suite runs. For one file:
+  `pnpm exec vitest run <file>`.
 - Workspace: `pnpm-workspace.yaml` owns `targets/*` (the lab is its own package). Root vitest and
   tsconfig exclude `targets`; root tsconfig includes `src`, `plugins`, `templates`, `vitest.config.ts`.
+- File-size ratchet (`src/structure/file-size.test.ts`): 400 lines per source file. `ALLOWLIST`
+  pins pre-existing debt by exact size (`docs-pages.ts` 770, `docs-pages.test.ts`, `cli.test.ts`);
+  a new oversized file fails, and a file that drops to 400 lines or fewer must have its entry
+  removed in the same change. Split by concern, never by bumping the allowlist.
 - TypeScript settings that bite: `allowImportingTsExtensions` (source imports carry `.ts`),
   `verbatimModuleSyntax` (type-only imports need `import type`), `erasableSyntaxOnly` (no enums,
   namespaces, constructor parameter properties), `strict`, no `any`.
@@ -84,7 +96,23 @@ pnpm exec vitest run src/core/runner.test.ts -t "never spawns"   # single file /
 - Run store `.openscan/runs/<runId>/`: `run.json` (tools[], reportFormats[], plugin manifest
   SHA-256), `findings.json`, `trace.jsonl` (500-char data cap, no raw stdout, `plugin-checkpoint`
   with `data.name = plugin:<event>`), per-plugin logs and `work/<plugin>/`. `scan` passes
-  `reportFormats: [format]`; PDF is deterministic and zero-dependency (`src/core/report/pdf.ts`).
+  `reportFormats: [format]`.
+- Incremental cache (`scan.cache`, default off; `src/core/cache.ts`): an exact seven-part key, a
+  bounded LRU store, and entries that never outlive the run store (`pruneCacheDir` in
+  `src/core/cache.ts`, called via `pruneRootCache` in `src/core/run/run-scan.ts`, drops entries
+  older than the oldest kept run). A command adapter that can emit raw secret values **must**
+  declare `capabilities: ["secrets"]`: that declaration is the only thing excluding it from the
+  cache, so a missing one persists secrets in `.openscan/cache` after the evidence is pruned.
+- PDF report (`src/core/report/pdf.ts` layout + `pdf-writer.ts` writer): deterministic and
+  zero-dependency (no creation date, sorted inputs, uncompressed streams so tests read the text
+  back). It has contents/outline/metadata/header-footer, a severity dashboard, numbered findings
+  with an index, scope-and-method and a glossary. `src/e2e/golden/lab-report.pdf.sha256` hashes a
+  normalised render (`src/e2e/contract.ts` `pinReportForRender`/`normalisePdf`): after a deliberate
+  layout change run `CONTRACT_UPDATE=1 pnpm test:e2e` and regenerate `docs/examples/`, and never
+  leave a printed field unpinned (a path-length or run-history difference changes the hash).
+- CLI layout: `src/cli.ts` is the dispatcher + `help`; command bodies live in `src/cli/`
+  (`scan-command.ts`, `ai-command.ts`). Tests import `{ main, parseArgs, aiEvalCommand }` from
+  `cli.ts`, so keep those re-exports.
 - Web UI (`src/web/server.ts`): loopback bind, read-only (405 on non-GET), every `/api/*` requires
   loopback `Host` + same-origin/absent `Origin`/`Sec-Fetch-Site` **and** `x-openscan-request: 1`;
   CSP `object-src 'none'` and `nosniff` on every response; static files live in `src/web/public`
@@ -106,6 +134,12 @@ pnpm exec vitest run src/core/runner.test.ts -t "never spawns"   # single file /
 - Docs pages: every new `docs/*.md` page must be registered in `EXPECTED_DOC_PAGES`, the
   sitemap-false set and the fence-count map in `src/docs-pages.ts` / `src/docs-pages.test.ts`, and
   carry `layout`, `title` and `description` front matter, or `pnpm test` fails on D1-frontmatter.
+  `docs/index.html` is the landing hub since #63; the tool catalogue table lives in
+  `docs/tools.md` (rendered as `tools.html`) — do not add it back to the landing page.
+- Shipping in this environment goes through the review gate: `pre-review.py --base HEAD` must
+  print PASS, then a `reviewer` (and `security` for auth/secrets/dependencies) reviews a packet
+  built by `review-packet.py`; any later write voids the verdict. Estate rules:
+  `~/.config/opencode/AGENTS.md`; the plugin is `~/.config/opencode/plugins/review-gate`.
 - Planning/state: `TASKS.md` rows must use the legend (`done` · `applied` · `ready` · `blocked by
   <row>` · `awaiting you` · `yours`); check with
   `python3 ~/.config/opencode/bin/plan-state.py --path ./TASKS.md --require-complete`. Historical
