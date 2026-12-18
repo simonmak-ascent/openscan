@@ -1,0 +1,273 @@
+/** The `scan` command: target loading, the run, and the JSON/SARIF/PDF report. */
+import fs from "node:fs"
+import path from "node:path"
+
+import { all, has, last, numberFlag, type ParsedArgs } from "../core/args.ts"
+import { assertRealDirChain, writeFileNoFollow } from "../core/evidence.ts"
+import { loadConfig } from "../core/config.ts"
+import { registryFromConfig } from "../core/registry.ts"
+import { SEVERITY_RANK, atOrAbove, formatExplain } from "../core/glossary.ts"
+import { PRESETS } from "../core/presets.ts"
+import { sortFindings, type SortMode } from "../core/relevance.ts"
+import { buildReport, renderJson } from "../core/report/json.ts"
+import { buildOverview } from "../core/report/overview.ts"
+import { renderPdf } from "../core/report/pdf.ts"
+import { renderSarif } from "../core/report/sarif.ts"
+import { runScan } from "../core/runner.ts"
+import { buildToolInventory } from "../core/tools.ts"
+import { readTrace } from "../core/trace.ts"
+import { HostSchema } from "../core/schema.ts"
+import { assertTargetAllowed, loadTarget } from "../core/target.ts"
+import { decide, loadScope, type LoadedScope } from "../core/scope.ts"
+import type { Severity, Target } from "../core/plugin.ts"
+
+export async function scan(args: ParsedArgs, root: string, internal: { deferPrune?: boolean } = {}): Promise<number> {
+  const targetArg = last(args, "target")
+  if (targetArg === undefined) {
+    console.error("scan: --target is required (a target directory or an http(s) URL)")
+    return 1
+  }
+  const loaded = loadConfig(root)
+  const safety = {
+    allowRemote: loaded.config.safety.allowRemote || has(args, "allow-remote"),
+  }
+  let target: Target
+  if (/^https?:\/\//.test(targetArg)) {
+    const descriptor = { id: "adhoc", kind: "url" as const, url: targetArg }
+    assertTargetAllowed(descriptor, safety)
+    target = { id: descriptor.id, kind: descriptor.kind, url: descriptor.url }
+  } else if (/^host:/.test(targetArg)) {
+    // `host:<name-or-ip>` targets network scanners such as ssh-audit and tlsx.
+    const parsedHost = HostSchema.safeParse(targetArg.slice("host:".length))
+    if (!parsedHost.success) {
+      console.error(`scan: invalid host: ${targetArg.slice("host:".length)} (hostname, IP or host:port)`)
+      return 1
+    }
+    const host = parsedHost.data
+    assertTargetAllowed({ id: "adhoc", kind: "host", host }, safety)
+    target = { id: "adhoc", kind: "host", host }
+  } else {
+    target = loadTarget(targetArg, safety)
+  }
+
+  const requested = all(args, "plugin")
+  const presetName = last(args, "preset")
+  if (presetName !== undefined && !Object.hasOwn(PRESETS, presetName)) {
+    console.error(`scan: unknown preset ${presetName} (owasp-l1 or owasp-l2)`)
+    return 1
+  }
+  if (presetName !== undefined && requested.length > 0) {
+    console.error("scan: --preset cannot be combined with --plugin")
+    return 1
+  }
+  const registry = registryFromConfig(
+    loaded,
+    presetName !== undefined
+      ? { enable: [...PRESETS[presetName]!], disable: loaded.config.plugins.disable }
+      : requested.length > 0
+        ? { enable: requested, disable: [] }
+        : {},
+  )
+  for (const id of requested) {
+    if (registry.byId(id) === undefined) {
+      console.error(`scan: unknown plugin ${id} (see \`plugins list\`)`)
+      return 1
+    }
+  }
+  const enabled = registry.plugins.filter((plugin) => plugin.state !== "disabled")
+  if (enabled.length === 0) {
+    console.error("scan: no plugins selected (enable some in openscan.config.json or pass --plugin)")
+    return 1
+  }
+  // A plugin only runs on the target kinds its manifest declares.
+  for (const id of Object.keys(loaded.config.plugins.args)) {
+    if (registry.byId(id) === undefined) {
+      console.error(`scan: plugins.args names unknown plugin ${id}`)
+      return 1
+    }
+  }
+  const incompatible = requested
+    .map((id) => registry.byId(id))
+    .filter((plugin): plugin is NonNullable<typeof plugin> => plugin !== undefined)
+    .filter((plugin) => !plugin.manifest.targets.includes(target.kind))
+  if (incompatible.length > 0) {
+    console.error(
+      `scan: plugin ${incompatible.map((plugin) => plugin.manifest.id).join(", ")} does not support ${target.kind} targets`,
+    )
+    return 1
+  }
+  const selected = enabled.filter((plugin) => plugin.manifest.targets.includes(target.kind))
+  if (selected.length === 0) {
+    console.error(`scan: no enabled plugin supports ${target.kind} targets`)
+    return 1
+  }
+  const allowActive = loaded.config.safety.allowActive || has(args, "allow-active")
+  const isDast = (plugin: (typeof selected)[number]): boolean =>
+    plugin.manifest.capabilities.includes("dast")
+  if (!allowActive && selected.some((plugin) => isDast(plugin) && requested.includes(plugin.manifest.id))) {
+    console.error("scan: a DAST plugin was requested; pass --allow-active to run active scans")
+    return 1
+  }
+  const skippedDast = allowActive ? [] : selected.filter(isDast)
+  const runnableSelection = allowActive ? selected : selected.filter((plugin) => !isDast(plugin))
+  for (const plugin of skippedDast) {
+    console.error(`scan: skipped ${plugin.manifest.id} (DAST requires --allow-active)`)
+  }
+
+  const format = last(args, "format") ?? "json"
+  if (format !== "json" && format !== "sarif" && format !== "pdf") {
+    console.error(`scan: unknown format ${format} (json, sarif or pdf)`)
+    return 1
+  }
+  console.error(
+    "OpenScan plugins are trusted local code. Only enable plugins you have reviewed. A plugin runs with your full user privileges; OpenScan is not a sandbox.",
+  )
+  const scopeNote = last(args, "scope-note")
+  const scopeOwner = last(args, "scope-owner")
+  if (scopeOwner !== undefined && scopeNote === undefined) {
+    console.error("scan: --scope-owner requires --scope-note")
+    return 1
+  }
+  // Resolve the numeric flags before registering the signal handlers: a usage error must not
+  // leave stale once-listeners behind.
+  const concurrency = numberFlag(args, "concurrency")
+  const keepRuns = numberFlag(args, "keep-runs")
+  // 0 is the documented "off" value, so this flag cannot use numberFlag (which rejects <= 0).
+  const maxDurationRaw = last(args, "max-duration")
+  let budgetMs: number | undefined
+  if (maxDurationRaw !== undefined) {
+    const parsed = Number(maxDurationRaw)
+    if (!Number.isInteger(parsed) || parsed < 0) {
+      console.error("scan: --max-duration needs a non-negative integer (ms)")
+      return 1
+    }
+    budgetMs = parsed
+  }
+  const authorizationFile = last(args, "authorization")
+  let authorization: LoadedScope | undefined
+  let authorizationNow: Date | undefined
+  if (authorizationFile !== undefined) {
+    if (authorizationFile === "true") {
+      console.error("scan: --authorization needs a file")
+      return 1
+    }
+    if (target.kind === "path") {
+      console.error("scan: --authorization does not apply to a path target")
+      return 1
+    }
+    const file = path.isAbsolute(authorizationFile)
+      ? authorizationFile
+      : path.resolve(root, authorizationFile)
+    authorization = loadScope(file)
+    authorizationNow = new Date()
+    const decision = decide(target, authorization.record, authorizationNow)
+    if (!decision.allowed) {
+      console.error(`scan: authorization: ${decision.reason ?? "out of scope"}`)
+      return 1
+    }
+  }
+  const controller = new AbortController()
+  const onSignal = (): void => controller.abort()
+  process.once("SIGINT", onSignal)
+  process.once("SIGTERM", onSignal)
+  // One probe per selected plugin for the whole command: the run and the report share it.
+  const inventory = buildToolInventory(runnableSelection)
+  const result = await runScan({
+    root,
+    signal: controller.signal,
+    target,
+    plugins: runnableSelection,
+    tools: inventory,
+    ...(internal.deferPrune === true ? { prune: false } : {}),
+    pluginArgs: loaded.config.plugins.args,
+    allowActive,
+    ...(authorization === undefined ? {} : { authorization }),
+    ...(authorizationNow === undefined ? {} : { now: authorizationNow }),
+    ...(scopeNote !== undefined || authorization !== undefined
+      ? {
+          scope: {
+            ...(scopeNote === undefined ? {} : { note: scopeNote }),
+            ...(scopeOwner === undefined ? {} : { owner: scopeOwner }),
+          },
+        }
+      : {}),
+    reportFormats: [format],
+    skipped: skippedDast.map((plugin) => ({
+      plugin: plugin.manifest.id,
+      reason: "DAST requires --allow-active",
+    })),
+    settings: {
+      ...loaded.settings,
+      ...(concurrency !== undefined ? { concurrency } : {}),
+      ...(keepRuns !== undefined ? { keepRuns } : {}),
+      ...(budgetMs !== undefined ? { budgetMs } : {}),
+    },
+    log: (message) => console.error(message),
+  }).finally(() => {
+    process.off("SIGINT", onSignal)
+    process.off("SIGTERM", onSignal)
+  })
+  const sortMode = (last(args, "sort") ?? "relevance") as SortMode
+  if (sortMode !== "relevance" && sortMode !== "severity") {
+    console.error(`scan: unknown sort ${String(sortMode)} (relevance or severity)`)
+    return 1
+  }
+  const failOn = last(args, "fail-on")
+  if (failOn !== undefined && !Object.hasOwn(SEVERITY_RANK, failOn)) {
+    console.error(`scan: unknown --fail-on severity ${failOn}`)
+    return 1
+  }
+  const scanReport = buildReport(result, inventory)
+  const sorted = { ...scanReport, findings: sortFindings(scanReport.findings, sortMode) }
+  const body: string | Uint8Array =
+    format === "pdf"
+      ? renderPdf({
+          report: sorted,
+          overview: buildOverview({ runId: sorted.runId, findings: sorted.findings }, inventory),
+          tools: inventory,
+          trace: readTrace(result.paths.tracePath),
+        })
+      : format === "sarif"
+        ? renderSarif(sorted)
+        : renderJson(sorted)
+  const output = last(args, "output") ?? (format === "pdf" ? `openscan-${result.runId}.pdf` : undefined)
+  const explain = has(args, "explain")
+  if (output !== undefined) {
+    const outFile = path.resolve(root, output)
+    // A planted link inside the scanned tree is refused; an operator-chosen path outside it is not.
+    assertRealDirChain(root, path.dirname(outFile))
+    fs.mkdirSync(path.dirname(outFile), { recursive: true })
+    // O_NOFOLLOW: a symlink planted at the output name must not redirect the report.
+    writeFileNoFollow(outFile, body)
+    console.error(`scan ${result.runId}: ${result.findings.length} finding(s) → ${output}`)
+  } else if (explain) {
+    // Keep stdout to the explanation only; the machine report goes to stderr.
+    process.stderr.write(body)
+  } else {
+    process.stdout.write(body)
+  }
+  if (explain) {
+    const credits = new Map(
+      inventory.map((tool) => [
+        tool.id,
+        { name: tool.name, ...(tool.homepage !== undefined ? { homepage: tool.homepage } : {}) },
+      ]),
+    )
+    process.stdout.write(`\n${formatExplain(sorted.findings, credits)}\n`)
+  }
+  if (
+    result.plugins.some(
+      (plugin) =>
+        plugin.outcome === "error" ||
+        plugin.outcome === "timeout" ||
+        plugin.outcome === "parse-error" ||
+        plugin.outcome === "scope-refused",
+    )
+  ) {
+    return 1
+  }
+  if (failOn !== undefined && sorted.findings.some((finding) => atOrAbove(finding.severity, failOn as Severity))) {
+    return 2
+  }
+  return 0
+}
