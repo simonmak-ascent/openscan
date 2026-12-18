@@ -158,6 +158,19 @@ export interface RunContext {
 }
 
 /** What an adapter reports. Core normalises it into a Finding. */
+/** One step in a code flow: where it happened and what the tool said about it. */
+export interface CodeFlowLocation {
+  file?: string
+  line?: number
+  message?: string
+}
+
+/** A tool's trace of how data reached a finding (e.g. a SARIF thread flow). */
+export interface CodeFlow {
+  message?: string
+  locations: CodeFlowLocation[]
+}
+
 export interface RawFinding {
   rule: string
   title?: string
@@ -174,6 +187,8 @@ export interface RawFinding {
   evidence?: string
   /** How to fix it, in the tool's or the plugin's words. */
   remediation?: string
+  /** The tool's trace of how the finding was reached, when it reports one. */
+  codeFlows?: CodeFlow[]
   /** 0..1, when the tool reports one. Absent means the tool said nothing. */
   confidence?: number
   /** Whether advisory data names a fixed version. Absent means unknown. */

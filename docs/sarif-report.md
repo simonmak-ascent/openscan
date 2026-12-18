@@ -27,6 +27,7 @@ stdout.
   `medium` → `warning`, `low`/`info` → `note`);
 - `partialFingerprints.openscanFingerprint` carrying the finding's stable fingerprint;
 - CWE, OWASP Top 10:2025 and OWASP ASVS taxonomies plus `tool` metadata on each result;
+- `codeFlows` from the source tool, when it reports them, preserved as thread flows with their locations and messages;
 - `runs[0].properties.tools` with the tool inventory.
 
 See [architecture](architecture.html) for the report contract and [CI integration](ci-integration.html)

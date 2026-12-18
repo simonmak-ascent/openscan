@@ -112,6 +112,7 @@ export function buildSarif(report: ScanReport, toolVersion: string = OPENSCAN_VE
         },
         results: report.findings.map((finding) => {
           const tool = toolsById.get(finding.plugin)
+          const codeFlows = finding.codeFlows ?? []
           return {
             ruleId: ruleId(finding),
             level: sarifLevel(finding.severity),
@@ -129,6 +130,26 @@ export function buildSarif(report: ScanReport, toolVersion: string = OPENSCAN_VE
               },
             ],
             partialFingerprints: { openscanFingerprint: finding.id },
+            ...(codeFlows.length > 0
+              ? {
+                  codeFlows: codeFlows.map((flow) => ({
+                    ...(flow.message !== undefined ? { message: { text: flow.message } } : {}),
+                    threadFlows: [
+                      {
+                        locations: flow.locations.map((location) => ({
+                          location: {
+                            ...(location.message !== undefined ? { message: { text: location.message } } : {}),
+                            physicalLocation: {
+                              ...(location.file !== undefined ? { artifactLocation: { uri: location.file } } : {}),
+                              ...(location.line !== undefined ? { region: { startLine: location.line } } : {}),
+                            },
+                          },
+                        })),
+                      },
+                    ],
+                  })),
+                }
+              : {}),
             ...(finding.cwe.length > 0 || finding.owasp !== undefined || (finding.asvs ?? []).length > 0
               ? {
                   // SARIF reportingDescriptorReference: no taxonomyIndex; resolve by component name.

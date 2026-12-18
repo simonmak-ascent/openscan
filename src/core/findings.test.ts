@@ -111,6 +111,15 @@ describe("dedupeFindings", () => {
     expect(merged[0]?.message).toBe("first")
   })
 
+  it("carries code flows through normalisation and a merge, and keeps them out of the fingerprint", () => {
+    const flow = [{ message: "taint", locations: [{ file: "src/a.ts", line: 3 }] }]
+    const plain = normaliseFinding(raw(), "demo")
+    const flowed = normaliseFinding(raw({ codeFlows: flow }), "demo")
+    expect(flowed.codeFlows).toEqual(flow)
+    expect(flowed.id).toBe(plain.id)
+    expect(dedupeFindings([plain, flowed])[0]?.codeFlows).toEqual(flow)
+  })
+
   it("collapses the lab's two A01 findings into one", () => {
     const one = normaliseFinding(raw({ rule: "A01", title: "A01" }), "lab")
     const two = normaliseFinding(raw({ rule: "A01", title: "A01" }), "lab")

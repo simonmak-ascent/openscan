@@ -166,6 +166,7 @@ export function normaliseFinding(
     evidence: raw.evidence !== undefined ? [raw.evidence] : [],
     corroboration: 1,
     ...(raw.remediation !== undefined ? { remediation: raw.remediation } : {}),
+    ...(raw.codeFlows !== undefined ? { codeFlows: raw.codeFlows } : {}),
     ...(raw.confidence !== undefined ? { confidence: raw.confidence } : {}),
     ...(raw.fixable !== undefined ? { fixable: raw.fixable } : {}),
     ...(options.baseline !== undefined ? { newSinceBaseline: !options.baseline.has(id) } : {}),
@@ -210,6 +211,9 @@ export function dedupeFindings(findings: Finding[]): Finding[] {
         ? { confidence: finding.confidence }
         : {}),
       ...(previous.fixable === true || finding.fixable === true ? { fixable: true } : {}),
+      ...(previous.codeFlows === undefined && finding.codeFlows !== undefined
+        ? { codeFlows: finding.codeFlows }
+        : {}),
     })
   }
   return [...merged.values()]

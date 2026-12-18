@@ -8,6 +8,7 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ### Added
 
+- Code flows: when a SARIF-producing tool reports a `codeFlows` trace, OpenScan keeps each flow's locations and messages on the finding and writes them back into its own SARIF output.
 - Finding history: each reported finding carries `firstSeen`, the start time of the oldest run in the store that reported the same fingerprint for the same target, and the PDF prints the date. The run store is the only source; nothing is stored twice.
 - Diff scoping: `scan --changed-only <git-range>` keeps only findings on the lines the range
   added, counts the rest in `summary.outsideDiff`, and refuses a range that is not one git
