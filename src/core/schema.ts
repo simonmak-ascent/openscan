@@ -208,6 +208,8 @@ export const OpenscanConfigSchema = z
         maxStdoutBytes: z.number().int().positive().optional(),
         maxStderrBytes: z.number().int().positive().optional(),
         keepRuns: z.number().int().min(0).optional(),
+        budgetMs: z.number().int().min(0).optional(),
+        cache: z.boolean().optional(),
       })
       .strict()
       .default({}),

@@ -172,3 +172,22 @@ describe("binaryAvailable", () => {
     expect(binaryAvailable("definitely-not-a-binary-xyz")).toBe(false)
   })
 })
+
+describe("built-in manifests", () => {
+  it("declare the secrets capability whenever their command scans for secrets", () => {
+    const dir = path.join(import.meta.dirname, "..", "..", "plugins")
+    const offenders: string[] = []
+    for (const name of fs.readdirSync(dir)) {
+      const file = path.join(dir, name, "plugin.json")
+      if (!fs.existsSync(file)) continue
+      const manifest = JSON.parse(fs.readFileSync(file, "utf8")) as {
+        id: string
+        capabilities: string[]
+        command?: { argv: string[] }
+      }
+      const argv = (manifest.command?.argv ?? []).join(" ")
+      if (/secret/i.test(argv) && !manifest.capabilities.includes("secrets")) offenders.push(manifest.id)
+    }
+    expect(offenders).toEqual([])
+  })
+})

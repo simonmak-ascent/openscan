@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "bench-cmd-sleep",
+  "name": "Bench command sleep",
+  "version": "0.0.0",
+  "description": "A command adapter that sleeps, then emits an empty SARIF document (cache gate).",
+  "kind": "command",
+  "capabilities": [
+    "sast"
+  ],
+  "targets": [
+    "path"
+  ],
+  "command": {
+    "argv": [
+      "node",
+      "-e",
+      "setTimeout(() => process.stdout.write(JSON.stringify({version:'2.1.0',runs:[]})), 200)",
+      "{target}"
+    ],
+    "parser": "sarif"
+  }
+}

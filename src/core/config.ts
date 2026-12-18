@@ -21,6 +21,8 @@ export const DEFAULTS = {
   maxStdoutBytes: 10 * 1024 * 1024,
   maxStderrBytes: 1024 * 1024,
   keepRuns: 10,
+  budgetMs: 0,
+  cache: false,
 } as const
 
 export interface ScanSettings {
@@ -30,6 +32,10 @@ export interface ScanSettings {
   maxStdoutBytes: number
   maxStderrBytes: number
   keepRuns: number
+  /** Whole-run wall budget in ms; 0 means no deadline. */
+  budgetMs: number
+  /** Reuse cached plugin output across runs (deterministic path adapters only). */
+  cache: boolean
 }
 
 export interface LoadedConfig {
@@ -71,6 +77,8 @@ export function resolveSettings(config: OpenscanConfig): ScanSettings {
     maxStdoutBytes: config.scan.maxStdoutBytes ?? DEFAULTS.maxStdoutBytes,
     maxStderrBytes: config.scan.maxStderrBytes ?? DEFAULTS.maxStderrBytes,
     keepRuns: config.scan.keepRuns ?? DEFAULTS.keepRuns,
+    budgetMs: config.scan.budgetMs ?? DEFAULTS.budgetMs,
+    cache: config.scan.cache ?? DEFAULTS.cache,
   }
 }
 

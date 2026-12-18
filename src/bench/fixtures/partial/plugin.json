@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "version": "0.0.0",
+  "capabilities": [
+    "sast"
+  ],
+  "id": "bench-partial",
+  "name": "Bench partial",
+  "kind": "command",
+  "description": "Writes one SARIF result, then sleeps past the run deadline.",
+  "targets": [
+    "path"
+  ],
+  "command": {
+    "argv": [
+      "node",
+      "-e",
+      "process.stdout.write(JSON.stringify({version:'2.1.0',runs:[{tool:{driver:{name:'partial',rules:[{id:'r1',shortDescription:{text:'R1'}}]}},results:[{ruleId:'r1',level:'warning',message:{text:'one result'},locations:[{physicalLocation:{artifactLocation:{uri:'src/a.ts'},region:{startLine:1}}}]}]}]}));setTimeout(() => {}, 5000)",
+      "{target}"
+    ],
+    "parser": "sarif",
+    "timeoutMs": 1000
+  }
+}

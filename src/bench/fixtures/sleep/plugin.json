@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "version": "0.0.0",
+  "capabilities": [
+    "sast"
+  ],
+  "id": "bench-sleep",
+  "name": "Bench sleep",
+  "kind": "code",
+  "description": "Deterministic sleeper for the performance bench.",
+  "targets": [
+    "path",
+    "url"
+  ],
+  "entry": "./index.ts",
+  "requires": {
+    "binaries": [
+      "node"
+    ]
+  }
+}

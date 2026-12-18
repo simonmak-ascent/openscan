@@ -12,9 +12,9 @@ const manifest = PluginManifestSchema.parse(
 )
 
 describe("trivy adapter", () => {
-  it("carries a valid manifest covering three capabilities", () => {
+  it("carries a valid manifest covering its capabilities", () => {
     expect(manifest.id).toBe("trivy")
-    expect(manifest.capabilities).toEqual(["dependencies", "container", "iac"])
+    expect(manifest.capabilities).toEqual(["dependencies", "container", "iac", "secrets"])
     expect(manifest.requires?.binaries).toContain("trivy")
   })
 

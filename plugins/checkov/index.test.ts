@@ -13,6 +13,10 @@ const manifest = PluginManifestSchema.parse(
 )
 
 describe("checkov adapter", () => {
+  it("declares the secrets capability because it runs the secrets framework", () => {
+    expect(manifest.capabilities).toContain("secrets")
+  })
+
   it("uses the flag-valued target form and no stray separator", () => {
     expect(manifest.id).toBe("checkov")
     expect(manifest.kind).toBe("command")

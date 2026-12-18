@@ -305,3 +305,37 @@ Plan: `specs/phase-0-modular/plan.md`.
 | 22.18 | Named constants in their owning modules, values unchanged | `pnpm exec vitest run src/core/run` → 51 passed; typecheck clean | **done** |
 | 22.19 | Full verification gate over the final bytes | `pnpm test` → 158 files, 731 passed / 43 skipped; typecheck clean; lab 21; `pnpm test:e2e` ok (SARIF 1.1.0); `check:pack` ok; docs smoke ok; `check:ai-eval` → self-test: PASS | **done** |
 | 22.20 | Review gate, TASKS rows and plan-state close | `pnpm test` → 160 files, 732 passed / 43 skipped; typecheck clean; lab 21; `pnpm test:e2e` ok; `check:pack` ok; docs smoke ok; `check:ai-eval` → self-test: PASS; `reviewer` → `REVIEW-VERDICT: ship` (round 3); `security` → `SECURITY-VERDICT: ship` | **done** |
+
+## Work package 2026-12-18 · Performance: measured scale and resource work
+
+Plan: `specs/perf-increment/plan.md`; numbers: `specs/perf-increment/results.md`.
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 23.1 | Bench metric math | `pnpm exec vitest run src/bench/metrics.test.ts` → 4 passed | **done** |
+| 23.2 | Deterministic bench fixtures (sleep, flood, partial) | `pnpm exec vitest run src/bench/fixtures.test.ts` → 3 passed | **done** |
+| 23.3 | Bench driver `--variant`/`--json`/`--worker` | `pnpm run bench -- --variant sleep-40 --json` → 7 metrics reported | **done** |
+| 23.4 | Thresholds and the deliberate regression | `pnpm run bench --self-test` → equal PASS, doubled FAIL (2.00 vs 1.5), `BENCH_SELFTEST_OK` | **done** |
+| 23.5 | Inventory and probe injected into the runner | `pnpm exec vitest run src/core/run/inventory.test.ts` → 1 passed | **done** |
+| 23.6 | Memoised version probe + stats/reset | `pnpm exec vitest run src/core/tools.test.ts` → probe memo case passed (1 miss, 3 hits) | **done** |
+| 23.7 | Extract `reportCommand` (and the arg grammar) | `pnpm exec vitest run src/cli.test.ts src/structure/file-size.test.ts` → 48 passed; `src/cli.ts` 829 → 677 lines | **done** |
+| 23.8 | Build the inventory once in the CLI + inventory gate | `pnpm run bench --gate inventory` → misses 1 (distinct 1), hits 0 → 3 OK | **done** |
+| 23.9 | Private streaming helpers | `pnpm exec vitest run src/core/evidence.test.ts` → 14 passed | **done** |
+| 23.10 | Exec output sinks | `pnpm exec vitest run src/core/run/exec.test.ts` → 7 passed | **done** |
+| 23.11 | Wire the sinks into the command branch | `pnpm exec vitest run src/core/run` → 55 passed; code-plugin branch extracted to `src/core/run/code-plugin.ts` (run-plugin 373 lines) | **done** |
+| 23.12 | Bench gate: peak RSS | `pnpm run bench --gate rss` → lean worker, 256 MiB flood: min 867160 vs 669008 kB OK | **done** |
+| 23.13 | `scan.budgetMs` in the config contract | `pnpm exec vitest run src/core/config.test.ts src/core/schema.test.ts` → 34 passed | **done** |
+| 23.14 | Deadline in `runScan` | `pnpm exec vitest run src/core/run/deadline.test.ts` → 5 passed | **done** |
+| 23.15 | Partial findings on a deadline abort | same 5 passed; code plugins keep `plugin-aborted`/error | **done** |
+| 23.16 | `--max-duration` flag and help golden | `pnpm exec vitest run src/cli-perf.test.ts src/contract/cli-transcript.test.ts` → 13 passed | **done** |
+| 23.17 | Bench gate: deadline | `pnpm run bench --gate deadline` → wall 707 ms (budget 700), 6/6 started, cut sleeper error, partial kept OK | **done** |
+| 23.18 | Bounded pool helper | `pnpm exec vitest run src/core/report/batch.test.ts -t "mapLimit"` → 3 passed | **done** |
+| 23.19 | `--target-concurrency` and deferred pruning | `pnpm exec vitest run src/core/report/batch-command.test.ts` → 2 passed (4 distinct runs, one run dir left) | **done** |
+| 23.20 | Bench gate: batch concurrency | `pnpm run bench --gate batch` → overlap 4, wall 318 ms vs 908 ms summed, ratio 0.35 | **done** |
+| 23.21 | Cache key | `pnpm exec vitest run src/core/cache.test.ts` → key cases passed | **done** |
+| 23.22 | Bounded cache store | same file → store cases passed; corrupt entry dropped, LRU by entries and bytes | **done** |
+| 23.23 | Cache wiring and gate | `pnpm run bench --gate cache` → hit rate 1.00, wall 659 → 77 ms OK | **done** |
+| 23.24 | Docs and changelog | `pnpm exec vitest run src/docs-pages.test.ts src/docs-site.test.ts` → 60 passed; `pnpm run check:marketing` → ok (17 files) | **done** |
+| 23.25 | Results record | `specs/perf-increment/results.md` written with every gate's numbers | **done** |
+| 23.26 | TASKS rows | this table | **done** |
+| 23.27 | Final gate, review and plan-state close | `pnpm test` → 171 files, 781 passed / 43 skipped; `pnpm typecheck` clean; `pnpm test:lab` → 21 passed; `pnpm test:e2e` → ok (SARIF 1.1.0, AI review); `check:pack` ok; `check:versions` ok; `check:marketing` ok (17 files); `check:ai-eval` → self-test: PASS; docs smoke ok; bench sweep → all gates OK, `BENCH_SELFTEST_OK` | **done** |

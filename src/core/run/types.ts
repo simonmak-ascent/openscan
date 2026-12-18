@@ -4,6 +4,8 @@ import type { RunPaths } from "../evidence.ts"
 import type { Finding } from "../findings.ts"
 import type { Target } from "../plugin.ts"
 import type { RegisteredPlugin } from "../registry.ts"
+import type { ToolInfo, VersionProbe } from "../tools.ts"
+import type { CacheStore } from "../cache.ts"
 import type { LoadedScope } from "../scope.ts"
 
 export interface RunnerOptions {
@@ -29,6 +31,20 @@ export interface RunnerOptions {
   authorization?: LoadedScope
   /** One evaluation time per run, injected by tests. */
   now?: Date
+  /** Wall deadline (epoch ms) when a run budget is set; no plugin starts after it. */
+  deadlineAt?: number
+  /** False defers run-store pruning to the caller (batch mode prunes once). */
+  prune?: boolean
+  /** Bounded incremental cache; absent means the run never consults one. */
+  cache?: CacheStore
+  /** Content hash of a path target, the cache's target component. */
+  targetHash?: string
+  /** Manifest SHA-256 per plugin id, the cache's manifest component. */
+  manifestHashes?: Record<string, string>
+  /** A prebuilt tool inventory; otherwise the runner probes the selected plugins. */
+  tools?: ToolInfo[]
+  /** Injected version probe (tests never spawn). */
+  probe?: VersionProbe
   signal?: AbortSignal
   log?: (message: string) => void
 }
