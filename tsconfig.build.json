@@ -34,5 +34,5 @@
     "plugins/capa/index.ts",
     "plugins/schemathesis/index.ts"
   ],
-  "exclude": ["**/*.test.ts", "node_modules", "dist", "targets"]
+  "exclude": ["**/*.test.ts", "src/core/run/test-helpers.ts", "node_modules", "dist", "targets"]
 }

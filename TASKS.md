@@ -278,3 +278,30 @@ Plan: `specs/scope-policy/plan.md`.
 | 21.4 | CLI `--authorization`: consent, refusals, usage errors, help, `report` pass-through, CLI tests | `pnpm exec vitest run src/cli.test.ts -t "authorization"` → 5 passed | **done** |
 | 21.5 | Docs, AGENTS and CHANGELOG (architecture Trust model, README command line, durable rule) | `pnpm run check:marketing` → ok (16 files); `pnpm exec vitest run src/docs-pages.test.ts src/docs-site.test.ts` → 58 passed | **done** |
 | 21.6 | Full gate, review gate and plan-state close | `pnpm test` → 148 files, 700 passed / 43 skipped; `pnpm typecheck` clean; lab 21 passed; `pnpm test:e2e` → ok (SARIF 1.0.2, AI review); `pnpm run check:pack` → ok; `pnpm run check:versions` → ok; example reports ok; docs smoke ok; `pre-review --base HEAD` → PASS (17 files, 0 findings); `reviewer` → `REVIEW-VERDICT: ship` (round 4); `security` → `SECURITY-VERDICT: ship` (round 4) | **done** |
+
+## Work package 2026-12-18 · Phase 0: modularisation increment 1
+
+Plan: `specs/phase-0-modular/plan.md`.
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 22.1 | File-size ratchet over `src` and `plugins` with a shrinking allowlist | `pnpm exec vitest run src/structure/file-size.test.ts` → 2 passed | **done** |
+| 22.2 | Golden CLI transcripts for help and 10 error paths | `pnpm exec vitest run src/contract/cli-transcript.test.ts` → 11 passed | **done** |
+| 22.3 | Contract normalisers, negative controls and their unit tests | `pnpm exec vitest run src/e2e/contract.test.ts` → 8 passed | **done** |
+| 22.4 | E2E lab JSON and SARIF goldens | `pnpm test:e2e` → ok (12 findings, 11 OWASP ids, SARIF 1.1.0) | **done** |
+| 22.5 | E2E trace multiset, run-directory modes and PDF hash | `pnpm test:e2e` → ok; golden run-dir modes 0700/0600 with the umask file placeholdered | **done** |
+| 22.6 | `src/core/model/finding.ts` with `src/core/findings.ts` re-exports | `pnpm exec vitest run src/core/findings.test.ts src/core/relevance.test.ts` → 18 passed; typecheck clean | **done** |
+| 22.7 | `src/core/model/normalize.ts` with `src/core/findings.ts` re-exports | `pnpm exec vitest run src/core/findings.test.ts src/core/ai/projection.test.ts` → 24 passed; typecheck clean | **done** |
+| 22.8 | `src/core/model/report.ts` with `src/core/report/json.ts` re-exports | `pnpm exec vitest run src/core/report/report.test.ts src/core/report/asvs.test.ts` → 11 passed; typecheck clean | **done** |
+| 22.9 | `src/core/run/exec.ts`, the shared `src/core/run/test-helpers.ts` and `src/core/run/exec.test.ts` | `pnpm exec vitest run src/core/run/exec.test.ts` → 5 passed; typecheck clean | **done** |
+| 22.10 | `src/core/run/argv.ts` and `src/core/run/argv.test.ts` | `pnpm exec vitest run src/core/run` → 51 passed (includes argv) | **done** |
+| 22.11 | `src/core/run/preflight.ts` and `src/core/run/preflight.test.ts` | `pnpm exec vitest run src/core/run` → 51 passed (includes preflight) | **done** |
+| 22.12 | `src/core/run/classify.ts`, `src/core/run/classify.test.ts`; exit-code class and parse limit tags are pure (the trace payload assembly stays in `run-plugin.ts` so its bytes cannot move) | `pnpm exec vitest run src/core/run` → 51 passed; typecheck clean | **done** |
+| 22.13 | `src/core/run/run-plugin.ts` and `src/core/run/run-plugin.test.ts` | `pnpm exec vitest run src/core/run` → 51 passed; `src/core/runner.ts` under 400 lines, allowlist entry removed | **done** |
+| 22.14 | `src/core/run/scheduler.ts` and `src/core/run/scheduler.test.ts` | `pnpm exec vitest run src/core/run` → 51 passed (exclusive runs alone, batch fills, input order kept) | **done** |
+| 22.15 | `src/core/run/types.ts`, `src/core/version.ts` and `docs/release.md` | `pnpm typecheck` clean; `pnpm exec vitest run src/structure/file-size.test.ts` → 2 passed | **done** |
+| 22.16 | `src/core/run/run-scan.ts` and `src/core/run/run-scan.test.ts`; `src/core/runner.ts` becomes re-exports | `pnpm exec vitest run src/core/run src/structure/file-size.test.ts` → 46 passed; typecheck clean | **done** |
+| 22.17 | Move the scope tests and delete `src/core/runner.test.ts` | `pnpm exec vitest run src/core/run` → 8 files passed; `src/core/runner.test.ts` deleted | **done** |
+| 22.18 | Named constants in their owning modules, values unchanged | `pnpm exec vitest run src/core/run` → 51 passed; typecheck clean | **done** |
+| 22.19 | Full verification gate over the final bytes | `pnpm test` → 158 files, 731 passed / 43 skipped; typecheck clean; lab 21; `pnpm test:e2e` ok (SARIF 1.1.0); `check:pack` ok; docs smoke ok; `check:ai-eval` → self-test: PASS | **done** |
+| 22.20 | Review gate, TASKS rows and plan-state close | `pnpm test` → 160 files, 732 passed / 43 skipped; typecheck clean; lab 21; `pnpm test:e2e` ok; `check:pack` ok; docs smoke ok; `check:ai-eval` → self-test: PASS; `reviewer` → `REVIEW-VERDICT: ship` (round 3); `security` → `SECURITY-VERDICT: ship` | **done** |

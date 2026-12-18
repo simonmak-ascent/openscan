@@ -1,3 +1,6 @@
+import * as findingModel from "./model/finding.ts"
+import * as normalizeModel from "./model/normalize.ts"
+import * as findingsModule from "./findings.ts"
 import { describe, expect, it } from "vitest"
 
 import type { RawFinding } from "./plugin.ts"
@@ -170,5 +173,13 @@ describe("relevance keys", () => {
       remediation: "fix it",
       fixable: true,
     })
+  })
+})
+
+describe("the model modules are the definition sites", () => {
+  it("re-exports the same objects", () => {
+    expect(findingModel.SEVERITIES).toEqual(["critical", "high", "medium", "low", "info"])
+    expect(findingsModule.SEVERITIES).toBe(findingModel.SEVERITIES)
+    expect(findingsModule.normaliseFindings).toBe(normalizeModel.normaliseFindings)
   })
 })

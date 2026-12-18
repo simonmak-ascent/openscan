@@ -1,0 +1,30 @@
+/** The canonical report shape: one document every format renders from. */
+import type { Finding, FindingSummary } from "../findings.ts"
+import type { AsvsCoverage } from "../report/asvs.ts"
+import type { ToolInfo } from "../tools.ts"
+
+export interface PluginSummary {
+  plugin: string
+  outcome: string
+  exitCode: number | null
+  timedOut: boolean
+  truncated: boolean
+  durationMs: number
+  findings: number
+}
+
+export interface ScanReport {
+  runId: string
+  target: { id: string; kind: string; path?: string; url?: string; host?: string }
+  plugins: PluginSummary[]
+  /** Counts, plus the plain-language overview built from the same findings. */
+  summary: FindingSummary & {
+    headline: string
+    topActions: string[]
+    explanation: string
+  }
+  tools?: ToolInfo[]
+  /** OWASP ASVS 5.0.0 Level 1/2 coverage (optional; built by `buildReport`). */
+  asvsCoverage?: AsvsCoverage
+  findings: Finding[]
+}

@@ -1,0 +1,10 @@
+[
+  "{\"event\":\"dedupe\",\"plugin\":\"lab\",\"data\":{\"before\":13,\"after\":12}}",
+  "{\"event\":\"exec\",\"plugin\":\"lab\",\"data\":{\"code\":null,\"timedOut\":false,\"truncated\":false}}",
+  "{\"event\":\"normalise\",\"plugin\":\"lab\",\"data\":{\"raw\":13,\"normalised\":13}}",
+  "{\"event\":\"plugin-start\",\"plugin\":\"lab\",\"data\":{\"kind\":\"code\"}}",
+  "{\"event\":\"preflight\",\"plugin\":\"lab\",\"data\":{\"state\":\"available\",\"binaries\":[\"node\",\"pnpm\"],\"version\":\"<BINARY>\"}}",
+  "{\"event\":\"report\",\"plugin\":null,\"data\":{\"format\":\"json\"}}",
+  "{\"event\":\"run-end\",\"plugin\":null,\"data\":{\"findings\":12}}",
+  "{\"event\":\"run-start\",\"plugin\":null,\"data\":{\"target\":\"owasp-lab\",\"kind\":\"path\",\"plugins\":[\"lab\"]}}"
+]

@@ -11,6 +11,20 @@ import type { AddressInfo } from "node:net"
 import os from "node:os"
 import path from "node:path"
 
+import type { ScanReport } from "../core/model/report.ts"
+import { buildOverview } from "../core/report/overview.ts"
+import { renderPdf } from "../core/report/pdf.ts"
+import { readTrace } from "../core/trace.ts"
+import {
+  checkGolden,
+  normalisePdf,
+  normaliseReport,
+  normaliseRunDir,
+  normaliseSarif,
+  normaliseTrace,
+  traceMultiset,
+} from "./contract.ts"
+
 const root = path.resolve(import.meta.dirname, "..", "..")
 const cli = path.join(root, "src", "cli.ts")
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "openscan-e2e-"))
@@ -74,10 +88,7 @@ try {
   const jsonFile = path.join(tmp, "report.json")
   const jsonRun = run([...scanBase, "--format", "json", "--output", jsonFile])
   check(jsonRun.status === 0, `json scan exited ${String(jsonRun.status)}: ${jsonRun.stderr.slice(-300)}`)
-  const report = JSON.parse(fs.readFileSync(jsonFile, "utf8")) as {
-    runId: string
-    findings: { id: string; owasp?: string }[]
-  }
+  const report = JSON.parse(fs.readFileSync(jsonFile, "utf8")) as ScanReport
   check(report.findings.length === 12, `expected 12 findings, got ${report.findings.length}`)
   const owaspIds = new Set(report.findings.map((finding) => finding.owasp).filter(Boolean))
   check(owaspIds.size === 11, `expected 11 distinct OWASP ids, got ${owaspIds.size}`)
@@ -109,6 +120,42 @@ try {
   const pdfText = fs.readFileSync(pdfFile).toString("latin1")
   check(pdfText.startsWith("%PDF-1.4"), "pdf lacks the %PDF-1.4 header")
   check(pdfText.includes("%%EOF"), "pdf lacks %%EOF")
+
+  // --- contract goldens: byte-stable after normalisation --------------------------------
+  const binaryVersions = new Set(
+    (report.tools ?? [])
+      .filter((tool) => tool.versionSource === "binary" && tool.version !== undefined)
+      .map((tool) => tool.version as string),
+  )
+  checkGolden("lab-report.json", normaliseReport(report, root), fail, root)
+  checkGolden("lab-report.sarif.json", normaliseSarif(sarif, root), fail, root)
+  const traceEvents = readTrace(path.join(runDir, "trace.jsonl"))
+  checkGolden("lab-trace.json", traceMultiset(normaliseTrace(traceEvents, binaryVersions, root)), fail, root)
+  const listing = normaliseRunDir(runDir, ["lab/vitest.json"])
+  checkGolden("lab-run-dir.json", listing, fail, root)
+  // Render in-process from a normalised report: a binary tool version embedded in the PDF
+  // changes both the text and every /Length and xref offset, so it cannot be replaced afterwards.
+  const pdfReport = structuredClone(report)
+  for (const tool of pdfReport.tools ?? []) {
+    if (tool.versionSource === "binary") tool.version = "<BINARY>"
+  }
+  pdfReport.findings = [...pdfReport.findings].sort((a, b) => a.id.localeCompare(b.id))
+  const pdfBytes = renderPdf({
+    report: pdfReport,
+    overview: buildOverview(pdfReport, pdfReport.tools ?? []),
+    tools: pdfReport.tools ?? [],
+    trace: traceEvents,
+  })
+  checkGolden("lab-report.pdf.sha256", normalisePdf(pdfBytes, root), fail, root)
+  for (const entry of listing) {
+    if (entry.mode === "<UMASK>") continue
+    const isDir = fs.lstatSync(path.join(runDir, entry.path)).isDirectory()
+    check(isDir ? entry.mode === "0700" : entry.mode === "0600", `${entry.path}: mode ${entry.mode}`)
+  }
+  check(
+    (fs.lstatSync(path.join(runDir, "lab", "vitest.json")).mode & 0o777) === (0o666 & ~process.umask()),
+    "lab/vitest.json is not the computed umask mode",
+  )
 
   const traceRun = run(["trace", report.runId])
   check(traceRun.status === 0, `trace exited ${String(traceRun.status)}`)
