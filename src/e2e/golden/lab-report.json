@@ -41,7 +41,9 @@
     "unmapped": 0,
     "headline": "12 finding(s): 0 critical, 12 high, 0 medium, 0 low, 0 info.",
     "topActions": [
-      "Fix it in this release."
+      "Compare the requested account's owner with the authenticated identity before returning it.",
+      "Disable debug endpoints in production and never print configuration secrets.",
+      "Do not run install scripts from unverified packages with your privileges; verify integrity first."
     ],
     "explanation": "Severity says how bad a finding is if someone exploits it; it is not a risk score for your setup. A real attacker could exploit this without unusual conditions. Start with the first action below."
   },
@@ -72,11 +74,14 @@
         "file": "src/server.test.ts"
       },
       "owasp": "A08:2025",
-      "cwe": [],
+      "cwe": [
+        "CWE-1321"
+      ],
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1
+      "corroboration": 1,
+      "remediation": "Reject __proto__/constructor/prototype keys when merging untrusted JSON; use a null-prototype map."
     },
     {
       "id": "1305dfbe6f663a0b176432db1de8fdf70b5c5d0ba416efa0f83beda45db7ea4c",
@@ -89,11 +94,17 @@
         "file": "src/server.test.ts"
       },
       "owasp": "A01:2025",
-      "cwe": [],
+      "cwe": [
+        "CWE-639"
+      ],
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 2
+      "corroboration": 2,
+      "remediation": "Compare the requested account's owner with the authenticated identity before returning it.",
+      "asvs": [
+        "v5.0.0-8.2.2"
+      ]
     },
     {
       "id": "526b286657fec92da74fcaecf0414c4beee4b0c294eb869a0a1c405bb2b47ea0",
@@ -106,11 +117,16 @@
         "file": "src/server.test.ts"
       },
       "owasp": "A04:2025",
-      "cwe": [],
+      "cwe": [
+        "CWE-916",
+        "CWE-759",
+        "CWE-328"
+      ],
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1
+      "corroboration": 1,
+      "remediation": "Use a salted, slow password hash (argon2, scrypt or bcrypt) and reject known-weak passwords."
     },
     {
       "id": "733a981aab676efe2e70521fc0d076e9cc64a511865be6a90a64587d7701a944",
@@ -123,11 +139,15 @@
         "file": "src/server.test.ts"
       },
       "owasp": "A06:2025",
-      "cwe": [],
+      "cwe": [
+        "CWE-840",
+        "CWE-1284"
+      ],
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1
+      "corroboration": 1,
+      "remediation": "Validate quantity as a positive integer server-side and re-derive the price from the catalogue."
     },
     {
       "id": "770f2512a770965c6cd82c34057f3c7479f07238f4341e9e71e3419d838710ac",
@@ -140,11 +160,24 @@
         "file": "src/server.test.ts"
       },
       "owasp": "A09:2025",
-      "cwe": [],
+      "cwe": [
+        "CWE-778",
+        "CWE-223"
+      ],
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1
+      "corroboration": 1,
+      "remediation": "Write an audit entry for every security-relevant action before responding.",
+      "asvs": [
+        "v5.0.0-16.1.1",
+        "v5.0.0-16.2.1",
+        "v5.0.0-16.3.1",
+        "v5.0.0-16.3.3",
+        "v5.0.0-16.3.4",
+        "v5.0.0-6.3.5",
+        "v5.0.0-6.3.7"
+      ]
     },
     {
       "id": "9107447448b0c57cf5c592fe83f9e65780fc9ec5da52ab61b5de888aab4f3ec4",
@@ -157,11 +190,18 @@
         "file": "src/server.test.ts"
       },
       "owasp": "A03:2025",
-      "cwe": [],
+      "cwe": [
+        "CWE-829",
+        "CWE-494"
+      ],
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1
+      "corroboration": 1,
+      "remediation": "Do not run install scripts from unverified packages with your privileges; verify integrity first.",
+      "asvs": [
+        "v5.0.0-3.6.1"
+      ]
     },
     {
       "id": "9ab8ae17ffadcefca336c864be1580059a77c34b65418f0e5b145cad0b4a0896",
@@ -174,11 +214,14 @@
         "file": "src/server.test.ts"
       },
       "owasp": "A07:2025",
-      "cwe": [],
+      "cwe": [
+        "CWE-347"
+      ],
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1
+      "corroboration": 1,
+      "remediation": "Reject alg 'none' and verify tokens against a fixed algorithm and key."
     },
     {
       "id": "aeeb44a863fd386dfc3bd6189e035cbdde290ac349dde685b05dbdc3c31f98a8",
@@ -191,11 +234,14 @@
         "file": "src/server.test.ts"
       },
       "owasp": "LLM01:2025",
-      "cwe": [],
+      "cwe": [
+        "CWE-1427"
+      ],
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1
+      "corroboration": 1,
+      "remediation": "Treat retrieved documents as untrusted data and require human approval before tool calls that write."
     },
     {
       "id": "cb56cbe8a04e2481c01b314560df7de062673208fd0bcfcdef9bbbe8a55d0a99",
@@ -208,11 +254,17 @@
         "file": "src/server.test.ts"
       },
       "owasp": "A05:2025",
-      "cwe": [],
+      "cwe": [
+        "CWE-89"
+      ],
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1
+      "corroboration": 1,
+      "remediation": "Use parameterised queries; never paste input into a SQL string.",
+      "asvs": [
+        "v5.0.0-1.2.4"
+      ]
     },
     {
       "id": "d47176316915151997ec9a04913f5ad5ca0abe7ad32a7348aee0595cc28d1159",
@@ -225,11 +277,14 @@
         "file": "src/server.test.ts"
       },
       "owasp": "A10:2025",
-      "cwe": [],
+      "cwe": [
+        "CWE-636"
+      ],
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1
+      "corroboration": 1,
+      "remediation": "Fail closed: treat authorisation errors as denial, never as permission."
     },
     {
       "id": "d5a7271fe5cde87b2ff79afaba9794e75d765d64498e4b5e5fc8fd43cc3356b7",
@@ -242,11 +297,15 @@
         "file": "src/server.test.ts"
       },
       "owasp": "A02:2025",
-      "cwe": [],
+      "cwe": [
+        "CWE-489",
+        "CWE-215"
+      ],
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1
+      "corroboration": 1,
+      "remediation": "Disable debug endpoints in production and never print configuration secrets."
     },
     {
       "id": "fa609448afc94ea2fc81ca70861efadcaad0e08c73e41a18686601692fe25c02",
@@ -259,11 +318,17 @@
         "file": "src/server.test.ts"
       },
       "owasp": "A05:2025",
-      "cwe": [],
+      "cwe": [
+        "CWE-78"
+      ],
       "evidence": [
         "lab/vitest.json"
       ],
-      "corroboration": 1
+      "corroboration": 1,
+      "remediation": "Avoid the shell: pass an argument array to execFile/spawn and validate the host.",
+      "asvs": [
+        "v5.0.0-1.2.5"
+      ]
     }
   ],
   "asvsCoverage": {
@@ -322,8 +387,8 @@
         "chapterName": "Encoding and Sanitization",
         "sectionId": "V1.2",
         "level": 1,
-        "status": "not-covered",
-        "findings": 0
+        "status": "reported",
+        "findings": 1
       },
       {
         "id": "v5.0.0-1.2.5",
@@ -331,8 +396,8 @@
         "chapterName": "Encoding and Sanitization",
         "sectionId": "V1.2",
         "level": 1,
-        "status": "not-covered",
-        "findings": 0
+        "status": "reported",
+        "findings": 1
       },
       {
         "id": "v5.0.0-1.2.6",
@@ -1465,8 +1530,8 @@
         "chapterName": "Authorization",
         "sectionId": "V8.2",
         "level": 1,
-        "status": "not-covered",
-        "findings": 0
+        "status": "reported",
+        "findings": 1
       },
       {
         "id": "v5.0.0-8.2.3",
@@ -2347,8 +2412,8 @@
         "chapterName": "Security Logging and Error Handling",
         "sectionId": "V16.1",
         "level": 2,
-        "status": "not-covered",
-        "findings": 0
+        "status": "reported",
+        "findings": 1
       },
       {
         "id": "v5.0.0-16.2.1",
@@ -2356,8 +2421,8 @@
         "chapterName": "Security Logging and Error Handling",
         "sectionId": "V16.2",
         "level": 2,
-        "status": "not-covered",
-        "findings": 0
+        "status": "reported",
+        "findings": 1
       },
       {
         "id": "v5.0.0-16.2.2",
@@ -2401,8 +2466,8 @@
         "chapterName": "Security Logging and Error Handling",
         "sectionId": "V16.3",
         "level": 2,
-        "status": "not-covered",
-        "findings": 0
+        "status": "reported",
+        "findings": 1
       },
       {
         "id": "v5.0.0-16.3.2",
@@ -2419,8 +2484,8 @@
         "chapterName": "Security Logging and Error Handling",
         "sectionId": "V16.3",
         "level": 2,
-        "status": "not-covered",
-        "findings": 0
+        "status": "reported",
+        "findings": 1
       },
       {
         "id": "v5.0.0-16.3.4",
@@ -2428,8 +2493,8 @@
         "chapterName": "Security Logging and Error Handling",
         "sectionId": "V16.3",
         "level": 2,
-        "status": "not-covered",
-        "findings": 0
+        "status": "reported",
+        "findings": 1
       },
       {
         "id": "v5.0.0-16.4.1",
@@ -2554,9 +2619,9 @@
         "chapterId": "V1",
         "chapterName": "Encoding and Sanitization",
         "l1": {
-          "reported": 0,
+          "reported": 2,
           "checkedNoFinding": 0,
-          "notCovered": 8
+          "notCovered": 6
         },
         "l2": {
           "reported": 0,
@@ -2652,9 +2717,9 @@
         "chapterId": "V8",
         "chapterName": "Authorization",
         "l1": {
-          "reported": 0,
+          "reported": 1,
           "checkedNoFinding": 0,
-          "notCovered": 4
+          "notCovered": 3
         },
         "l2": {
           "reported": 0,
@@ -2769,9 +2834,9 @@
           "notCovered": 0
         },
         "l2": {
-          "reported": 0,
+          "reported": 5,
           "checkedNoFinding": 0,
-          "notCovered": 16
+          "notCovered": 11
         }
       },
       {

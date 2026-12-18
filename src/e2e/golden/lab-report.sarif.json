@@ -137,7 +137,62 @@
           "name": "CWE",
           "version": "4.0",
           "informationUri": "https://cwe.mitre.org/",
-          "taxa": []
+          "taxa": [
+            {
+              "id": "CWE-1284"
+            },
+            {
+              "id": "CWE-1321"
+            },
+            {
+              "id": "CWE-1427"
+            },
+            {
+              "id": "CWE-215"
+            },
+            {
+              "id": "CWE-223"
+            },
+            {
+              "id": "CWE-328"
+            },
+            {
+              "id": "CWE-347"
+            },
+            {
+              "id": "CWE-489"
+            },
+            {
+              "id": "CWE-494"
+            },
+            {
+              "id": "CWE-636"
+            },
+            {
+              "id": "CWE-639"
+            },
+            {
+              "id": "CWE-759"
+            },
+            {
+              "id": "CWE-778"
+            },
+            {
+              "id": "CWE-78"
+            },
+            {
+              "id": "CWE-829"
+            },
+            {
+              "id": "CWE-840"
+            },
+            {
+              "id": "CWE-89"
+            },
+            {
+              "id": "CWE-916"
+            }
+          ]
         },
         {
           "name": "OWASP Top 10",
@@ -183,7 +238,41 @@
           "name": "OWASP ASVS",
           "version": "5.0.0",
           "informationUri": "https://owasp.org/www-project-application-security-verification-standard/",
-          "taxa": []
+          "taxa": [
+            {
+              "id": "v5.0.0-1.2.4"
+            },
+            {
+              "id": "v5.0.0-1.2.5"
+            },
+            {
+              "id": "v5.0.0-16.1.1"
+            },
+            {
+              "id": "v5.0.0-16.2.1"
+            },
+            {
+              "id": "v5.0.0-16.3.1"
+            },
+            {
+              "id": "v5.0.0-16.3.3"
+            },
+            {
+              "id": "v5.0.0-16.3.4"
+            },
+            {
+              "id": "v5.0.0-3.6.1"
+            },
+            {
+              "id": "v5.0.0-6.3.5"
+            },
+            {
+              "id": "v5.0.0-6.3.7"
+            },
+            {
+              "id": "v5.0.0-8.2.2"
+            }
+          ]
         }
       ],
       "properties": {
@@ -224,6 +313,12 @@
           },
           "taxa": [
             {
+              "id": "CWE-1321",
+              "toolComponent": {
+                "name": "CWE"
+              }
+            },
+            {
               "id": "A08:2025",
               "toolComponent": {
                 "name": "OWASP Top 10"
@@ -238,7 +333,10 @@
               "name": "OWASP Lab exploit suite",
               "homepage": "https://github.com/simonmak-ascent/openscan"
             },
-            "owasp": "A08:2025"
+            "owasp": "A08:2025",
+            "cwe": [
+              "CWE-1321"
+            ]
           }
         },
         {
@@ -261,9 +359,21 @@
           },
           "taxa": [
             {
+              "id": "CWE-639",
+              "toolComponent": {
+                "name": "CWE"
+              }
+            },
+            {
               "id": "A01:2025",
               "toolComponent": {
                 "name": "OWASP Top 10"
+              }
+            },
+            {
+              "id": "v5.0.0-8.2.2",
+              "toolComponent": {
+                "name": "OWASP ASVS"
               }
             }
           ],
@@ -275,7 +385,10 @@
               "name": "OWASP Lab exploit suite",
               "homepage": "https://github.com/simonmak-ascent/openscan"
             },
-            "owasp": "A01:2025"
+            "owasp": "A01:2025",
+            "cwe": [
+              "CWE-639"
+            ]
           }
         },
         {
@@ -298,6 +411,24 @@
           },
           "taxa": [
             {
+              "id": "CWE-916",
+              "toolComponent": {
+                "name": "CWE"
+              }
+            },
+            {
+              "id": "CWE-759",
+              "toolComponent": {
+                "name": "CWE"
+              }
+            },
+            {
+              "id": "CWE-328",
+              "toolComponent": {
+                "name": "CWE"
+              }
+            },
+            {
               "id": "A04:2025",
               "toolComponent": {
                 "name": "OWASP Top 10"
@@ -312,7 +443,12 @@
               "name": "OWASP Lab exploit suite",
               "homepage": "https://github.com/simonmak-ascent/openscan"
             },
-            "owasp": "A04:2025"
+            "owasp": "A04:2025",
+            "cwe": [
+              "CWE-916",
+              "CWE-759",
+              "CWE-328"
+            ]
           }
         },
         {
@@ -335,6 +471,18 @@
           },
           "taxa": [
             {
+              "id": "CWE-840",
+              "toolComponent": {
+                "name": "CWE"
+              }
+            },
+            {
+              "id": "CWE-1284",
+              "toolComponent": {
+                "name": "CWE"
+              }
+            },
+            {
               "id": "A06:2025",
               "toolComponent": {
                 "name": "OWASP Top 10"
@@ -349,7 +497,11 @@
               "name": "OWASP Lab exploit suite",
               "homepage": "https://github.com/simonmak-ascent/openscan"
             },
-            "owasp": "A06:2025"
+            "owasp": "A06:2025",
+            "cwe": [
+              "CWE-840",
+              "CWE-1284"
+            ]
           }
         },
         {
@@ -372,9 +524,63 @@
           },
           "taxa": [
             {
+              "id": "CWE-778",
+              "toolComponent": {
+                "name": "CWE"
+              }
+            },
+            {
+              "id": "CWE-223",
+              "toolComponent": {
+                "name": "CWE"
+              }
+            },
+            {
               "id": "A09:2025",
               "toolComponent": {
                 "name": "OWASP Top 10"
+              }
+            },
+            {
+              "id": "v5.0.0-16.1.1",
+              "toolComponent": {
+                "name": "OWASP ASVS"
+              }
+            },
+            {
+              "id": "v5.0.0-16.2.1",
+              "toolComponent": {
+                "name": "OWASP ASVS"
+              }
+            },
+            {
+              "id": "v5.0.0-16.3.1",
+              "toolComponent": {
+                "name": "OWASP ASVS"
+              }
+            },
+            {
+              "id": "v5.0.0-16.3.3",
+              "toolComponent": {
+                "name": "OWASP ASVS"
+              }
+            },
+            {
+              "id": "v5.0.0-16.3.4",
+              "toolComponent": {
+                "name": "OWASP ASVS"
+              }
+            },
+            {
+              "id": "v5.0.0-6.3.5",
+              "toolComponent": {
+                "name": "OWASP ASVS"
+              }
+            },
+            {
+              "id": "v5.0.0-6.3.7",
+              "toolComponent": {
+                "name": "OWASP ASVS"
               }
             }
           ],
@@ -386,7 +592,11 @@
               "name": "OWASP Lab exploit suite",
               "homepage": "https://github.com/simonmak-ascent/openscan"
             },
-            "owasp": "A09:2025"
+            "owasp": "A09:2025",
+            "cwe": [
+              "CWE-778",
+              "CWE-223"
+            ]
           }
         },
         {
@@ -409,9 +619,27 @@
           },
           "taxa": [
             {
+              "id": "CWE-829",
+              "toolComponent": {
+                "name": "CWE"
+              }
+            },
+            {
+              "id": "CWE-494",
+              "toolComponent": {
+                "name": "CWE"
+              }
+            },
+            {
               "id": "A03:2025",
               "toolComponent": {
                 "name": "OWASP Top 10"
+              }
+            },
+            {
+              "id": "v5.0.0-3.6.1",
+              "toolComponent": {
+                "name": "OWASP ASVS"
               }
             }
           ],
@@ -423,7 +651,11 @@
               "name": "OWASP Lab exploit suite",
               "homepage": "https://github.com/simonmak-ascent/openscan"
             },
-            "owasp": "A03:2025"
+            "owasp": "A03:2025",
+            "cwe": [
+              "CWE-829",
+              "CWE-494"
+            ]
           }
         },
         {
@@ -446,6 +678,12 @@
           },
           "taxa": [
             {
+              "id": "CWE-347",
+              "toolComponent": {
+                "name": "CWE"
+              }
+            },
+            {
               "id": "A07:2025",
               "toolComponent": {
                 "name": "OWASP Top 10"
@@ -460,7 +698,10 @@
               "name": "OWASP Lab exploit suite",
               "homepage": "https://github.com/simonmak-ascent/openscan"
             },
-            "owasp": "A07:2025"
+            "owasp": "A07:2025",
+            "cwe": [
+              "CWE-347"
+            ]
           }
         },
         {
@@ -483,6 +724,12 @@
           },
           "taxa": [
             {
+              "id": "CWE-1427",
+              "toolComponent": {
+                "name": "CWE"
+              }
+            },
+            {
               "id": "LLM01:2025",
               "toolComponent": {
                 "name": "OWASP Top 10"
@@ -497,7 +744,10 @@
               "name": "OWASP Lab exploit suite",
               "homepage": "https://github.com/simonmak-ascent/openscan"
             },
-            "owasp": "LLM01:2025"
+            "owasp": "LLM01:2025",
+            "cwe": [
+              "CWE-1427"
+            ]
           }
         },
         {
@@ -520,9 +770,21 @@
           },
           "taxa": [
             {
+              "id": "CWE-89",
+              "toolComponent": {
+                "name": "CWE"
+              }
+            },
+            {
               "id": "A05:2025",
               "toolComponent": {
                 "name": "OWASP Top 10"
+              }
+            },
+            {
+              "id": "v5.0.0-1.2.4",
+              "toolComponent": {
+                "name": "OWASP ASVS"
               }
             }
           ],
@@ -534,7 +796,10 @@
               "name": "OWASP Lab exploit suite",
               "homepage": "https://github.com/simonmak-ascent/openscan"
             },
-            "owasp": "A05:2025"
+            "owasp": "A05:2025",
+            "cwe": [
+              "CWE-89"
+            ]
           }
         },
         {
@@ -557,6 +822,12 @@
           },
           "taxa": [
             {
+              "id": "CWE-636",
+              "toolComponent": {
+                "name": "CWE"
+              }
+            },
+            {
               "id": "A10:2025",
               "toolComponent": {
                 "name": "OWASP Top 10"
@@ -571,7 +842,10 @@
               "name": "OWASP Lab exploit suite",
               "homepage": "https://github.com/simonmak-ascent/openscan"
             },
-            "owasp": "A10:2025"
+            "owasp": "A10:2025",
+            "cwe": [
+              "CWE-636"
+            ]
           }
         },
         {
@@ -594,6 +868,18 @@
           },
           "taxa": [
             {
+              "id": "CWE-489",
+              "toolComponent": {
+                "name": "CWE"
+              }
+            },
+            {
+              "id": "CWE-215",
+              "toolComponent": {
+                "name": "CWE"
+              }
+            },
+            {
               "id": "A02:2025",
               "toolComponent": {
                 "name": "OWASP Top 10"
@@ -608,7 +894,11 @@
               "name": "OWASP Lab exploit suite",
               "homepage": "https://github.com/simonmak-ascent/openscan"
             },
-            "owasp": "A02:2025"
+            "owasp": "A02:2025",
+            "cwe": [
+              "CWE-489",
+              "CWE-215"
+            ]
           }
         },
         {
@@ -631,9 +921,21 @@
           },
           "taxa": [
             {
+              "id": "CWE-78",
+              "toolComponent": {
+                "name": "CWE"
+              }
+            },
+            {
               "id": "A05:2025",
               "toolComponent": {
                 "name": "OWASP Top 10"
+              }
+            },
+            {
+              "id": "v5.0.0-1.2.5",
+              "toolComponent": {
+                "name": "OWASP ASVS"
               }
             }
           ],
@@ -645,7 +947,10 @@
               "name": "OWASP Lab exploit suite",
               "homepage": "https://github.com/simonmak-ascent/openscan"
             },
-            "owasp": "A05:2025"
+            "owasp": "A05:2025",
+            "cwe": [
+              "CWE-78"
+            ]
           }
         }
       ]

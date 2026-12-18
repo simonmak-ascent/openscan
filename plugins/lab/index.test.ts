@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest"
 import { PluginManifestSchema } from "../../src/core/schema.ts"
 
 import { dedupeFindings, normaliseFindings } from "../../src/core/findings.ts"
-import { challengeOwasp, mapTestResults, toPosix, toRelativeFile } from "./index.ts"
+import { LAB_METADATA, challengeOwasp, mapTestResults, toPosix, toRelativeFile } from "./index.ts"
 
 const file = "/repo/targets/owasp-lab/src/server.test.ts"
 
@@ -83,6 +83,29 @@ describe("mapTestResults", () => {
     expect(new Set(deduped.map((finding) => finding.owasp))).toEqual(
       new Set(["A01:2025", "A05:2025"]),
     )
+  })
+
+  it("carries the documented CWE and remediation for each challenge", () => {
+    const findings = mapTestResults([
+      { title: "A05-SQLi: UNION SELECT", status: "passed", file, failureMessages: [] },
+    ])
+    expect(findings[0]?.cwe).toEqual(["CWE-89"])
+    expect(findings[0]?.remediation).toContain("parameterised")
+  })
+})
+
+describe("lab metadata", () => {
+  it("covers exactly the challenge ids in the lab catalogue", () => {
+    const catalogue = fs.readFileSync(
+      path.join(import.meta.dirname, "..", "..", "targets", "owasp-lab", "src", "challenges.ts"),
+      "utf8",
+    )
+    const start = catalogue.indexOf("export const challenges")
+    const open = catalogue.indexOf("[", start)
+    const body = catalogue.slice(open, catalogue.indexOf("\n]", open))
+    const ids = [...body.matchAll(/\bid:\s*["']([^"']+)["']/g)].map((match) => match[1] ?? "")
+    expect(ids.length).toBeGreaterThan(0)
+    expect(Object.keys(LAB_METADATA).sort()).toEqual(ids.sort())
   })
 })
 
