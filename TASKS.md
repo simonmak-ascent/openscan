@@ -393,3 +393,14 @@ The two published artefacts (npm `@simonmak-ascent/openscan` and the `ghcr.io/si
 | 27.1 | Book-length expansion: foundations, OWASP LLM Top 10 deep dive, attack catalogue, governance, vendor due diligence, reference architectures, privacy, identity, supply chain, injection/output/agent/RAG/guardrail/logging controls, evaluation, red teaming, CI gates, operations, incident response, lifecycle, 30/60/90, maturity model, metrics and appendices | `pnpm exec vitest run src/docs-pages.test.ts` → 42 passed (guide rules: 4 Mermaid fences, front matter, PDF) | **done** |
 | 27.2 | Regenerate the guide PDF from the expanded source | Chrome headless print-to-PDF → 545 KB, starts with `%PDF-`; the D10 PDF rule passes | **done** |
 | 27.3 | Full gate, review and PR | `pnpm test` → 185 files, 937 passed / 42 skipped (979); `pnpm typecheck` clean; lab 21; `pnpm test:e2e` ok; `check:marketing`, `check:versions`, docs smoke ok; `pre-review.py --base origin/main` → PASS | **done** |
+
+## Work package 2026-12-19 · API and open-source cyber security guides upgraded to book length
+
+The two remaining guides in `docs/guides/` grow to book length while keeping their pinned invariants (front matter, Mermaid fence counts 3 and 4, valid PDFs).
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 28.1 | API Security Guide: 395 → 873 lines - foundations and the OWASP API Top 10 in depth, inventory, classification, authentication, authorisation, input/output, abuse limits, transport, gateway, GraphQL, gRPC/WebSockets/webhooks, uploads, CORS/CSRF, logging, detection, contract/property tests, fuzzing/DAST, authorisation testing, CI gates, incident response, maturity, metrics, appendices | `pnpm exec vitest run src/docs-pages.test.ts` → 42 passed (3 Mermaid fences, front matter, PDF) | **done** |
+| 28.2 | Open Source Cyber Security Guide: 669 → 1001 lines - small-organisation threat model, running a programme alone, cloud/SaaS inventory, patch management, endpoint, email, cloud, remote/mobile, vendor, Linux/Windows/network baselines, logging pipeline, physical, vulnerability-management and detection validation, ransomware and BEC playbooks, communications/legal, forensics, tabletops, insurance, maturity model, glossary | `pnpm exec vitest run src/docs-pages.test.ts` → 42 passed (4 Mermaid fences, front matter, PDF) | **done** |
+| 28.3 | Regenerate both guide PDFs from the expanded sources | Chrome headless print-to-PDF → 382,460 and 399,022 bytes, `%PDF-`; `pdftotext` finds the new parts and appendices | **done** |
+| 28.4 | Full gate, review and PR | `pnpm test` → 185 files, 937 passed / 42 skipped (979); `pnpm typecheck` clean; lab 21; `pnpm test:e2e` ok; `check:marketing`, `check:versions`, docs smoke ok; `pre-review.py --base origin/main` → PASS; `reviewer` → `REVIEW-VERDICT: ship` (round 4) | **done** |
