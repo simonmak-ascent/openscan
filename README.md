@@ -338,7 +338,7 @@ for the pipeline and trace checkpoints. The design is [`docs/openscan-design.md`
 ## The complete tool catalogue
 
 The full catalogue — tool, capability, binary, install hint, parser and default-enabled flag — is
-[`docs/tools.md`](docs/tools.md). The release ships 45 command adapters, sixteen tool code plugins (`zap-baseline`, `zap-full`, `kics`, `wapiti`, `nikto`, `kubescape`, `kube-score`, `spotbugs`, `cppcheck`, `shellcheck`, `sqlfluff`, `syft`, `cdxgen`, `cyclonedx`, `schemathesis`, `yara-x`) and the `lab` demo code plugin.
+[`docs/tools.md`](docs/tools.md). The release ships 45 command adapters, seventeen tool code plugins (`zap-baseline`, `zap-full`, `kics`, `wapiti`, `nikto`, `kubescape`, `kube-score`, `spotbugs`, `cppcheck`, `shellcheck`, `sqlfluff`, `syft`, `cdxgen`, `cyclonedx`, `schemathesis`, `yara-x`, `capa`) and the `lab` demo code plugin.
 
 | tool | what OpenScan adds |
 |---|---|
@@ -478,9 +478,10 @@ The final gate on this tree printed:
 - `pnpm test:e2e` → `release e2e: ok (12 findings, 11 OWASP ids, SARIF 1.1.0, PDF, trace, doctor, template, AI review)`
 - `pnpm run check:pack` → `pack-check: ok (all required entries present, no forbidden content, packed bin runs)`
 - `node scripts/check-docs-site.mjs` → `docs-site smoke: ok`
-- `node scripts/check-marketing-claims.mjs` → `marketing claims: ok (16 files scanned)`
+- `node scripts/check-marketing-claims.mjs` → `marketing claims: ok (17 files scanned)`
 - `node scripts/generate-example-reports.mjs --check` → `example reports: ok (3 files checked)`
-- `pnpm test` → 146 files passed, 667 passed | 43 skipped
+- `pnpm test --testTimeout=15000` → 180 files passed, 889 passed | 42 skipped
+- `pnpm test:coverage` → 87.2% statements, 79.9% branches, 90.1% functions, 89.8% lines
 
 See [`docs/release.md`](docs/release.md) for the full release checklist.
 

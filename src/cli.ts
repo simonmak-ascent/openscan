@@ -232,7 +232,7 @@ export function help(): string {
     "All commands:",
     "  scan --target <dir|url|host:name> [--plugin <id>]... [--preset owasp-l1|owasp-l2]",
     "       [--format json|sarif|pdf] [--output <file>]",
-    "       [--sort relevance|severity] [--explain] [--allow-active] [--allow-remote] [--max-duration <ms>]",
+    "       [--sort relevance|severity] [--explain] [--fail-on <severity>] [--allow-active] [--allow-remote] [--max-duration <ms>]",
     "       [--scope-note <text>] [--scope-owner <who>] [--authorization <file>] [--changed-only <git-range>]",
     "  plugins list [--json] | plugins validate <dir> | plugins init <id>",
     "  targets list [--json]",

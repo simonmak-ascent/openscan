@@ -56,6 +56,7 @@
     "openscan": "node src/cli.ts",
     "serve": "node src/cli.ts serve",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:lab": "pnpm --filter owasp-lab test",
     "test:e2e": "node src/e2e/release.e2e.ts",
     "bench": "node src/bench/run.ts",
@@ -71,7 +72,8 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "typescript": "^7.0.2",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
 }
