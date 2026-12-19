@@ -44,6 +44,12 @@ function renderOverview(overview) {
     for (const action of overview.topActions) list.append(el("li", action))
     box.append(list)
   }
+  if (overview.suppressed > 0) {
+    box.append(el("p", `${overview.suppressed} finding(s) suppressed by the triage policy.`, "muted"))
+  }
+  if (overview.outsideDiff > 0) {
+    box.append(el("p", `${overview.outsideDiff} finding(s) outside the changed range.`, "muted"))
+  }
 }
 
 async function downloadPdf(runId) {

@@ -19,6 +19,8 @@ beforeAll(async () => {
     path.join(runDir, "run.json"),
     JSON.stringify({
       runId: "20261215T000000Z-abcdef",
+      startedAt: "2026-12-15T00:00:00.000Z",
+      finishedAt: "2026-12-15T00:01:00.000Z",
       target: { id: "owasp-lab", kind: "path", path: "/repo/targets/owasp-lab" },
       plugins: [{ id: "lab", version: "0.1.0", manifestSha256: "x", state: "available" }],
     }),
@@ -126,6 +128,11 @@ describe("the local web server", () => {
     expect(
       (await get(`/api/runs/${runId}/findings?sort=severity`, { "x-openscan-request": "1" })).status,
     ).toBe(200)
+    const listed = (await (
+      await get(`/api/runs/${runId}/findings`, { "x-openscan-request": "1" })
+    ).json()) as { findings: { firstSeen?: string }[] }
+    // The web report dates findings from the run store exactly like the CLI report.
+    expect(listed.findings[0]?.firstSeen).toBe("2026-12-15T00:00:00.000Z")
     expect(
       (await get(`/api/runs/${runId}/findings?sort=bogus`, { "x-openscan-request": "1" })).status,
     ).toBe(400)
@@ -198,6 +205,8 @@ describe("the local web server", () => {
     expect(app).toMatch(/await loadAi\(runId\)/)
     expect(app).toContain("/ai`")
     expect(app).not.toContain("innerHTML")
+    expect(app).toContain("overview.suppressed")
+    expect(app).toContain("overview.outsideDiff")
     const html = fs.readFileSync(path.join(import.meta.dirname, "public", "index.html"), "utf8")
     expect(html).toContain('id="ai"')
   })

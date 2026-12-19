@@ -21,6 +21,8 @@ import { renderPdf } from "../core/report/pdf.ts"
 import { readTrace } from "../core/trace.ts"
 import { applySuppressions, type Suppression } from "../core/triage.ts"
 import { relativeTo, withinRange, type ChangedFile } from "../core/diff.ts"
+import { firstSeen } from "../core/run/history.ts"
+import type { Target } from "../core/plugin.ts"
 import type { Finding } from "../core/findings.ts"
 import type { ToolInfo } from "../core/tools.ts"
 
@@ -192,6 +194,18 @@ function reportOfRun(
   // A run scanned with --changed-only recorded its ranges: apply the same scope here, never git.
   const kept = scopeFindings(triage.kept, meta)
   const summary = summariseFindings(kept)
+  const historyTarget: Target = {
+    id: meta.target?.id ?? runId,
+    kind: (meta.target?.kind ?? "path") as Target["kind"],
+    ...(meta.target?.path !== undefined ? { path: meta.target.path } : {}),
+    ...(meta.target?.url !== undefined ? { url: meta.target.url } : {}),
+    ...(meta.target?.host !== undefined ? { host: meta.target.host } : {}),
+  }
+  const seenAt = firstSeen(root, historyTarget)
+  const dated = kept.map((finding) => {
+    const seen = seenAt.get(finding.id)
+    return seen === undefined ? finding : { ...finding, firstSeen: seen }
+  })
   const report: ScanReport = {
     runId,
     target: meta.target ?? { id: runId, kind: "path" },
@@ -213,7 +227,7 @@ function reportOfRun(
       suppressed: triage.suppressed.length,
       outsideDiff: triage.kept.length - kept.length,
     },
-    findings: kept,
+    findings: dated,
   }
   return { report, meta }
 }
