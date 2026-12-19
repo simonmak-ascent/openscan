@@ -180,6 +180,23 @@ export const AiBaseUrlSchema = z
     }
   }, "must not carry credentials, query parameters or a fragment")
 
+const PolicySchema = z
+  .object({
+    /** Replaces `plugins.enable` for this run. */
+    enable: z.array(PluginIdSchema).optional(),
+    /** Appended to `plugins.args` per plugin (the 32-entry cap still applies). */
+    args: z.record(PluginIdSchema, z.array(PluginArgSchema).max(MAX_PLUGIN_ARGS)).optional(),
+    safety: z
+      .object({
+        allowActive: z.boolean().optional(),
+        allowCredentialed: z.boolean().optional(),
+        allowRemote: z.boolean().optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict()
+
 const AiConfigSchema = z
   .object({
     /** OpenAI-compatible endpoint root, e.g. `http://127.0.0.1:11434/v1`. No implicit default. */
@@ -253,12 +270,29 @@ export const OpenscanConfigSchema = z
     safety: z
       .object({
         allowActive: z.boolean().default(false),
+        /** Resolving `{env:NAME}` / `{file:path}` credentials needs its own consent. */
+        allowCredentialed: z.boolean().default(false),
         allowRemote: z.boolean().default(false),
         /** Sending target-derived data to a non-loopback AI endpoint needs this. */
         allowEgress: z.boolean().default(false),
       })
       .strict()
-      .default({ allowActive: false, allowRemote: false, allowEgress: false }),
+      .default({ allowActive: false, allowCredentialed: false, allowRemote: false, allowEgress: false }),
+    policies: z.record(PluginIdSchema, PolicySchema).default({}),
+    dast: z
+      .object({
+        zap: z
+          .object({
+            /** ZAP context file (holds the session/auth), resolved against the config root. */
+            contextFile: z.string().min(1),
+            /** ZAP user the context defines; defaults to `openscan`. */
+            user: z.string().min(1).optional(),
+          })
+          .strict()
+          .optional(),
+      })
+      .strict()
+      .optional(),
     triage: TriageConfigSchema,
   })
   .strict()

@@ -2,7 +2,7 @@
 import fs from "node:fs"
 import path from "node:path"
 
-import { all, has, last, parseArgs, type ParsedArgs } from "../args.ts"
+import { all, flagOn, has, last, parseArgs, type ParsedArgs } from "../args.ts"
 import { loadConfig } from "../config.ts"
 import { assertRealDirChain, assertStorePath, pruneRuns, writeFileNoFollow } from "../evidence.ts"
 import { pruneRootCache } from "../run/run-scan.ts"
@@ -68,10 +68,10 @@ export async function reportCommand(
 
   const passThrough: string[] = []
   for (const id of all(args, "plugin")) passThrough.push("--plugin", id)
-  for (const flag of ["allow-active", "allow-remote"]) {
-    if (has(args, flag)) passThrough.push(`--${flag}`)
+  for (const flag of ["allow-active", "allow-credentialed", "allow-remote"]) {
+    if (flagOn(args, flag)) passThrough.push(`--${flag}`)
   }
-  for (const flag of ["preset", "sort", "fail-on", "concurrency", "max-duration"]) {
+  for (const flag of ["preset", "policy", "api-spec", "sort", "fail-on", "fail-on-new", "concurrency", "max-duration"]) {
     const value = last(args, flag)
     if (value !== undefined) passThrough.push(`--${flag}`, value)
   }

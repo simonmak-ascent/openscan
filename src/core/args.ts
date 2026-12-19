@@ -56,3 +56,9 @@ export function numberFlag(args: ParsedArgs, name: string): number | undefined {
   if (!Number.isInteger(value) || value <= 0) throw new Error(`--${name} needs a positive integer`)
   return value
 }
+
+/** A boolean flag counts only when present and not an explicit false-like value. */
+export function flagOn(args: ParsedArgs, name: string): boolean {
+  const value = last(args, name)
+  return value !== undefined && value !== "false" && value !== "0" && value !== "no"
+}

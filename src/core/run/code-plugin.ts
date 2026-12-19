@@ -8,7 +8,7 @@ import type { RegisteredPlugin } from "../registry.ts"
 import { checkpoint, type TraceWriter } from "../trace.ts"
 import { stubFinding } from "./stub.ts"
 import type { PluginOutcome, RunnerOptions } from "./types.ts"
-import { collectSecretRefs, resolveSecretRefs } from "../secret-ref.ts"
+import { SecretRefError, collectSecretRefs, resolveSecretRefs } from "../secret-ref.ts"
 
 export interface CodePluginInput {
   plugin: RegisteredPlugin
@@ -44,6 +44,11 @@ export async function runCodePlugin(input: CodePluginInput): Promise<CodePluginR
   }
   const rawArgs = options.pluginArgs?.[pluginId] ?? []
   const refs = rawArgs.flatMap(collectSecretRefs)
+  if (refs.length > 0 && options.allowCredentialed !== true) {
+    throw new SecretRefError(
+      `secret reference ${refs[0]!.raw} needs credentialed consent (--allow-credentialed)`,
+    )
+  }
   if (refs.length > 0) {
     trace.write("secret-arg", pluginId, { refs: refs.map((ref) => `${ref.kind}:${ref.name}`) })
   }

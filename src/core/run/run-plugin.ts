@@ -20,7 +20,7 @@ import type { RegisteredPlugin } from "../registry.ts"
 import { checkpoint, TraceWriter } from "../trace.ts"
 import type { PluginOutcome, PluginRunResult, RunnerOptions } from "../runner.ts"
 import { substitutePlaceholders, withTargetSeparator } from "./argv.ts"
-import { collectSecretRefs, resolveSecretRefs } from "../secret-ref.ts"
+import { SecretRefError, collectSecretRefs, resolveSecretRefs } from "../secret-ref.ts"
 import { cacheKey, settingsDigest } from "../cache.ts"
 import { stubFinding } from "./stub.ts"
 import { runCodePlugin } from "./code-plugin.ts"
@@ -163,6 +163,11 @@ export async function runPlugin(
       const extraArgs = options.pluginArgs?.[pluginId] ?? []
       // Only the configured suffix is resolved, by position: substituted target text never is.
       const refs = extraArgs.flatMap(collectSecretRefs)
+      if (refs.length > 0 && options.allowCredentialed !== true) {
+        throw new SecretRefError(
+          `secret reference ${refs[0]!.raw} needs credentialed consent (--allow-credentialed)`,
+        )
+      }
       if (refs.length > 0) {
         trace.write("secret-arg", pluginId, { refs: refs.map((ref) => `${ref.kind}:${ref.name}`) })
       }

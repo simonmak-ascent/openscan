@@ -353,3 +353,20 @@ Plan: `specs/dast-strengths/plan.md`.
 | 24.5 | Docs (`docs/plugins.md`, `docs/container.md`) and CHANGELOG | T5 verify chain → OK (`{env:`, `{file:`, `secret-arg`, `resolvedArgs` present; both old absolute sentences gone) | **done** |
 | 24.6 | Plan-state rows | this table | **done** |
 | 24.7 | Final gate, review and plan-state close | `pnpm test` → 182 files, 916 passed / 42 skipped (958); `pnpm typecheck` clean; lab 21 passed; `pnpm test:e2e` → ok (12 findings, SARIF 1.1.0, PDF, trace, doctor, template, AI review); `check:pack`, `check:marketing`, `check:versions` ok; `reviewer` → `REVIEW-VERDICT: ship` (round 4); `security` → `SECURITY-VERDICT: ship` | **done** |
+
+## Work package 2026-12-19 · DAST strengths phases 2-8 (auth consent, policies, gating, API specs)
+
+Continues `specs/dast-strengths/plan.md` (Phase 1 = row 24). No separate plan file: each phase is a small, test-first increment.
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 25.1 | Phase 2 · credentialed consent (`--allow-credentialed` / `safety.allowCredentialed`) required before a reference resolves, in the CLI preflight and the runner | `pnpm exec vitest run src/core/run/secret-ref-runner.test.ts` → 6 passed (includes the no-consent refusal); `pnpm exec vitest run src/cli/dast-flags.test.ts` → 19 passed | **done** |
+| 25.2 | Phase 3 · `dast.zap.contextFile` / `dast.zap.user` passed as `-n`/`-U` to both ZAP plugins (only the path recorded; an explicit `-n` wins) | `pnpm exec vitest run src/cli/dast-flags.test.ts` → 19 passed (includes the context path reaching the child and the missing-file refusal) | **done** |
+| 25.3 | Phase 4 · named scan policies (`policies.<name>`, `--policy`): enable replaces, args append under the cap, safety merges | `pnpm exec vitest run src/core/policies.test.ts` → 3 passed; `pnpm exec vitest run src/cli/dast-flags.test.ts` → 19 passed | **done** |
+| 25.4 | Phase 7 · `--fail-on-new <severity>`: exit 2 only for a baseline-new finding at or above the threshold | `pnpm exec vitest run src/cli/dast-flags.test.ts` → 19 passed | **done** |
+| 25.5 | Phase 7 · `retest <runId>`: re-runs a finished run's plugin set against the same target, forwarding consent flags | `pnpm exec vitest run src/cli/dast-flags.test.ts` → 19 passed; `pnpm exec vitest run src/cli/commands.test.ts` → 5 passed | **done** |
+| 25.6 | Phase 8 · `--api-spec` (a path or a URL): the spec becomes schemathesis's first argument, file checked, plugin required | `pnpm exec vitest run src/cli/dast-flags.test.ts` → 19 passed | **done** |
+| 25.7 | Phase 5 · OAST (out-of-band confirmation) | needs an interactsh-style callback server and network; not provable in this environment | **awaiting you** |
+| 25.8 | Phase 6 · request/response evidence and CVSS from tool data | needs an operator decision: an authoritative CVSS source per tool and whether requests may be stored | **awaiting you** |
+| 25.9 | Phase 8 · SPA crawling (katana headless / ZAP ajaxSpider) | needs a headless browser in the scan environment (an operator-provided Chrome) | **awaiting you** |
+| 25.10 | Final gate, review and PR | `pnpm test` → 185 files, 937 passed / 42 skipped (979); `pnpm typecheck` clean; lab 21; `pnpm test:e2e` ok; `check:pack`, `check:marketing`, `check:versions` ok; `pre-review.py --base origin/main` → PASS; `reviewer` → `REVIEW-VERDICT: ship` (round 3); `security` → `SECURITY-VERDICT: ship` (round 2) | **done** |
