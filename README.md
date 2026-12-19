@@ -26,7 +26,7 @@ pnpm add -g @simonmak-ascent/openscan   # Node.js >= 24
 
 - Without installing: `pnpm dlx @simonmak-ascent/openscan --help`.
 - From a checkout: `pnpm install` then `node src/cli.ts --help`.
-- Docker: `docker pull ghcr.io/simonmak-ascent/openscan:1.1.0`; the image bundles the pinned
+- Docker: `docker pull ghcr.io/simonmak-ascent/openscan:1.2.0`; the image bundles the pinned
   container tool set ([container docs](https://simonmak-ascent.github.io/openscan/container.html)).
 - One-command installer:
   `curl -fsSL https://raw.githubusercontent.com/simonmak-ascent/openscan/main/install.sh | sh`.
@@ -133,16 +133,18 @@ Severity says how bad a finding is *if* exploited; it is not a risk score for yo
 ## Commands
 
 ```bash
-openscan scan --target <dir|url|host:name> [--plugin <id>]... [--preset owasp-l1|owasp-l2]
+openscan scan --target <dir|url|host:name> [--plugin <id>]... [--preset owasp-l1|owasp-l2] [--policy <name>]
      [--format json|sarif|pdf] [--output <file>] [--sort relevance|severity] [--explain]
-     [--fail-on <severity>] [--changed-only <git-range>] [--authorization <file>]
-     [--scope-note <text>] [--scope-owner <who>] [--allow-active] [--allow-remote] [--max-duration <ms>]
+     [--fail-on <severity>] [--fail-on-new <severity>] [--changed-only <git-range>] [--authorization <file>]
+     [--scope-note <text>] [--scope-owner <who>] [--allow-active] [--allow-credentialed]
+     [--allow-remote] [--max-duration <ms>] [--api-spec <path|url>]
 openscan report --targets <file> [--format json|sarif|pdf] [--output-dir <dir>] [--keep-going]
 openscan doctor [--json]
 openscan plugins list [--json] | plugins validate <dir> | plugins init <id>
 openscan targets list [--json]
 openscan trace <runId> [--json]          # the checkpoints a run recorded
 openscan compare <runA> <runB> [--json]  # new, fixed and unchanged findings
+openscan retest <runId> [scan flags]     # re-run a finished run's plugins on the same target
 openscan ai explain <runId> [--json] [--base-url <url>] [--model <name>] [--api-key-env <NAME>]
 openscan config validate
 openscan serve [--port 3001]

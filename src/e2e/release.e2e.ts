@@ -112,7 +112,7 @@ try {
   check(sarif.version === "2.1.0", `sarif version is ${sarif.version}`)
   check(sarif.runs[0]?.results.length === 12, `sarif results ${sarif.runs[0]?.results.length}`)
   check(
-    sarif.runs[0]?.tool.driver.version === "1.1.0",
+    sarif.runs[0]?.tool.driver.version === "1.2.0",
     `sarif driver version is ${sarif.runs[0]?.tool.driver.version}`,
   )
 
@@ -270,4 +270,4 @@ if (failures.length > 0) {
   console.error(`release e2e: ${failures.length} failure(s)`)
   process.exit(1)
 }
-console.log("release e2e: ok (12 findings, 11 OWASP ids, SARIF 1.1.0, PDF, trace, doctor, template, AI review)")
+console.log("release e2e: ok (12 findings, 11 OWASP ids, SARIF 1.2.0, PDF, trace, doctor, template, AI review)")

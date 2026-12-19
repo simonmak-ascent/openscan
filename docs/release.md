@@ -40,9 +40,9 @@ GitHub (`gh`).
    `plugins init` through that symlink from a directory outside the repository. Node refuses to
    type-strip `.ts` inside `node_modules`, which is why the published `bin` is the compiled
    `dist/src/cli.js`.
-4. **Version and changelog.** `package.json` `version` is `1.1.0`,
-   `src/core/version.ts` `OPENSCAN_VERSION` matches it and `CHANGELOG.md` has the `## [1.1.0]` entry.
-5. **Tag.** `git tag -a v1.1.0 -m "OpenScan 1.1.0" && git push origin v1.1.0`.
+4. **Version and changelog.** `package.json` `version` is `1.2.0`,
+   `src/core/version.ts` `OPENSCAN_VERSION` matches it and `CHANGELOG.md` has the `## [1.2.0]` entry.
+5. **Tag.** `git tag -a v1.2.0 -m "OpenScan 1.2.0" && git push origin v1.2.0`.
 6. **Publish.** Use `pnpm publish --access public` (pnpm only; never npm) or create a GitHub
    release with `gh` attached to the tag. Not part of CI; the operator runs it. The package is
    scoped `@simonmak-ascent/openscan` because the unscoped name `openscan` belongs to another
@@ -61,15 +61,15 @@ The container image is a separate artefact from the npm package:
 ```bash
 pnpm run check:versions
 pnpm run test:container
-docker build -t ghcr.io/simonmak-ascent/openscan:1.1.0 -t ghcr.io/simonmak-ascent/openscan:latest .
+docker build -t ghcr.io/simonmak-ascent/openscan:1.2.0 -t ghcr.io/simonmak-ascent/openscan:latest .
 docker login ghcr.io          # operator-owned credentials; never stored in the repo
-docker push ghcr.io/simonmak-ascent/openscan:1.1.0
+docker push ghcr.io/simonmak-ascent/openscan:1.2.0
 docker push ghcr.io/simonmak-ascent/openscan:latest
 ```
 
 It bundles the pinned container tool set recorded in `container/versions.json`, including the `zap-baseline` and `zap-full` code plugins (see `docs/container.md` for exactly which plugins are included); see
 `docs/container.md` for the run contract and ZAP notes. To roll back an image, delete the bad
-`ghcr.io/simonmak-ascent/openscan:1.1.0`/`:latest` package versions in GitHub Packages or re-tag and
+`ghcr.io/simonmak-ascent/openscan:1.2.0`/`:latest` package versions in GitHub Packages or re-tag and
 push the previous digest to restore `:latest`.
 
 ## Installer
@@ -88,5 +88,5 @@ The one-command installer is `install.sh` at the repository root (`curl -fsSL <r
 ## Rollback
 
 - Unpublish is not generally allowed on npm; publish a patch release instead.
-- A bad tag: `git tag -d v1.1.0 && git push origin :refs/tags/v1.1.0`.
+- A bad tag: `git tag -d v1.2.0 && git push origin :refs/tags/v1.2.0`.
 - A bad code change: `git revert` the commit on `main` and open a normal PR.

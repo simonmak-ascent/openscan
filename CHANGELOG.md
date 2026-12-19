@@ -6,10 +6,18 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-19
+
+DAST depth: referenced credentials, credentialed consent, scan policies, regression gating and
+API specs.
+
 ### Added
 
 - ZAP context wiring: `dast.zap.contextFile` / `dast.zap.user` pass `-n`/`-U` to both ZAP plugins without hand-written args.
 - Credentialed consent: resolving a secret reference needs `--allow-credentialed` (or `safety.allowCredentialed`), separate from the active-scan consent.
+- Named scan policies: `--policy <name>` selects a `policies.<name>` entry from `openscan.config.json`.
+- Regression gating: `--fail-on-new <severity>` exits 2 only on findings the baseline did not have; `retest <runId>` replays a finished run's plugin set against the recorded target.
+- API specs: `--api-spec <path|url>` passes the spec to `schemathesis`.
 - Secret references in plugin args: `{env:NAME}` and `{file:path}` are resolved at exec time while the run metadata and the trace keep the reference (a `secret-arg` trace event names it), and `RunContext.resolvedArgs` is the resolved opt-in copy for code plugins.
 - Code flows: when a SARIF-producing tool reports a `codeFlows` trace, OpenScan keeps each flow's locations and messages on the finding and writes them back into its own SARIF output.
 - Finding history: each reported finding carries `firstSeen`, the start time of the oldest run in the store that reported the same fingerprint for the same target, and the PDF prints the date. The run store is the only source; nothing is stored twice.

@@ -19,6 +19,6 @@ describe("runner entry", () => {
     ]) {
       expect(runner, name).toHaveProperty(name)
     }
-    expect(OPENSCAN_VERSION).toBe("1.1.0")
+    expect(OPENSCAN_VERSION).toBe("1.2.0")
   })
 })
