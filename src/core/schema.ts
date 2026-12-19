@@ -7,6 +7,7 @@
 import { z } from "zod"
 
 import type { PluginManifest } from "./plugin.ts"
+import { secretRefSyntaxProblem } from "./secret-ref.ts"
 
 export const SeveritySchema = z.enum(["critical", "high", "medium", "low", "info"])
 export const CapabilitySchema = z.enum([
@@ -99,12 +100,19 @@ const PluginIdSchema = IdentifierSchema
 export const MAX_PLUGIN_ARGS = 32
 export const MAX_PLUGIN_ARG_LENGTH = 500
 
-/** One extra argv entry for a plugin: bounded, non-empty, and never a line break. */
+/**
+ * One extra argv entry for a plugin: bounded, non-empty, never a line break, and any
+ * `{env:NAME}` / `{file:path}` reference it carries is well formed (the runner resolves it).
+ */
 export const PluginArgSchema = z
   .string()
   .min(1)
   .max(MAX_PLUGIN_ARG_LENGTH)
   .refine((value) => !/[\0\r\n]/.test(value), "must not contain NUL, CR or LF")
+  .refine(
+    (value) => secretRefSyntaxProblem(value) === undefined,
+    "must carry well-formed secret references",
+  )
 
 export const CommandSpecSchema = z
   .object({

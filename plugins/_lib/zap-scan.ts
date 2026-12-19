@@ -5,7 +5,8 @@
  * stdout is a pipe), so the plugin runs the script with -J into the evidence directory, then
  * parses the report back into raw findings. Extra plugin arguments from `plugins.args` are
  * appended after the target so operators can pass ZAP options (`-z`), a context file (`-n`),
- * a user (`-U`) or rule config (`-c`).
+ * a user (`-U`) or rule config (`-c`). It spreads `ctx.resolvedArgs`, so a
+ * `{env:NAME}`/`{file:path}` reference is resolved while `ctx.args` stays the raw, recorded list.
  */
 import fs from "node:fs"
 import path from "node:path"
@@ -31,7 +32,7 @@ export async function runZapScan(ctx: RunContext, options: ZapScanOptions): Prom
   const report = path.join(ctx.evidenceDir, options.reportName ?? "zap.json")
   const result = await ctx.exec(
     options.script,
-    ["-J", report, `-t${target}`, ...ctx.args],
+    ["-J", report, `-t${target}`, ...ctx.resolvedArgs],
     { timeoutMs: options.timeoutMs },
   )
   if (!fs.existsSync(report)) {

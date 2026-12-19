@@ -149,6 +149,11 @@ export interface RunContext {
   trace(event: string, data?: Record<string, unknown>): void
   /** Validated extra argv from `plugins.args` (command adapters) or extra plugin args (code). */
   args: readonly string[]
+  /**
+   * `args` with its `{env:NAME}` / `{file:path}` references resolved (the same entries when none
+   * is a reference). Opt in by spreading it into `exec`; never log it.
+   */
+  resolvedArgs: readonly string[]
   signal: AbortSignal
   exec(
     command: string,

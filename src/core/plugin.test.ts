@@ -50,6 +50,7 @@ describe("plugin contract", () => {
       log: () => {},
       trace: () => {},
       args: [],
+      resolvedArgs: [],
       signal: new AbortController().signal,
       exec: async () => ({
         code: 0,

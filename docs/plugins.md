@@ -47,8 +47,9 @@ flowchart LR
   NORM --> MERGE["dedupe · relevance · report"]
 ```
 
-`ctx` carries `runId`, `target`, `workDir`, `evidenceDir`, `log`, `trace`, `args`, `signal` and
-`exec(command, args, options)` (argv array, no shell, allowlisted environment, timeout and caps).
+`ctx` carries `runId`, `target`, `workDir`, `evidenceDir`, `log`, `trace`, `args`, `resolvedArgs`,
+`signal` and `exec(command, args, options)` (argv array, no shell, allowlisted environment,
+timeout and caps).
 
 ## Extra arguments (`plugins.args`)
 
@@ -62,7 +63,21 @@ Each entry is an array of 1-500 character strings, at most 32 per plugin, with n
 They are appended **after** the manifest's substituted argv (and after any `--`), are never
 placeholder-substituted, and are passed to command adapters as argv and to code plugins as
 `ctx.args`. Unknown plugin ids are rejected at scan start. Args are recorded in the run metadata
-and the `exec` trace event, so **a credential must never be an arg** (use a context file instead).
+and the `exec` trace event.
+
+An entry may carry a **secret reference** instead of a value: `{env:NAME}` (an uppercase
+environment variable) or `{file:path}` (a file relative to the config root), at most four per
+entry. The runner resolves them at exec time, and only the reference is recorded: the run
+metadata and the `exec` trace keep `{env:NAME}` / `{file:path}` verbatim, and a `secret-arg` trace
+event names the resolved references. A `{file:path}` source must be a regular file of at most
+64 KiB, free of NUL and non-empty after one trailing line ending is trimmed; a resolved entry is
+at most 8192 characters. Resolution is single-pass and fails closed: a missing or empty variable
+or an unreadable file is a plugin error that names the reference, never the value. The resolved
+value is still visible in the child's argv, so prefer a tool's context-file option where one
+exists; the child environment allowlist is unchanged (a tool that reads the variable itself needs
+it in the manifest `env` list). For code plugins `ctx.args` is the raw list and
+`ctx.resolvedArgs` is the resolved copy: spread `resolvedArgs` into `exec` to opt in, and never
+log it.
 
 ## Raw findings
 

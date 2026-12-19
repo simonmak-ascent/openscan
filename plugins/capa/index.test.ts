@@ -34,6 +34,7 @@ function makeCtx(args: string[], out: Partial<ExecResult> = [] as never): { ctx:
     log: () => {},
     trace: () => {},
     args,
+    resolvedArgs: args,
     signal: new AbortController().signal,
     exec: async (command, argv) => {
       calls.push([command, ...argv])

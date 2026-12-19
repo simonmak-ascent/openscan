@@ -50,6 +50,7 @@ function makeCtx(
     log: () => {},
     trace: () => {},
     args: [],
+    resolvedArgs: [],
     signal: new AbortController().signal,
     exec: async (command, args) => {
       calls.push([command, ...args])

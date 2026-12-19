@@ -50,7 +50,8 @@ export async function runFileReport(
   }
   const expand = (value: string): string =>
     value.replace(/\{(target|report|reportDir)\}/g, (_match, key: string) => values[key] ?? "")
-  const flags = [...spec.args.map(expand), ...ctx.args]
+  // resolvedArgs is ctx.args with its secret references resolved; ctx.args stays raw.
+  const flags = [...spec.args.map(expand), ...ctx.resolvedArgs]
   const usesTarget = spec.args.some((value) => value.includes("{target}"))
   const result = await ctx.exec(spec.command, usesTarget ? flags : [...flags, spec.target])
   if (!fs.existsSync(report)) {

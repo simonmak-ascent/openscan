@@ -95,9 +95,16 @@ under `/zap/wrk`, so mount them there (or use an absolute path inside a bind mou
 { "plugins": { "args": { "zap-baseline": ["-n", "/zap/wrk/zap-context.xml", "-U", "scan-user", "-z", "-config api.disablekey=true"] } } }
 ```
 
-The session cookie lives **inside the operator-owned context file** (`<authentication>
-<session_management>`), never in an arg: args are recorded in the run metadata and the trace. A
-minimal context snippet:
+The session cookie can stay **inside the operator-owned context file** (`<authentication>
+<session_management>`), or travel as a secret reference: `plugins.args` resolves `{env:NAME}` and
+`{file:path}` at exec time and records only the reference in the run metadata and the trace (see
+`docs/plugins.md`). For a header-taking adapter, e.g. nuclei with `OPENSCAN_TOKEN` exported:
+
+```json
+{ "plugins": { "args": { "nuclei": ["-H", "Authorization: Bearer {env:OPENSCAN_TOKEN}"] } } }
+```
+
+A minimal context snippet:
 
 ```xml
 <context>
