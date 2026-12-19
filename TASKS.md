@@ -370,3 +370,16 @@ Continues `specs/dast-strengths/plan.md` (Phase 1 = row 24). No separate plan fi
 | 25.8 | Phase 6 · request/response evidence and CVSS from tool data | needs an operator decision: an authoritative CVSS source per tool and whether requests may be stored | **awaiting you** |
 | 25.9 | Phase 8 · SPA crawling (katana headless / ZAP ajaxSpider) | needs a headless browser in the scan environment (an operator-provided Chrome) | **awaiting you** |
 | 25.10 | Final gate, review and PR | `pnpm test` → 185 files, 937 passed / 42 skipped (979); `pnpm typecheck` clean; lab 21; `pnpm test:e2e` ok; `check:pack`, `check:marketing`, `check:versions` ok; `pre-review.py --base origin/main` → PASS; `reviewer` → `REVIEW-VERDICT: ship` (round 3); `security` → `SECURITY-VERDICT: ship` (round 2) | **done** |
+
+## Work package 2026-12-19 · Release refresh after the DAST phases: version, docs and examples
+
+The two published artefacts (npm `@simonmak-ascent/openscan` and the `ghcr.io/simonmak-ascent/openscan` image) and the docs site were still at 1.1.0 after PRs #81/#82. Publishing itself stays operator-owned (credentials in `docs/release.md`).
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 26.1 | Bump the release to 1.2.0: `package.json`, `src/core/version.ts`, `container/versions.json` (version + pattern), `Dockerfile` `ARG VERSION`, README, AGENTS, `docs/container.md`, `docs/release.md`, the issue template and the pinned tests | `pnpm run check:versions` → ok (default) | **done** |
+| 26.2 | CHANGELOG: `[Unreleased]` renamed to `[1.2.0] - 2026-12-19` with a new empty `[Unreleased]` above it | read back; the release section carries the DAST entries | **done** |
+| 26.3 | README command synopsis gains `--policy`, `--fail-on-new`, `--allow-credentialed`, `--api-spec` and `retest` | `pnpm run check:marketing` → ok (17 files scanned); `node scripts/check-docs-site.mjs` → docs-site smoke: ok | **done** |
+| 26.4 | Regenerate `docs/examples/` from a real lab scan (they still carried the 1.1.0 driver version) | `node scripts/generate-example-reports.mjs` → generated 3 files; no `1.1.0` left in `docs/examples/` | **done** |
+| 26.5 | Rebuild the packages and smoke the container: `dist/`, the packed tarball and the image | `pnpm run build` → dist/ written; `pnpm run check:pack` → ok; `pnpm run test:container` → container-smoke: ok (labels, uid, /zap/wrk, versions, 3318 MB, doctor 63/63, fixture scan, ZAP baseline) | **done** |
+| 26.6 | Final gate, review and PR | `pnpm test` → 185 files, 937 passed / 42 skipped (979); `pnpm typecheck` clean; lab 21; `pnpm test:e2e` ok; `check:pack`, `check:marketing`, `check:versions`, docs smoke ok; container smoke ok; `pre-review.py --base origin/main` → PASS; `reviewer` → `REVIEW-VERDICT: ship` (round 2) | **done** |

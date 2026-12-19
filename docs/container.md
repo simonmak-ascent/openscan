@@ -5,7 +5,7 @@ description: Container build, run contract and pinned dependency versions
 ---
 # OpenScan container
 
-A self-contained image that bundles OpenScan 1.1.0 with the pinned container set (25 of the 63
+A self-contained image that bundles OpenScan 1.2.0 with the pinned container set (25 of the 63
 plugins, including the demo `lab` plugin; KICS, Kubescape and adapters added later are not
 bundled) and the tools' versions pinned in `container/versions.json` and enforced
 at build time by `scripts/check-versions.mjs`. The npm package still bundles no tools; the image
@@ -22,8 +22,8 @@ docker run --rm openscan:test scan --target /work/target --plugin gitleaks
 Use the published image by tag:
 
 ```bash
-docker pull ghcr.io/simonmak-ascent/openscan:1.1.0
-docker run --rm ghcr.io/simonmak-ascent/openscan:1.1.0 doctor --json
+docker pull ghcr.io/simonmak-ascent/openscan:1.2.0
+docker run --rm ghcr.io/simonmak-ascent/openscan:1.2.0 doctor --json
 ```
 
 The image entrypoint is `openscan` (`CMD ["--help"]`), runs as uid/gid `10001:10001`
@@ -195,7 +195,7 @@ forwards them. The image is version-pinned but not bit-for-bit reproducible.
 
 Credentials are operator-owned; no token is stored in the repository or image. The release checklist
 in `docs/release.md` covers `pnpm run check:versions`, `pnpm run test:container`, building
-`ghcr.io/simonmak-ascent/openscan:1.1.0` and `:latest`, `docker login ghcr.io` and `docker push`.
+`ghcr.io/simonmak-ascent/openscan:1.2.0` and `:latest`, `docker login ghcr.io` and `docker push`.
 
 ## Pinned dependency versions
 
@@ -205,7 +205,7 @@ The table below is verified against `container/versions.json` by `node scripts/c
 <!-- versions-table:start -->
 | id | version | source | asset / sha256 |
 |---|---|---|---|
-| openscan | 1.1.0 | package.json | package.json |
+| openscan | 1.2.0 | package.json | package.json |
 | node | 24.24.0 | node:24-bookworm-slim base image | node:24-bookworm-slim base image |
 | pnpm | 10.30.3 | npm | npm |
 | python3 | 3.11.2 | debian bookworm apt | debian bookworm apt |
