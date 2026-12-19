@@ -34,6 +34,7 @@ describe("secret references in the runner", () => {
       const result = await runScan({
         ...options(root, [plugin]),
         target: { id: "t", kind: "path", path: targetPath },
+        allowCredentialed: true,
         pluginArgs: { leaky: ["--token", "Bearer {env:OPENSCAN_REF_TOKEN}"] },
       })
       expect(fs.readFileSync(path.join(targetPath, "received.txt"), "utf8")).toBe(
@@ -67,6 +68,7 @@ describe("secret references in the runner", () => {
     const result = await runScan({
       ...options(root, [plugin]),
       target: { id: "t", kind: "path", path: targetPath },
+      allowCredentialed: true,
       pluginArgs: { leaky: ["{env:OPENSCAN_REF_ABSENT}"] },
     })
     const finding = result.findings.find(
@@ -84,6 +86,7 @@ describe("secret references in the runner", () => {
     const result = await runScan({
       ...options(root, [plugin]),
       target: { id: "t", kind: "path", path: targetPath },
+      allowCredentialed: true,
       pluginArgs: { leaky: ["{env:HOME}"] },
     })
     expect(result.findings).toHaveLength(0)
@@ -112,6 +115,7 @@ describe("secret references in the runner", () => {
         runScan({
           ...options(root, [plugin]),
           target: { id: "t", kind: "path", path: targetPath },
+          allowCredentialed: true,
           pluginArgs: { "ref-cache": ["{env:OPENSCAN_REF_TOKEN}"] },
           cache,
           targetHash: "target",
@@ -159,6 +163,7 @@ describe("secret references in the runner", () => {
       const result = await runScan({
         ...options(root, [plugin]),
         target: { id: "t", kind: "path", path: targetPath },
+        allowCredentialed: true,
         pluginArgs: { "code-ref": ["{env:OPENSCAN_REF_TOKEN}"] },
       })
       const traceText = fs.readFileSync(result.paths.tracePath, "utf8")
@@ -204,6 +209,7 @@ describe("secret references in the runner", () => {
       await runScan({
         ...options(root, [plugin]),
         target: { id: "t", kind: "path", path: targetPath },
+        allowCredentialed: true,
         pluginArgs: { "code-transform": ["{env:OPENSCAN_REF_TOKEN}"] },
       })
       const record = JSON.parse(fs.readFileSync(path.join(targetPath, "transform.txt"), "utf8")) as {
@@ -214,6 +220,26 @@ describe("secret references in the runner", () => {
       expect(record.transformed).toBe("prefix:{env:OPENSCAN_REF_TOKEN}")
       expect(record.child).toBe("prefix:{env:OPENSCAN_REF_TOKEN}")
       expect(record.resolvedArgs).toEqual(["transform-secret"])
+    } finally {
+      delete process.env.OPENSCAN_REF_TOKEN
+    }
+  })
+
+  it("refuses to resolve a reference without credentialed consent", async () => {
+    const root = tempDir()
+    const targetPath = path.join(root, "target")
+    fs.mkdirSync(targetPath)
+    const plugin = echoPlugin(root)
+    process.env.OPENSCAN_REF_TOKEN = "consent-secret"
+    try {
+      const result = await runScan({
+        ...options(root, [plugin]),
+        target: { id: "t", kind: "path", path: targetPath },
+        pluginArgs: { leaky: ["{env:OPENSCAN_REF_TOKEN}"] },
+      })
+      const finding = result.findings.find((entry) => entry.rule === "plugin-error")
+      expect(finding?.message).toContain("--allow-credentialed")
+      expect(finding?.message).not.toContain("consent-secret")
     } finally {
       delete process.env.OPENSCAN_REF_TOKEN
     }

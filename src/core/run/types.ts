@@ -26,6 +26,8 @@ export interface RunnerOptions {
   pluginArgs?: Record<string, string[]>
   /** Whether active DAST was allowed; recorded in the scope trace. */
   allowActive?: boolean
+  /** Whether secret references may be resolved (a separate consent from active DAST). */
+  allowCredentialed?: boolean
   /** Operator-supplied scan scope, recorded in run.json. */
   scope?: { note?: string; owner?: string }
   /** A loaded authorization record: bounds the run, never widens it. */

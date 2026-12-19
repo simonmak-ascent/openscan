@@ -2,13 +2,15 @@
 import fs from "node:fs"
 import path from "node:path"
 
-import { all, has, last, numberFlag, type ParsedArgs } from "../core/args.ts"
+import { all, flagOn, has, last, numberFlag, type ParsedArgs } from "../core/args.ts"
 import { assertRealDirChain, writeFileNoFollow } from "../core/evidence.ts"
 import { loadConfig } from "../core/config.ts"
 import { registryFromConfig } from "../core/registry.ts"
 import { SEVERITY_RANK, atOrAbove, formatExplain } from "../core/glossary.ts"
 import type { Finding } from "../core/findings.ts"
 import { PRESETS } from "../core/presets.ts"
+import { applyNamedPolicy } from "../core/policies.ts"
+import { dastPluginArgs, referencePreflight } from "./plugin-args.ts"
 import { sortFindings, type SortMode } from "../core/relevance.ts"
 import { buildReport, renderJson } from "../core/report/json.ts"
 import { buildOverview } from "../core/report/overview.ts"
@@ -18,7 +20,6 @@ import { runScan } from "../core/runner.ts"
 import { buildToolInventory } from "../core/tools.ts"
 import { readTrace } from "../core/trace.ts"
 import { HostSchema } from "../core/schema.ts"
-import { secretRefProblem } from "../core/secret-ref.ts"
 import { assertTargetAllowed, loadTarget } from "../core/target.ts"
 import { decide, loadScope, type LoadedScope } from "../core/scope.ts"
 import { GIT_RANGE, changedFiles, relativeTo, withinRange, type ChangedFile } from "../core/diff.ts"
@@ -26,33 +27,51 @@ import { firstSeen } from "../core/run/history.ts"
 import { applySuppressions } from "../core/triage.ts"
 import type { Severity, Target } from "../core/plugin.ts"
 
-export async function scan(args: ParsedArgs, root: string, internal: { deferPrune?: boolean } = {}): Promise<number> {
+export async function scan(
+  args: ParsedArgs,
+  root: string,
+  internal: { deferPrune?: boolean; target?: Target } = {},
+): Promise<number> {
   const targetArg = last(args, "target")
-  if (targetArg === undefined) {
+  if (targetArg === undefined && internal.target === undefined) {
     console.error("scan: --target is required (a target directory or an http(s) URL)")
     return 1
   }
   const loaded = loadConfig(root)
+  const policyName = last(args, "policy")
+  if (policyName !== undefined) {
+    const applied = applyNamedPolicy(loaded.config, policyName)
+    if (applied.error !== undefined) {
+      console.error(`scan: ${applied.error}`)
+      return 1
+    }
+    loaded.config = applied.config
+  }
   const safety = {
-    allowRemote: loaded.config.safety.allowRemote || has(args, "allow-remote"),
+    allowRemote: loaded.config.safety.allowRemote || flagOn(args, "allow-remote"),
   }
   let target: Target
-  if (/^https?:\/\//.test(targetArg)) {
+  if (internal.target !== undefined) {
+    // A caller that already holds a validated target (retest) passes it structurally, so it is
+    // never re-read from a file inside the scanned tree or re-parsed as a flag.
+    target = internal.target
+    assertTargetAllowed(target, safety) // remote consent is per run, not inherited from the run
+  } else if (/^https?:\/\//.test(targetArg!)) {
     const descriptor = { id: "adhoc", kind: "url" as const, url: targetArg }
     assertTargetAllowed(descriptor, safety)
     target = { id: descriptor.id, kind: descriptor.kind, url: descriptor.url }
-  } else if (/^host:/.test(targetArg)) {
+  } else if (/^host:/.test(targetArg!)) {
     // `host:<name-or-ip>` targets network scanners such as ssh-audit and tlsx.
-    const parsedHost = HostSchema.safeParse(targetArg.slice("host:".length))
+    const parsedHost = HostSchema.safeParse(targetArg!.slice("host:".length))
     if (!parsedHost.success) {
-      console.error(`scan: invalid host: ${targetArg.slice("host:".length)} (hostname, IP or host:port)`)
+      console.error(`scan: invalid host: ${targetArg!.slice("host:".length)} (hostname, IP or host:port)`)
       return 1
     }
     const host = parsedHost.data
     assertTargetAllowed({ id: "adhoc", kind: "host", host }, safety)
     target = { id: "adhoc", kind: "host", host }
   } else {
-    target = loadTarget(targetArg, safety)
+    target = loadTarget(targetArg!, safety)
   }
 
   // Validated and resolved before the run: a bad range must not start a scan.
@@ -134,7 +153,9 @@ export async function scan(args: ParsedArgs, root: string, internal: { deferPrun
     console.error(`scan: no enabled plugin supports ${target.kind} targets`)
     return 1
   }
-  const allowActive = loaded.config.safety.allowActive || has(args, "allow-active")
+  const allowActive = loaded.config.safety.allowActive || flagOn(args, "allow-active")
+  const allowCredentialed =
+    loaded.config.safety.allowCredentialed || flagOn(args, "allow-credentialed")
   const isDast = (plugin: (typeof selected)[number]): boolean =>
     plugin.manifest.capabilities.includes("dast")
   if (!allowActive && selected.some((plugin) => isDast(plugin) && requested.includes(plugin.manifest.id))) {
@@ -146,18 +167,17 @@ export async function scan(args: ParsedArgs, root: string, internal: { deferPrun
   for (const plugin of skippedDast) {
     console.error(`scan: skipped ${plugin.manifest.id} (DAST requires --allow-active)`)
   }
-  // A reference that cannot resolve is a config error, not a mid-run plugin failure. Only the
-  // plugins this run will actually execute are checked: an unavailable plugin reports its
-  // plugin-unavailable finding instead, and a skipped or unselected one is not this run's concern.
-  for (const plugin of runnableSelection) {
-    if (plugin.state !== "available") continue
-    for (const arg of loaded.config.plugins.args[plugin.manifest.id] ?? []) {
-      const problem = secretRefProblem(arg, { env: process.env, root })
-      if (problem !== undefined) {
-        console.error(`scan: plugin ${plugin.manifest.id}: ${problem}`)
-        return 1
-      }
-    }
+  const dastArgs = dastPluginArgs(loaded.config, runnableSelection, root, last(args, "api-spec"))
+  if (dastArgs.error !== undefined) {
+    console.error(`scan: ${dastArgs.error}`)
+    return 1
+  }
+  const pluginArgs = dastArgs.args
+  // A reference that cannot resolve is a config error, not a mid-run plugin failure.
+  const referenceProblem = referencePreflight(pluginArgs, runnableSelection, root, allowCredentialed)
+  if (referenceProblem !== undefined) {
+    console.error(`scan: ${referenceProblem}`)
+    return 1
   }
 
   const format = last(args, "format") ?? "json"
@@ -228,8 +248,9 @@ export async function scan(args: ParsedArgs, root: string, internal: { deferPrun
     plugins: runnableSelection,
     tools: inventory,
     ...(internal.deferPrune === true ? { prune: false } : {}),
-    pluginArgs: loaded.config.plugins.args,
+    pluginArgs,
     allowActive,
+    allowCredentialed,
     ...(authorization === undefined ? {} : { authorization }),
     ...(authorizationNow === undefined ? {} : { now: authorizationNow }),
     ...(changedOnly !== undefined && changed !== undefined
@@ -267,6 +288,11 @@ export async function scan(args: ParsedArgs, root: string, internal: { deferPrun
   const failOn = last(args, "fail-on")
   if (failOn !== undefined && !Object.hasOwn(SEVERITY_RANK, failOn)) {
     console.error(`scan: unknown --fail-on severity ${failOn}`)
+    return 1
+  }
+  const failOnNew = last(args, "fail-on-new")
+  if (failOnNew !== undefined && !Object.hasOwn(SEVERITY_RANK, failOnNew)) {
+    console.error(`scan: unknown --fail-on-new severity ${failOnNew}`)
     return 1
   }
   const triage = applySuppressions(result.findings, loaded.config.triage.suppress, {
@@ -355,6 +381,20 @@ export async function scan(args: ParsedArgs, root: string, internal: { deferPrun
   }
   if (failOn !== undefined && sorted.findings.some((finding) => atOrAbove(finding.severity, failOn as Severity))) {
     return 2
+  }
+  // CI gating on regressions only: a finding the baseline did not have, at or above the threshold.
+  // With no baseline to compare against, every finding is new (fail closed), never a silent pass.
+  if (failOnNew !== undefined) {
+    const hadBaseline = sorted.summary.changes.baseline
+    if (
+      sorted.findings.some(
+        (finding) =>
+          atOrAbove(finding.severity, failOnNew as Severity) &&
+          (hadBaseline ? finding.newSinceBaseline === true : true),
+      )
+    ) {
+      return 2
+    }
   }
   return 0
 }

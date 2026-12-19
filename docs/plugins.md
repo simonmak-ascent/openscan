@@ -67,7 +67,9 @@ and the `exec` trace event.
 
 An entry may carry a **secret reference** instead of a value: `{env:NAME}` (an uppercase
 environment variable) or `{file:path}` (a file relative to the config root), at most four per
-entry. The runner resolves them at exec time, and only the reference is recorded: the run
+entry. Resolving a reference also needs credentialed consent (`--allow-credentialed`, or
+`safety.allowCredentialed`), a consent separate from `--allow-active`. The runner resolves them at
+exec time, and only the reference is recorded: the run
 metadata and the `exec` trace keep `{env:NAME}` / `{file:path}` verbatim, and a `secret-arg` trace
 event names the resolved references. A `{file:path}` source must be a regular file of at most
 64 KiB, free of NUL and non-empty after one trailing line ending is trimmed; a resolved entry is
@@ -216,3 +218,24 @@ the PDF tool inventory and the UI.
   secrets and `.openscan/` is gitignored.
 - Command adapters are language-agnostic. Code plugins are TypeScript in-process for v1: trusted
   code, not a sandbox.
+
+## Scan policies
+
+`policies.<name>` bundles per-target settings, selected with `--policy <name>`:
+
+```json
+{ "policies": { "dast-light": {
+  "enable": ["nuclei", "httpx"],
+  "args": { "nuclei": ["-tags", "cve"] },
+  "safety": { "allowActive": true, "allowCredentialed": true }
+} } }
+```
+
+A policy's `enable` replaces `plugins.enable`, its `args` are appended to `plugins.args`
+(the 32-entry cap still applies), and its `safety` is merged over the configured consent.
+`--preset` and `--policy` compose with `--plugin` exactly as before.
+
+Other DAST flags: `--api-spec <path|url>` passes a spec to `schemathesis` as its first argument
+(the plugin must be enabled); `--fail-on-new <severity>` exits 2 only when a finding the baseline
+did not have is at or above the threshold; `retest <runId>` re-runs a finished run's plugin set
+against the same target (consent flags are forwarded, e.g. `retest <runId> --allow-active`).

@@ -186,7 +186,7 @@ describe("OpenscanConfigSchema", () => {
     expect(parsed.data.pluginDirs).toEqual(["./plugins"])
     expect(parsed.data.plugins).toEqual({ enable: [], disable: [], override: {}, args: {} })
     expect(parsed.data.scan).toEqual({})
-    expect(parsed.data.safety).toEqual({ allowActive: false, allowRemote: false, allowEgress: false })
+    expect(parsed.data.safety).toEqual({ allowActive: false, allowCredentialed: false, allowRemote: false, allowEgress: false })
     expect(parsed.data.ai).toBeUndefined()
   })
 

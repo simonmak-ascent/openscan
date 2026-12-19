@@ -67,3 +67,13 @@ own workflow, pin actions to a commit SHA and supply your own target path.
 
 See [SARIF report output](sarif-report.html), [architecture](architecture.html) and the
 [tool catalogue](tools.html). For plugin authoring see [plugins](plugins.html).
+
+## Regression-only gating
+
+`--fail-on-new <severity>` exits 2 only for findings the previous run for the same target did not
+have, so a pipeline can block regressions without failing on known debt. When no previous run
+exists, every finding counts as new (fail closed) rather than passing silently. The baseline is
+read from the run store under `.openscan/`: keep it on the operator's side, and never commit it or
+restore it from an untrusted cache. `retest <runId>` replays a finished run's plugin set against
+the recorded target, which is the natural retest step after a fix (consent flags are forwarded,
+e.g. `retest <runId> --allow-active`).

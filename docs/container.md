@@ -104,6 +104,17 @@ The session cookie can stay **inside the operator-owned context file** (`<authen
 { "plugins": { "args": { "nuclei": ["-H", "Authorization: Bearer {env:OPENSCAN_TOKEN}"] } } }
 ```
 
+Resolving the reference needs `--allow-credentialed` (or `"safety": { "allowCredentialed": true }`),
+a consent separate from `--allow-active`. A ZAP context can also be wired once for both ZAP
+plugins instead of inside `plugins.args`:
+
+```json
+{ "dast": { "zap": { "contextFile": "zap-context.xml", "user": "scan-user" } } }
+```
+
+The file is resolved against the config root and must exist (scan refuses otherwise); only its
+path is recorded, and an explicit `-n` in `plugins.args` still wins.
+
 A minimal context snippet:
 
 ```xml

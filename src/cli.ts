@@ -21,6 +21,7 @@ import { TargetError, loadTargets } from "./core/target.ts"
 import type { Finding } from "./core/findings.ts"
 import { aiCommand } from "./cli/ai-command.ts"
 import { scan } from "./cli/scan-command.ts"
+import { retest } from "./cli/retest-command.ts"
 import { DEFAULT_PORT, startServer } from "./web/server.ts"
 
 export { parseArgs, type ParsedArgs } from "./core/args.ts"
@@ -232,16 +233,20 @@ export function help(): string {
     "All commands:",
     "  scan --target <dir|url|host:name> [--plugin <id>]... [--preset owasp-l1|owasp-l2]",
     "       [--format json|sarif|pdf] [--output <file>]",
-    "       [--sort relevance|severity] [--explain] [--fail-on <severity>] [--allow-active] [--allow-remote] [--max-duration <ms>]",
+    "       [--sort relevance|severity] [--explain] [--fail-on <severity>] [--fail-on-new <severity>]",
+    "       [--allow-active] [--allow-credentialed] [--allow-remote] [--max-duration <ms>]",
+    "       [--policy <name>] [--api-spec <path|url>]",
     "       [--scope-note <text>] [--scope-owner <who>] [--authorization <file>] [--changed-only <git-range>]",
     "  plugins list [--json] | plugins validate <dir> | plugins init <id>",
     "  targets list [--json]",
     "  report --targets <file> [--format json|sarif|pdf] [--output-dir <dir>] [--keep-going]",
-    "         [--plugin <id>]... [--preset <p>] [--sort <m>] [--fail-on <severity>] [--concurrency <n>]",
-    "         [--allow-active] [--allow-remote] [--max-duration <ms>] [--target-concurrency <n>]",
+    "         [--plugin <id>]... [--preset <p>] [--policy <name>] [--sort <m>] [--fail-on <severity>] [--fail-on-new <severity>]",
+    "         [--concurrency <n>] [--api-spec <path|url>]",
+    "         [--allow-active] [--allow-credentialed] [--allow-remote] [--max-duration <ms>] [--target-concurrency <n>]",
     "         [--scope-note <text>] [--scope-owner <who>] [--authorization <file>]",
     "  trace <runId> [--json]    the checkpoints a run recorded",
     "  compare <runA> <runB> [--json]  new, fixed and unchanged findings between two runs",
+    "  retest <runId> [scan flags]   re-run a finished run's plugins against the same target",
     "  ai explain <runId> [--json] [--base-url <url>] [--model <name>] [--api-key-env <NAME>]",
     "       [--allow-egress] [--max-findings <n>]   advisory AI triage of a finished run (opt-in)",
     "  ai eval --self-test | ai eval [--base-url <url>] [--model <name>] [--api-key-env <NAME>]",
@@ -281,6 +286,8 @@ export async function main(argv: string[], root: string = process.cwd()): Promis
         return traceCommand(args, root)
       case "compare":
         return compareCommand(args, root)
+      case "retest":
+        return await retest(args, root)
       case "ai":
         return await aiCommand(args, root)
       case "doctor":
