@@ -7,7 +7,9 @@
  *
  * Replace the example with a real check. `ctx` gives the target, a fresh work directory, an
  * evidence directory (mode 0700; write files 0600), a logger, `trace` (a checkpoint on the run
- * timeline, shown as `plugin:<event>`), `args` (validated extra arguments from `plugins.args`),
+ * timeline, shown as `plugin:<event>`), `args` (validated extra arguments from `plugins.args`;
+ * the raw, recorded list) and `resolvedArgs` (the same entries with secret references resolved —
+ * opt in by spreading it into `exec`, and never log it),
  * an abort signal, and `exec()` (argv array, no shell, allowlisted environment, timeout).
  */
 
@@ -30,6 +32,7 @@ interface RunContext {
   log(message: string): void
   trace(event: string, data?: Record<string, unknown>): void
   args: readonly string[]
+  resolvedArgs: readonly string[]
   signal: AbortSignal
   exec(
     command: string,

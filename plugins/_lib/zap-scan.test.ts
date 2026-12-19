@@ -36,6 +36,7 @@ function fakeContext(
   evidenceDir: string,
   exec: (command: string, args: string[]) => void,
   args: string[] = [],
+  resolvedArgs: string[] = args,
 ): RunContext {
   return {
     runId: "test-run",
@@ -45,6 +46,7 @@ function fakeContext(
     log: () => {},
     trace: () => {},
     args,
+    resolvedArgs,
     signal: new AbortController().signal,
     exec: async (command, argv) => {
       exec(command, argv)
@@ -54,6 +56,22 @@ function fakeContext(
 }
 
 describe("runZapScan", () => {
+  it("spreads the resolved args, not the raw reference list", async () => {
+    const evidenceDir = tempDir()
+    let seen: string[] | undefined
+    const ctx = fakeContext(
+      evidenceDir,
+      (_command, args) => {
+        seen = args
+        fs.writeFileSync(path.join(evidenceDir, "zap.json"), REPORT)
+      },
+      ["-H", "Authorization: Bearer {env:ZAP_TOKEN}"],
+      ["-H", "Authorization: Bearer resolved-token"],
+    )
+    await runZapScan(ctx, { script: "zap-baseline.py", timeoutMs: 1_000, evidence: "zap-baseline/zap.json" })
+    expect(seen?.slice(3)).toEqual(["-H", "Authorization: Bearer resolved-token"])
+  })
+
   it("runs the named script with -J, -t<target> then the plugin args, and labels the evidence", async () => {
     const evidenceDir = tempDir()
     let seen: { command: string; args: string[] } | undefined

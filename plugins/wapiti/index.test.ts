@@ -43,6 +43,7 @@ describe("wapiti adapter", () => {
       log: () => {},
       trace: () => {},
       args: [],
+      resolvedArgs: [],
       signal: new AbortController().signal,
       exec: async (command, args) => {
         seen = { command, args }

@@ -8,6 +8,7 @@ import type { RegisteredPlugin } from "../registry.ts"
 import { checkpoint, type TraceWriter } from "../trace.ts"
 import { stubFinding } from "./stub.ts"
 import type { PluginOutcome, RunnerOptions } from "./types.ts"
+import { collectSecretRefs, resolveSecretRefs } from "../secret-ref.ts"
 
 export interface CodePluginInput {
   plugin: RegisteredPlugin
@@ -41,6 +42,16 @@ export async function runCodePlugin(input: CodePluginInput): Promise<CodePluginR
   if (securityPlugin?.run === undefined) {
     throw new Error(`code plugin ${pluginId} has no default export with run(ctx)`)
   }
+  const rawArgs = options.pluginArgs?.[pluginId] ?? []
+  const refs = rawArgs.flatMap(collectSecretRefs)
+  if (refs.length > 0) {
+    trace.write("secret-arg", pluginId, { refs: refs.map((ref) => `${ref.kind}:${ref.name}`) })
+  }
+  // The raw list is what a plugin may log; the resolved copy is an explicit opt-in for `exec`.
+  const resolvedArgs =
+    refs.length === 0
+      ? rawArgs
+      : rawArgs.map((arg) => resolveSecretRefs(arg, { env: process.env, root: options.root }))
   const controller = new AbortController()
   let externallyAborted = Boolean(options.signal?.aborted)
   const forwardAbort = (): void => {
@@ -63,7 +74,8 @@ export async function runCodePlugin(input: CodePluginInput): Promise<CodePluginR
     trace: (event, data) => {
       checkpoint(trace, pluginId, event, data)
     },
-    args: options.pluginArgs?.[pluginId] ?? [],
+    args: rawArgs,
+    resolvedArgs,
     signal: controller.signal,
     exec: (command, args, execOptions = {}) =>
       exec(command, args, { ...execOptions, signal: execOptions.signal ?? controller.signal }),

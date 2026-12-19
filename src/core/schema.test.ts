@@ -259,6 +259,20 @@ describe("OpenscanConfigSchema", () => {
     expect(MAX_PLUGIN_ARG_LENGTH).toBe(500)
   })
 
+  it("validates secret-reference tokens inside plugins.args", () => {
+    const accepts = (args: string[]): boolean =>
+      OpenscanConfigSchema.safeParse({ plugins: { args: { nuclei: args } } }).success
+    expect(accepts(["{env:LAB_SESSION}"])).toBe(true)
+    expect(accepts(["Cookie: session={env:LAB_SESSION}"])).toBe(true)
+    expect(accepts(["{file:auth/session.txt}"])).toBe(true)
+    expect(accepts(["{env:A}{env:B}{file:c}{file:d}"])).toBe(true)
+    expect(accepts(["{env:}"])).toBe(false)
+    expect(accepts(["{env:lowercase}"])).toBe(false)
+    expect(accepts(["{file:}"])).toBe(false)
+    expect(accepts(["{env:A"])).toBe(false)
+    expect(accepts(["{env:A}{env:B}{file:c}{file:d}{file:e}"])).toBe(false)
+  })
+
   it("validates scan.codeTimeoutMs bounds", () => {
     expect(OpenscanConfigSchema.safeParse({ scan: { codeTimeoutMs: 960_000 } }).success).toBe(true)
     expect(OpenscanConfigSchema.safeParse({ scan: { codeTimeoutMs: 999 } }).success).toBe(false)

@@ -215,6 +215,7 @@ describe("plugin args", () => {
       (e) => e.event === "exec" && e.plugin === "args-tool",
     )
     expect(exec?.data.args).toEqual(["--extra", "value"])
+    expect(readTrace(result.paths.tracePath).some((e) => e.event === "secret-arg")).toBe(false)
   })
 
   it("hands plugin args to a code plugin", async () => {

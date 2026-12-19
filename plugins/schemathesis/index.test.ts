@@ -62,6 +62,7 @@ function makeCtx(lines: string[], args: string[] = ["openapi.yaml"]): { ctx: Run
     log: () => {},
     trace: () => {},
     args,
+    resolvedArgs: args,
     signal: new AbortController().signal,
     exec: async (command, argv): Promise<ExecResult> => {
       calls.push([command, ...argv])

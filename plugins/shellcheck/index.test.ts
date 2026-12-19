@@ -41,6 +41,7 @@ function fakeContext(
     log: () => {},
     trace: () => {},
     args: [],
+    resolvedArgs: [],
     signal: new AbortController().signal,
     exec: async (command, args) => {
       seen.push([command, ...args])

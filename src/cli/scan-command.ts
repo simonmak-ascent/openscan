@@ -18,6 +18,7 @@ import { runScan } from "../core/runner.ts"
 import { buildToolInventory } from "../core/tools.ts"
 import { readTrace } from "../core/trace.ts"
 import { HostSchema } from "../core/schema.ts"
+import { secretRefProblem } from "../core/secret-ref.ts"
 import { assertTargetAllowed, loadTarget } from "../core/target.ts"
 import { decide, loadScope, type LoadedScope } from "../core/scope.ts"
 import { GIT_RANGE, changedFiles, relativeTo, withinRange, type ChangedFile } from "../core/diff.ts"
@@ -144,6 +145,19 @@ export async function scan(args: ParsedArgs, root: string, internal: { deferPrun
   const runnableSelection = allowActive ? selected : selected.filter((plugin) => !isDast(plugin))
   for (const plugin of skippedDast) {
     console.error(`scan: skipped ${plugin.manifest.id} (DAST requires --allow-active)`)
+  }
+  // A reference that cannot resolve is a config error, not a mid-run plugin failure. Only the
+  // plugins this run will actually execute are checked: an unavailable plugin reports its
+  // plugin-unavailable finding instead, and a skipped or unselected one is not this run's concern.
+  for (const plugin of runnableSelection) {
+    if (plugin.state !== "available") continue
+    for (const arg of loaded.config.plugins.args[plugin.manifest.id] ?? []) {
+      const problem = secretRefProblem(arg, { env: process.env, root })
+      if (problem !== undefined) {
+        console.error(`scan: plugin ${plugin.manifest.id}: ${problem}`)
+        return 1
+      }
+    }
   }
 
   const format = last(args, "format") ?? "json"

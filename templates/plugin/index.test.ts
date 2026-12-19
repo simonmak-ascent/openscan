@@ -25,6 +25,7 @@ describe("my plugin", () => {
       log: () => {},
       trace: () => {},
       args: [],
+      resolvedArgs: [],
       signal: new AbortController().signal,
       exec: async () => ({
         code: 0,

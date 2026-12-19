@@ -32,6 +32,7 @@ function makeCtx(writeBom = true): { ctx: RunContext; calls: string[][] } {
     log: () => {},
     trace: () => {},
     args: [],
+    resolvedArgs: [],
     signal: new AbortController().signal,
     exec: async (command, args): Promise<ExecResult> => {
       calls.push([command, ...args])

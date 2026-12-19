@@ -339,3 +339,17 @@ Plan: `specs/perf-increment/plan.md`; numbers: `specs/perf-increment/results.md`
 | 23.25 | Results record | `specs/perf-increment/results.md` written with every gate's numbers | **done** |
 | 23.26 | TASKS rows | this table | **done** |
 | 23.27 | Final gate, review and plan-state close | `pnpm test` → 172 files, 803 passed / 43 skipped on the increment, 174 files / 819 passed / 43 skipped on merged main; `pnpm typecheck` clean; `pnpm test:lab` → 21 passed; `pnpm test:e2e` → ok (SARIF 1.1.0, AI review), re-run on main after merge; `check:pack` ok; `check:versions` ok; `check:marketing` ok (17 files); `check:ai-eval` → self-test: PASS; docs smoke ok; bench sweep → all gates OK, `BENCH_SELFTEST_OK`; merged as PR #67 (`b1a4a45`) | **done** |
+
+## Work package 2026-12-19 · DAST strengths Phase 1: referenced credentials in plugin args
+
+Plan: `specs/dast-strengths/plan.md`.
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 24.1 | Reference grammar in `src/core/secret-ref.ts` and `PluginArgSchema` validation | `pnpm exec vitest run src/core/schema.test.ts` → 23 passed | **done** |
+| 24.2 | Bounded resolver and availability predicate (`{env:NAME}`, `{file:path}`) | `pnpm exec vitest run src/core/secret-ref.test.ts` → 9 passed | **done** |
+| 24.3 | Command args resolved at exec, `RunContext.resolvedArgs`, `secret-arg` trace, cache bypass, fixtures | `pnpm exec vitest run src/core/run/secret-ref-runner.test.ts` → 6 passed; `pnpm exec vitest run src/core/run/run-scan.test.ts src/structure/file-size.test.ts plugins/_lib/zap-scan.test.ts plugins/_lib/file-report.test.ts` → 23 passed; `pnpm typecheck` clean | **done** |
+| 24.4 | CLI reference preflight over runnable available plugins | `pnpm exec vitest run src/cli/commands.test.ts` → 14 passed; the "reference preflight" cases fail without the preflight | **done** |
+| 24.5 | Docs (`docs/plugins.md`, `docs/container.md`) and CHANGELOG | T5 verify chain → OK (`{env:`, `{file:`, `secret-arg`, `resolvedArgs` present; both old absolute sentences gone) | **done** |
+| 24.6 | Plan-state rows | this table | **done** |
+| 24.7 | Final gate, review and plan-state close | `pnpm test` → 182 files, 916 passed / 42 skipped (958); `pnpm typecheck` clean; lab 21 passed; `pnpm test:e2e` → ok (12 findings, SARIF 1.1.0, PDF, trace, doctor, template, AI review); `check:pack`, `check:marketing`, `check:versions` ok; `reviewer` → `REVIEW-VERDICT: ship` (round 4); `security` → `SECURITY-VERDICT: ship` | **done** |
