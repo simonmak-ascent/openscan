@@ -70,6 +70,80 @@ organisation already reports against, this guide's work counts toward it.
 
 ---
 
+## 1 · The small-organisation threat model
+
+A small organisation is not attacked less; it is attacked more cheaply. Most of the attacks you
+will actually see are automated, opportunistic and aimed at a known weak default.
+
+### 1.1 Who attacks you, and how
+
+| Attacker | What they want | Typical entry | Cheap control that helps |
+|---|---|---|---|
+| Commodity ransomware crews | Payment | Exposed RDP/VPN, phished credential, unpatched edge device | MFA, patch cadence, default-deny, offline backup |
+| Business email compromise | Wire transfers | Phishing, token theft, mailbox rules | MFA (phishing-resistant), payment callbacks, mailbox-rule alerts |
+| Crypto-miners | Free compute | Exposed service, default credentials | Inventory, hardening, egress limits |
+| Info-stealers | Credentials, cookies, wallets | Malicious download, cracked software | EDR, least privilege, browser hygiene |
+| Insider (careless or malicious) | Data, revenge, money | Legitimate access | Least privilege, logging, offboarding |
+| Supply chain | Scale | A vendor or a package they compromise | Vendor inventory, pinned versions, SBOM |
+
+### 1.2 The honest priority order
+
+If you can only do five things, do these, in this order:
+
+1. **MFA on email, VPN and every admin account** - it stops the most common attack cheapest.
+2. **Patch what is internet-facing** - the edge is where automated exploitation lands.
+3. **Offline, immutable, tested backups** - ransomware is survivable if you can restore.
+4. **Inventory** - you cannot do 1-3 on assets you do not know about.
+5. **Logging and one alert path** - so you find out before your customers do.
+
+Everything else in this book is refinement. Do not let the refinement stop the five.
+
+### 1.3 What small organisations get wrong
+
+- Buying a product before defining the process ("we have an EDR" - nobody reads its alerts).
+- Chasing compliance paperwork instead of closing the top three risks.
+- Treating the perimeter as the only boundary while a single phishing email owns the estate.
+- Skipping backups because they are boring, until they are everything.
+- No documented decisions, so every question is re-argued.
+
+> **Verify.** Write your top five risks and the control for each. If two rows are empty, that is your quarter.
+
+## 2 · Running a programme without a security team
+
+You do not need a team; you need a routine and a record.
+
+### 2.1 The roles a one-person function plays
+
+Even alone, name the hats: **asset owner** (you, per system), **risk owner** (you or a manager),
+**incident lead** (you, with a deputy), **approver** (a director for accept decisions). Naming them
+makes escalation possible when you are the one who is unavailable.
+
+### 2.2 The weekly and monthly rhythm
+
+| Cadence | Activity | Output |
+|---|---|---|
+| Daily | Check the alert channel; patch break-glass | A note per alert |
+| Weekly | Scan results triaged; patches applied; backup job status | Register updates |
+| Monthly | Metrics reviewed; one control test; one restore check | A one-page report |
+| Quarterly | Tabletop; full restore drill; access review | Signed notes |
+| Yearly | Risk review; policy review; pentest | Updated plan |
+
+### 2.3 Using a managed provider without outsourcing the decision
+
+An MSP or MSSP can operate tooling, but the risk stays yours. Keep: the inventory, the risk
+register, the approval of changes, and the incident decision. Ask the provider for raw evidence,
+not just a dashboard.
+
+### 2.4 Documentation that survives you
+
+Keep a single folder (or wiki) with: inventory, register, policies, runbook, contact tree,
+credentials inventory (where they live, not the values), and decisions with dates. Print the
+runbook. If you disappear for a month, someone must be able to continue.
+
+> **Verify.** Give the folder to a colleague and ask them to run the weekly routine. Note what they had to ask you.
+
+---
+
 ## Stage 1 · Identify - know what you have
 
 You cannot protect what you cannot name. Most breaches in small organisations start with an asset
@@ -122,6 +196,18 @@ control.
 You cannot detect what you do not collect. List every source that could tell you something went
 wrong: authentication logs, DNS queries, firewall and proxy logs, endpoint telemetry, application
 logs. Mark which ones are centralised today.
+
+### Step 1.6 · Inventory cloud and SaaS, not just servers
+
+Subscription and cloud resources are the assets most often missing: SaaS apps holding company data,
+cloud storage buckets, DNS zones, domains, certificates, and the API keys behind them. List them
+with an owner, the data they hold and whether MFA is enforced on their admin accounts.
+
+### Step 1.7 · Keep the inventory alive
+
+An inventory is a process, not a file: every new asset enters through onboarding, every leaver
+triggers a review, and the monthly scan reconciliation catches the rest. Assign the update to a
+named role and check it at the monthly review.
 
 > **Checklist - Identify**
 >
@@ -209,6 +295,24 @@ Pick a handful of metrics that move:
 - Critical patches outstanding beyond SLA
 - Backup restores attempted / succeeded per quarter
 - Mean time to contain an incident
+
+### Step 2.6 · Choose tools by the gap they close
+
+A tool is a means, not a plan. For each candidate, write the gap it closes, the alternative (often
+a configuration you already own), the licence, the effort to run it, and who will operate it. A
+free tool nobody runs is more expensive than a paid one that is monitored.
+
+### Step 2.7 · Record the decisions
+
+For each accepted risk or deferred fix, record: the decision, the reason, the owner, the expiry
+date. An accepted risk without an expiry date is a forgotten risk.
+
+### Step 2.8 · Insurance and contracts
+
+Cyber insurance pays for some losses, not for the response. Read the policy for: the incident
+response requirements (many insurers have a panel of firms), the notification obligations, the
+exclusions (war, unpatched systems), and the retention. Then keep a copy of the policy in the
+offline incident folder - you will need it during the incident, not after.
 
 ---
 
@@ -354,6 +458,121 @@ Tools: **restic** or **BorgBackup**.
 - **Change control** light enough to be followed.
 - **Vendor access** tracked like employee access.
 
+### 3.6 · Patch management
+
+The cadence and the emergency path are in Step 3.3.3; what follows is the operational part.
+Patch what is exposed first, reboot to finish a kernel update, and measure the oldest unpatched
+internet-facing host every week.
+
+```bash
+# What needs attention on a Debian/Ubuntu host
+apt list --upgradable 2>/dev/null | head
+# What is pending a reboot
+test -f /var/run/reboot-required && cat /var/run/reboot-required
+```
+
+> **Verify.** Pick the internet-facing host with the oldest patch date. Update it, reboot, and confirm the version changed.
+
+### 3.7 · Endpoint protection
+
+Every laptop and server gets: disk encryption, a host firewall, an EDR or at least a reliable antivirus with central reporting, an auto-update for the browser and OS, and a backup of user data. The biggest endpoint risk is the user's browser and email - protect them with policy, not hope.
+
+### 3.8 · Email security
+
+Email is the delivery mechanism for most incidents. Configure SPF, DKIM and DMARC (start at
+`p=none` with reporting, move to quarantine/reject), enable provider phishing protection, train
+users on a short and specific drill, and alert on mailbox-rule creation and impossible-travel
+sign-ins.
+
+> **Verify.** Send yourself a spoofed email from a foreign domain; it must land in spam or quarantine, and the DMARC report must show it.
+
+### 3.9 · Cloud and SaaS
+
+- One admin account per person, MFA (hardware key for the most privileged), no shared logins.
+- Public storage is the classic leak: audit buckets and shares for anonymous access.
+- Enable the provider's audit log and ship it to your SIEM.
+- Know your exit: where the data goes if you leave the service.
+
+### 3.10 · Remote work and mobile
+
+Remote access only through a patched, MFA-protected route. Laptops: disk encryption, screen lock,
+no local admin for daily use. Phones: screen lock, managed app protection for company data, and
+remote wipe as an offboarding step.
+
+### 3.11 · Vendor and supply chain
+
+List every vendor who can reach your data or network. For each: what access, what contract, what
+MFA, what breach-notification clause. A vendor's incident is your incident.
+
+### 3.12 · A Linux server baseline
+
+Concrete, in order of payoff:
+
+```bash
+# 1. Updates and reboot state
+sudo apt update && sudo apt full-upgrade -y
+sudo reboot
+
+# 2. What is listening, and is it expected?
+ss -tulpn
+
+# 3. Who can log in, and how
+sudo awk -F: '$3>=1000 && $7!~/(nologin|false)/ {print $1, $7}' /etc/passwd
+
+# 4. SSH: keys only, no root login
+grep -E '^(PasswordAuthentication|PermitRootLogin)' /etc/ssh/sshd_config
+
+# 5. Firewall on, default deny
+sudo ufw status verbose
+
+# 6. Fail2ban for exposed SSH
+sudo fail2ban-client status sshd
+
+# 7. Unattended upgrades for the boring patches
+cat /etc/apt/apt.conf.d/20auto-upgrades
+```
+
+Then: remove unused packages and services, set a sudo policy per admin account, and ship
+`/var/log/auth.log` (or journald) to the SIEM.
+
+> **Verify.** From another host, `nmap` the server: only the intended ports answer, and SSH rejects a password login.
+
+### 3.13 · A Windows endpoint baseline
+
+- BitLocker on, recovery key escrowed.
+- Windows Update on a managed cadence; Defender (or the EDR) with tamper protection.
+- Standard user for daily work; a separate admin account with MFA.
+- Application control or at least a signed-software policy.
+- Enable the audit policy you will actually read (4624 logons, 4625 failures, 4688 process creation).
+- Centralise the event log; a local log nobody collects is not a control.
+
+### 3.14 · A network device baseline
+
+- Change default credentials, enforce MFA for admin access, restrict management to a management VLAN.
+- Disable unused services (Telnet, HTTP, SNMP v1/v2, WAN management).
+- Patch the firmware - edge devices are the most exploited appliances.
+- Export configs to the backup and to a git repository; a lost config is an outage.
+- Centralise syslog to the SIEM.
+
+### 3.15 · The logging pipeline
+
+```text
+sources: auth, DNS, firewall, proxy, EDR, web/app, cloud audit
+   └─▶ collectors (agents / syslog) ─▶ SIEM (Wazuh, Elastic, Graylog) ─▶ alerts ─▶ a human
+                                          └─▶ storage with retention (90 days hot, 1 year cold)
+```
+
+Design rules: synchronised clocks (NTP), a retention period you can defend, restricted access to
+logs (they contain personal data), and an alert for each high-value event that reaches a person,
+not just a dashboard.
+
+> **Verify.** Pick a known event (a failed SSH login) and find it in the SIEM with its source host and time. Then confirm an alert fires for a set of them.
+
+### 3.16 · Physical and the forgotten layers
+
+Locks, badges, visitors log, server-room access list, UPS, disk disposal (wipe or destroy), and
+printer/MFP hard drives. The physical layer is cheap to fix and expensive to discover late.
+
 ---
 
 ## Stage 4 · Test - prove it works
@@ -400,6 +619,30 @@ test.
 
 Patch SLA compliance, assets covered by scan, restores attempted vs succeeded, mean time to
 contain. These are the numbers that tell you whether the loop is actually turning.
+
+
+### Step 4.5 · Vulnerability management that fits a small team
+
+Scan → triage → fix → verify, weekly. Triage by exploitability and exposure, not by CVSS alone:
+an internet-facing service with a public exploit outranks a critical score on an isolated box.
+Record every exception with a reason and an expiry. Re-scan after the fix - a closed ticket is not
+a closed vulnerability.
+
+### Step 4.6 · Validate the detections (purple teaming)
+
+For each of your key alerts, generate the activity safely (a test login failure, a benign
+`nmap` from an allowed host, an EICAR test file) and confirm the alert fires and reaches a human.
+An alert nobody watched is a log line.
+
+> **Verify.** For three alerts, replay the trigger and time how long it takes to appear in the alert channel. Anything over minutes is a detection gap.
+
+
+### Step 4.7 · Reading a vulnerability report
+
+Not every "critical" is urgent. Read four things before scheduling: the **exposure** (internet-facing?
+authenticated?), the **exploitability** (public exploit? actively exploited? EPSS helps), the
+**asset value**, and the **fix cost**. Then band it. A CVSS 9.8 on an isolated lab box is a
+backlog item; a CVSS 7.5 with a public exploit on your VPN is this week.
 
 > **Checklist - Test**
 >
@@ -454,6 +697,59 @@ Tools: **TheHive** (case management), **MISP** (threat intelligence sharing).
 > **Verify.** Run the runbook as a drill and time it end to end; file the after-action notes. If
 > you have never done this, your first real incident will be the drill.
 
+### The ransomware playbook
+
+1. **Isolate** the affected hosts from the network (not power-off - memory may matter) and disable the compromised account.
+2. **Do not restore yet.** Confirm the backup is clean and offline before touching it.
+3. **Find the entry** (phish, VPN, exposed service) and the persistence (scheduled tasks, services, accounts), or the attacker returns.
+4. **Rebuild** rather than clean where you can.
+5. **Restore** from an immutable copy to a clean network, verify, then reconnect deliberately.
+6. **Notify** - data may have been exfiltrated before encryption; assume it was until you can show otherwise.
+
+### The business email compromise playbook
+
+1. Reset the mailbox password, revoke sessions, re-enrol MFA.
+2. Remove forwarding rules, mailbox delegates and malicious OAuth grants.
+3. Check sent items for external messages and data.
+4. Warn the finance team and any counterparty named in the emails; verify payment changes by phone.
+5. Review sign-ins for the past weeks and any other mailbox touched.
+
+### Communications and legal
+
+Prepare, in advance: who speaks to staff, to customers, to regulators; a holding statement;
+who calls the lawyer and the insurer. Personal-data breaches often carry a legal notification
+deadline measured from awareness - the clock starts when you know, so write down when you knew.
+
+### Forensics you can actually do
+
+Preserve before you investigate: copy disk images or at least the relevant logs, hash them, and
+record who did what. Keep the timeline. Do not let the same person be judge and witness if you
+have anyone else. For serious cases, engage a specialist - and preserve evidence while you wait.
+
+### Tabletop scenarios
+
+Run one per quarter, with the people who would actually respond. Read the prompt, then ask: what is
+the first action, who decides, what evidence do we keep, who calls whom?
+
+**Scenario 1 - Ransomware on the file server.**
+Monday 08:10. Staff report files with a strange extension. The backup job from 02:00 succeeded.
+Prompt: isolate, identify the entry point, decide whether to restore, and who talks to management.
+
+**Scenario 2 - Business email compromise.**
+A supplier emails that their bank details changed. Finance has a new invoice. Prompt: how do you
+verify, who can stop the payment, and what do you check in the mailbox if it was already sent?
+
+**Scenario 3 - Lost laptop with customer data.**
+An encrypted laptop is stolen from a car. Prompt: what do you know about the data on it, who do
+you notify, and by when? (The answer depends on your inventory and your encryption - Stages 1
+and 3.)
+
+**Scenario 4 - The web admin leaves.**
+The only administrator resigns today. Prompt: what access must be revoked, what documentation
+exists, and who can restore a backup next week?
+
+> **Verify.** Time each drill end to end and file the notes with the actions they produced. An action with no owner is not an action.
+
 ---
 
 ## Your first 30/60/90 days
@@ -467,6 +763,20 @@ Tools: **TheHive** (case management), **MISP** (threat intelligence sharing).
 | 61-90 | Control tests from Table 3 executed and filed; immutable/offline backup copy; IR runbook written and drilled once; vulnerability scan loop running weekly; metrics reviewed and published |
 
 The point is not speed. The point is that every item ends with evidence.
+
+---
+
+## A maturity model
+
+| Level | Name | What it looks like |
+|---|---|---|
+| 1 | Ad hoc | Inventory in someone's head; patches when something breaks; backups unverified |
+| 2 | Repeatable | Inventory, weekly patch, MFA on the main systems, a backup that has restored once |
+| 3 | Defined | Risk register with owners, five policies, central logs with alerts, quarterly drills |
+| 4 | Managed | Metrics, detection validation, vendor review, tested incident playbook |
+| 5 | Optimising | Continuous testing, lessons learned from every incident, external review |
+
+Level 3 is a realistic first-year target for a part-time administrator.
 
 ---
 
@@ -561,13 +871,15 @@ Lab 2025**. Everything below runs on your own machine - no cloud account, no tar
 
 | Component | What it is | Where |
 |---|---|---|
-| OWASP Lab 2025 | Deliberately vulnerable web/API/LLM application with evidence capture | `src/`, `public/` |
+| OWASP Lab 2025 | Deliberately vulnerable web/API/LLM application with evidence capture | `targets/owasp-lab/` |
 | Framework core | Plugin contract, OWASP catalogue, schema/config/target modules | `src/core/` |
 | Design and plans | Approved design, follow-on plan, work-package status | `docs/`, `specs/`, `TASKS.md` |
 
-OpenScan is a local, plugin-driven security scanner: 17 command adapters plus
-the `zap-baseline`, `zap-full`, `kics`, `wapiti`, `nikto`, `kubescape` and `lab` code plugins, one finding schema mapped to OWASP Top 10:2025,
-traceable runs and JSON, SARIF and PDF reports. The deliberately vulnerable lab target lives
+OpenScan is a local, plugin-driven security scanner: 45 command adapters plus
+the `zap-baseline`, `zap-full`, `kics`, `wapiti`, `nikto`, `kubescape`, `kube-score`, `spotbugs`,
+`cppcheck`, `shellcheck`, `sqlfluff`, `syft`, `cdxgen`, `cyclonedx`, `schemathesis`, `yara-x`,
+`capa` and `lab` code plugins (62 tool adapters, 63 plugins), one finding schema mapped to OWASP
+Top 10:2025, traceable runs and JSON, SARIF and PDF reports. The deliberately vulnerable lab target lives
 at `targets/owasp-lab/`.
 
 ### Quick start
@@ -604,13 +916,13 @@ curl -s -H 'x-lab-request: 1' --get \
   --data-urlencode "q=' UNION SELECT name, value FROM secrets --" \
   http://127.0.0.1:3000/api/products
 
-# A05-CMD - the injected command runs in the repo root
+# A05-CMD - the injected command runs in targets/owasp-lab
 curl -s -H 'x-lab-request: 1' --get \
   --data-urlencode 'host=127.0.0.1; touch evidence/cmd-proof.txt' \
   http://127.0.0.1:3000/api/ping
 ```
 
-Inspect `evidence/`, the UI's Evidence panel, or `GET /api/evidence`: each success writes
+Inspect `targets/owasp-lab/evidence/`, the UI's Evidence panel, or `GET /api/evidence`: each success writes
 `evidence/<id>.json` with the flag and what the exploit did.
 
 **The practice loop, per challenge**
@@ -632,8 +944,8 @@ each with tests. If you extend the scanner, read `docs/openscan-design.md` first
 authoritative on the plugin contract's shape and duplicates the contract on purpose, so keep both
 in sync.
 
-> **Do this.** Run `pnpm test` before and after any change. The 43-test baseline is the evidence
-> that your change did not break the lab.
+> **Do this.** Run `pnpm --filter owasp-lab test` (the lab's 21 tests) and `pnpm test` (the root
+> suite) before and after any change; both are the evidence that your change broke nothing.
 
 ### Where this fits the five stages
 
@@ -646,6 +958,26 @@ in sync.
 | Respond | Read `evidence/` as an incident artefact: what did the attacker touch? |
 
 ---
+
+## Glossary
+
+- **Asset** - anything you protect: server, endpoint, account, data, service.
+- **Attack surface** - everything an attacker can reach: ports, apps, people, vendors.
+- **BEC** - business email compromise.
+- **CIS Benchmark** - a vendor-neutral hardening checklist per OS/application.
+- **DMARC/SPF/DKIM** - email authentication trio that stops most spoofing.
+- **EDR** - endpoint detection and response.
+- **FIM** - file integrity monitoring.
+- **IAM** - identity and access management.
+- **Immutable backup** - a copy that cannot be altered or deleted for a retention period.
+- **Least privilege** - the minimum access for the task, time-bound where possible.
+- **MFA** - multi-factor authentication; prefer phishing-resistant factors.
+- **MSP/MSSP** - managed (security) service provider.
+- **Ransomware** - malware that encrypts data and demands payment; assume exfiltration too.
+- **Risk register** - the living list of risks, scores, owners and treatments.
+- **SIEM** - security information and event management; centralised log search and alerting.
+- **SLA** - the time commitment to fix something.
+- **Zero trust** - no implicit trust from network location; verify every request.
 
 ## References and further reading
 
