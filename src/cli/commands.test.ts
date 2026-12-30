@@ -111,3 +111,27 @@ describe("cli command modules", () => {
     expect(findings[0]?.firstSeen).toBe(started)
   })
 })
+
+describe("attack flag usage", () => {
+  it("refuses --attack-spec on a path target", async () => {
+    const { root, targetDir } = workspace()
+    const code = await scan(
+      parseArgs(["--target", targetDir, "--plugin", "demo", "--attack-spec", "spec.json", "--allow-active"]),
+      root,
+    )
+    expect(code).toBe(1)
+  })
+
+  it("ignores a configured plugins.args.attack when the attack plugin is not runnable", async () => {
+    const { root, targetDir } = workspace()
+    fs.writeFileSync(
+      path.join(root, "openscan.config.json"),
+      JSON.stringify({ plugins: { enable: ["demo"], args: { attack: ["spec.json"] } } }),
+    )
+    const code = await scan(
+      parseArgs(["--target", targetDir, "--plugin", "demo", "--format", "json", "--output", path.join(root, "out.json")]),
+      root,
+    )
+    expect(code).toBe(0)
+  })
+})

@@ -154,6 +154,10 @@ export interface RunContext {
    * is a reference). Opt in by spreading it into `exec`; never log it.
    */
   resolvedArgs: readonly string[]
+  /** The config root a `{file:path}` payload reference resolves against (optional, additive). */
+  root?: string
+  /** Whether credentialed consent was granted for this run (`--allow-credentialed`). */
+  allowCredentialed?: boolean
   signal: AbortSignal
   exec(
     command: string,

@@ -177,3 +177,27 @@ it("allows an operator-chosen output directory behind a symlink outside the root
   expect(code).toBe(0)
   expect(fs.existsSync(path.join(real, "x", "index.json"))).toBe(true)
 })
+
+describe("attack spec pass-through", () => {
+  it("forwards --attack-spec to each per-target scan", async () => {
+    const root = tempDir()
+    const targetsFile = path.join(root, "targets.txt")
+    fs.writeFileSync(targetsFile, "http://127.0.0.1:1/\nhttp://127.0.0.1:2/\n")
+    const seen: (string | undefined)[] = []
+    const code = await reportCommand(
+      parseArgs([
+        "--targets", targetsFile, "--plugin", "attack", "--attack-spec", "spec.json", "--allow-active",
+        "--output-dir", path.join(root, "out"),
+      ]),
+      root,
+      {
+        scan: async (args) => {
+          seen.push(last(args, "attack-spec"))
+          return 0
+        },
+      },
+    )
+    expect(code).toBe(0)
+    expect(seen).toEqual(["spec.json", "spec.json"])
+  })
+})

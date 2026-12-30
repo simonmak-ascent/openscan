@@ -137,7 +137,7 @@ openscan scan --target <dir|url|host:name> [--plugin <id>]... [--preset owasp-l1
      [--format json|sarif|pdf] [--output <file>] [--sort relevance|severity] [--explain]
      [--fail-on <severity>] [--fail-on-new <severity>] [--changed-only <git-range>] [--authorization <file>]
      [--scope-note <text>] [--scope-owner <who>] [--allow-active] [--allow-credentialed]
-     [--allow-remote] [--max-duration <ms>] [--api-spec <path|url>]
+     [--allow-remote] [--max-duration <ms>] [--api-spec <path|url>] [--attack-spec <file>]
 openscan report --targets <file> [--format json|sarif|pdf] [--output-dir <dir>] [--keep-going]
 openscan doctor [--json]
 openscan plugins list [--json] | plugins validate <dir> | plugins init <id>

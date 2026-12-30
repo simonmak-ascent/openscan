@@ -3,7 +3,7 @@
  * `pnpm typecheck` and exercises the documented manifest/finding shapes at compile time.
  */
 import { describe, expect, it } from "vitest"
-import type { PluginManifest, RawFinding, SecurityPlugin } from "./plugin.ts"
+import type { PluginManifest, RawFinding, RunContext, SecurityPlugin } from "./plugin.ts"
 
 const manifest: PluginManifest = {
   schemaVersion: 1,
@@ -35,6 +35,14 @@ const plugin: SecurityPlugin = {
 }
 
 describe("plugin contract", () => {
+  it("RunContext carries optional root and allowCredentialed fields", () => {
+    const empty: Pick<RunContext, "root" | "allowCredentialed"> = {}
+    const set: Pick<RunContext, "root" | "allowCredentialed"> = { root: "/repo", allowCredentialed: true }
+    expect(empty).toEqual({})
+    expect(set.root).toBe("/repo")
+    expect(set.allowCredentialed).toBe(true)
+  })
+
   it("accepts a code plugin whose manifest follows the documented shape", () => {
     expect(plugin.manifest.id).toMatch(/^[a-z][a-z0-9-]*$/)
     expect(plugin.manifest.schemaVersion).toBe(1)

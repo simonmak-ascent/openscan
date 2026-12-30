@@ -3,9 +3,10 @@ import os from "node:os"
 import path from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 
+import type { Target } from "../core/plugin.ts"
 import type { RegisteredPlugin } from "../core/registry.ts"
 import { OpenscanConfigSchema } from "../core/schema.ts"
-import { dastPluginArgs, referencePreflight } from "./plugin-args.ts"
+import { attackPluginArgs, dastPluginArgs, referencePreflight } from "./plugin-args.ts"
 
 const scratch: string[] = []
 afterEach(() => {
@@ -107,5 +108,113 @@ describe("reference preflight", () => {
       referencePreflight({ demo: ["{env:OPENSCAN_PREFLIGHT_TOKEN}"] }, [plugin("demo", "disabled")], root, true),
     ).toBeUndefined()
     expect(referencePreflight({ demo: ["{env:OPENSCAN_PREFLIGHT_TOKEN}"] }, [], root, true)).toBeUndefined()
+  })
+})
+
+function writeSpec(root: string, name: string, overrides: Record<string, unknown> = {}): string {
+  const spec = {
+    schemaVersion: 1,
+    name: "probe",
+    request: { method: "GET", url: "http://127.0.0.1:8080/probe?q=§a§" },
+    payloads: { a: ["1"] },
+    mode: "pitchfork",
+    ...overrides,
+  }
+  const file = path.join(root, name)
+  fs.writeFileSync(file, JSON.stringify(spec))
+  return file
+}
+
+const attackTarget = (url = "http://127.0.0.1:8080/x"): Target => ({ id: "t", kind: "url", url })
+
+describe("attack plugin args", () => {
+  it("refuses a bare flag, a non-URL target and a run without the attack plugin", () => {
+    const root = tempRoot()
+    expect(attackPluginArgs({}, [plugin("attack")], root, "true", false, attackTarget()).error).toBe(
+      "--attack-spec needs a file",
+    )
+    const pathTarget: Target = { id: "t", kind: "path", path: root }
+    expect(attackPluginArgs({}, [plugin("attack")], root, "spec.json", false, pathTarget).error).toContain(
+      "needs a URL target",
+    )
+    expect(attackPluginArgs({}, [plugin("nuclei")], root, "spec.json", false, attackTarget()).error).toContain(
+      "attack plugin enabled",
+    )
+  })
+
+  it("resolves the flag path against the root, prepends it and returns the template URL", () => {
+    const root = tempRoot()
+    writeSpec(root, "spec.json")
+    const result = attackPluginArgs({ attack: ["extra"] }, [plugin("attack")], root, "spec.json", false, attackTarget())
+    expect(result.error).toBeUndefined()
+    expect(result.args.attack).toEqual([path.join(root, "spec.json"), "extra"])
+    expect(result.templateUrl).toBe("http://127.0.0.1:8080/probe?q=§a§")
+  })
+
+  it("validates a config/policy supplied spec too, including its origin", () => {
+    const root = tempRoot()
+    writeSpec(root, "spec.json")
+    const ok = attackPluginArgs({ attack: ["spec.json"] }, [plugin("attack")], root, undefined, false, attackTarget())
+    expect(ok.error).toBeUndefined()
+    expect(ok.args.attack).toEqual(["spec.json"])
+    expect(ok.templateUrl).toBe("http://127.0.0.1:8080/probe?q=§a§")
+
+    writeSpec(root, "other.json", { request: { method: "GET", url: "http://127.0.0.1:1/probe?q=§a§" } })
+    const mismatch = attackPluginArgs({ attack: ["other.json"] }, [plugin("attack")], root, undefined, false, attackTarget())
+    expect(mismatch.error).toContain("does not match target origin")
+  })
+
+  it("requires a spec, loads it and refuses a bad one", () => {
+    const root = tempRoot()
+    expect(attackPluginArgs({}, [plugin("attack")], root, undefined, false, attackTarget()).error).toContain(
+      "needs a spec",
+    )
+    expect(attackPluginArgs({}, [plugin("attack")], root, "absent.json", false, attackTarget()).error).toContain(
+      "not found",
+    )
+    fs.writeFileSync(path.join(root, "bad.json"), "{not json")
+    expect(attackPluginArgs({}, [plugin("attack")], root, "bad.json", false, attackTarget()).error).toContain(
+      "not valid JSON",
+    )
+    expect(attackPluginArgs({}, [plugin("nuclei")], root, undefined, false, attackTarget())).toEqual({ args: {} })
+  })
+
+  it("gates payload references on credentialed consent and their availability", () => {
+    const root = tempRoot()
+    writeSpec(root, "ref.json", {
+      request: { method: "GET", url: "http://127.0.0.1:8080/probe", headers: { "x-token": "§a§" } },
+      payloads: { a: ["{env:ATTACK_PREFLIGHT_TOKEN}"] },
+    })
+    delete process.env.ATTACK_PREFLIGHT_TOKEN
+    try {
+      expect(attackPluginArgs({}, [plugin("attack")], root, "ref.json", false, attackTarget()).error).toContain(
+        "--allow-credentialed",
+      )
+      expect(attackPluginArgs({}, [plugin("attack")], root, "ref.json", true, attackTarget()).error).toContain(
+        "{env:ATTACK_PREFLIGHT_TOKEN}",
+      )
+      process.env.ATTACK_PREFLIGHT_TOKEN = "tok"
+      expect(attackPluginArgs({}, [plugin("attack")], root, "ref.json", true, attackTarget()).error).toBeUndefined()
+    } finally {
+      delete process.env.ATTACK_PREFLIGHT_TOKEN
+    }
+  })
+
+  it("refuses an origin mismatch and an over-cap plan before any run", () => {
+    const root = tempRoot()
+    writeSpec(root, "spec.json")
+    const mismatch = attackPluginArgs({}, [plugin("attack")], root, "spec.json", false, attackTarget("http://127.0.0.1:9090/x"))
+    expect(mismatch.error).toContain("does not match target origin")
+
+    writeSpec(root, "huge.json", {
+      request: { method: "GET", url: "http://127.0.0.1:8080/probe?a=§a§&b=§b§" },
+      payloads: {
+        a: Array.from({ length: 101 }, (_, i) => `a${i}`),
+        b: Array.from({ length: 101 }, (_, i) => `b${i}`),
+      },
+      mode: "cluster-bomb",
+    })
+    const huge = attackPluginArgs({}, [plugin("attack")], root, "huge.json", false, attackTarget())
+    expect(huge.error).toContain("exceeds 10000 requests")
   })
 })

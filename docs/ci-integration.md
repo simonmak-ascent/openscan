@@ -49,6 +49,16 @@ DAST plugins such as `nuclei` and `zap-baseline` send traffic and need `--allow-
 non-loopback URL needs `--allow-remote`. Only scan targets you are authorised to test. The lab
 target is deliberately vulnerable and must never be deployed.
 
+```bash
+# A templated request attack (sniper/battering-ram/pitchfork/cluster-bomb) from a JSON spec
+node src/cli.ts scan --target https://staging.example --plugin attack \
+  --attack-spec attack-spec.json --allow-active --format json --output attack.json
+```
+
+`--attack-spec <file>` is also forwarded by `report --targets` to each per-target scan; every row's
+URL origin must equal the spec's template origin or that row fails the preflight (see
+`docs/plugins.md`).
+
 ## Example GitHub Actions step (operator-gated, unverified externally)
 
 The snippet below is an example only; no workflow is committed to this repository and the upload
@@ -76,4 +86,5 @@ exists, every finding counts as new (fail closed) rather than passing silently. 
 read from the run store under `.openscan/`: keep it on the operator's side, and never commit it or
 restore it from an untrusted cache. `retest <runId>` replays a finished run's plugin set against
 the recorded target, which is the natural retest step after a fix (consent flags are forwarded,
-e.g. `retest <runId> --allow-active`).
+e.g. `retest <runId> --allow-active`). `retest` forwards `--attack-spec <file>` too, so supply it
+again alongside the consent flags when the run used the `attack` plugin.

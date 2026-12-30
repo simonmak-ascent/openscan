@@ -71,7 +71,7 @@ export async function reportCommand(
   for (const flag of ["allow-active", "allow-credentialed", "allow-remote"]) {
     if (flagOn(args, flag)) passThrough.push(`--${flag}`)
   }
-  for (const flag of ["preset", "policy", "api-spec", "sort", "fail-on", "fail-on-new", "concurrency", "max-duration"]) {
+  for (const flag of ["preset", "policy", "api-spec", "attack-spec", "sort", "fail-on", "fail-on-new", "concurrency", "max-duration"]) {
     const value = last(args, flag)
     if (value !== undefined) passThrough.push(`--${flag}`, value)
   }
