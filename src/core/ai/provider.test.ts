@@ -18,8 +18,10 @@ describe("isLoopbackUrl", () => {
   it("accepts loopback http(s) endpoints only", () => {
     const matrix: [string, boolean][] = [
       ["http://127.0.0.1:11434/v1", true],
+      ["http://127.0.0.2:8080/v1", true],
       ["http://127.9.9.9:8080", true],
       ["http://localhost:1234/v1", true],
+      ["http://LOCALHOST:1234/v1", true],
       ["http://[::1]:8000/v1", true],
       ["http://10.0.0.1:8000/v1", false],
       ["http://127.evil.example/v1", false],

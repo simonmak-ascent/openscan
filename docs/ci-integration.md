@@ -39,6 +39,9 @@ run). `relevance` sorting uses `newSinceBaseline` as the last tie-breaker, not t
 compare two runs explicitly, use `node src/cli.ts compare <runA> <runB> [--json]`, which reports
 new, fixed and unchanged findings by fingerprint. For a new-findings-only gate, read the JSON
 report's `newSinceBaseline` field in your CI script; there is no hosted service or hidden state.
+In SARIF, a result carries `baselineState` (`new`/`unchanged`) only when a baseline run exists, and
+findings suppressed by `triage.suppress` appear as results with a `suppressions` entry from `scan`
+(`report --targets --format sarif` carries only the suppressed count).
 
 ## Commands
 

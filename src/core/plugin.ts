@@ -92,6 +92,10 @@ export interface CommandSpec {
   argv: string[]
   /** Default "work". */
   cwd?: "target" | "work"
+  /** Copy only these plain target-root files into an isolated cwd (no target workspace config). */
+  isolatedFiles?: string[]
+  /** Environment values merged into the child env. */
+  envValues?: Record<string, string>
   parser: ParserId
   /** Default { findings: [0] }. */
   exitCodes?: { findings?: number[]; fatal?: number[] }
@@ -122,6 +126,8 @@ export interface PluginManifest {
   env?: string[]
   /** Run alone (DAST, lab suite). */
   exclusive?: boolean
+  /** Never read or write the scan cache for this adapter's raw stdout. */
+  cacheExcluded?: boolean
   /** Back-links to the upstream tool (objective 5). */
   links?: PluginLinks
   /** One sentence on what OpenScan adds on top of the tool itself (objective 6). */

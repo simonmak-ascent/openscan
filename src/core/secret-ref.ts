@@ -76,27 +76,43 @@ export function secretRefSyntaxProblem(value: string): string | undefined {
 
 function readFileRef(name: string, options: SecretRefOptions): string {
   const maxFileBytes = options.maxFileBytes ?? MAX_SECRET_FILE_BYTES
-  const file = path.resolve(options.root, name)
-  let stat: fs.Stats
+  const ref = `{file:${name}}`
+  let rootReal: string
+  let real: string
   try {
-    stat = fs.statSync(file)
+    rootReal = fs.realpathSync(path.resolve(options.root))
+    real = fs.realpathSync(path.resolve(options.root, name))
   } catch {
-    throw new SecretRefError(`secret reference {file:${name}} is unreadable`)
+    throw new SecretRefError(`secret reference ${ref} is unreadable`)
   }
-  if (!stat.isFile()) throw new SecretRefError(`secret reference {file:${name}} is not a regular file`)
-  if (stat.size > maxFileBytes) {
-    throw new SecretRefError(`secret reference {file:${name}} is larger than ${maxFileBytes} bytes`)
+  if (real !== rootReal && !real.startsWith(rootReal + path.sep)) {
+    throw new SecretRefError(`secret reference ${ref} resolves outside the config root`)
   }
   let content: string
   try {
-    content = (options.readFile ?? ((path: string) => fs.readFileSync(path, "utf8")))(file)
-  } catch {
-    throw new SecretRefError(`secret reference {file:${name}} is unreadable`)
+    // O_NONBLOCK: a FIFO inside the root must not block the open before the regular-file check.
+    const fd = fs.openSync(
+      real,
+      fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK,
+    )
+    try {
+      const stat = fs.fstatSync(fd)
+      if (!stat.isFile()) throw new SecretRefError(`secret reference ${ref} is not a regular file`)
+      if (stat.size > maxFileBytes) {
+        throw new SecretRefError(`secret reference ${ref} is larger than ${maxFileBytes} bytes`)
+      }
+      content = options.readFile === undefined ? fs.readFileSync(fd, "utf8") : options.readFile(real)
+    } finally {
+      fs.closeSync(fd)
+    }
+  } catch (error) {
+    if (error instanceof SecretRefError) throw error
+    throw new SecretRefError(`secret reference ${ref} is unreadable`)
   }
-  if (content.includes("\0")) throw new SecretRefError(`secret reference {file:${name}} contains NUL`)
+  if (content.includes("\0")) throw new SecretRefError(`secret reference ${ref} contains NUL`)
   // Exactly one trailing line ending is the file's, not the secret's.
   const trimmed = content.replace(/\r?\n$/, "")
-  if (trimmed === "") throw new SecretRefError(`secret reference {file:${name}} is empty`)
+  if (trimmed === "") throw new SecretRefError(`secret reference ${ref} is empty`)
   return trimmed
 }
 

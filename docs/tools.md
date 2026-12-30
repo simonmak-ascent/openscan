@@ -79,6 +79,10 @@ Related pages: [OWASP Top 10:2025 mapping](owasp-top10-2025.html) ·
 | [kubera](https://github.com/dmdhrumilmistry/kubera) | secrets | `kubera` | release binary | `sarif` (shared) | no |
 | [spotbugs](https://spotbugs.github.io) | sast | `spotbugs` | SpotBugs release + Find Security Bugs jar (needs a JRE) | `sarif` (shared, code plugin) | no |
 
+Adapters whose raw stdout can echo source or secrets carry `"cacheExcluded": true` (bandit,
+semgrep, opengrep, njsscan, gosec, devskim, psalm) and are never read from or written to the
+incremental cache; their reporting capabilities are unchanged (`sast`).
+
 ```mermaid
 pie showData
   title Command adapters: default-enabled vs opt-in (45)
@@ -161,12 +165,13 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  T["path target (workspace root)"] --> CMD["pnpm audit --json<br/>cwd: target · findings exits: 0, 1"]
+  T["path target (manifest + lockfile)"] --> ISO["isolated cwd<br/>copied package/lockfile · empty npmrc"]
+  ISO --> CMD["pnpm audit --json<br/>pinned public registry · findings exits: 0, 1"]
   CMD --> OUT["JSON advisories"]
   OUT --> P["pnpm-audit-json parser<br/>critical→critical · high→high · moderate→medium · low→low"]
   P --> F["RawFinding<br/>no extra binary needed"]
   F --> N["shared severity scale<br/>CWE → OWASP Top 10:2025"]
-  CMD -.-> NET["queries the npm registry"]
+  CMD -.-> NET["queries the pinned npm registry"]
 ```
 
 ### nuclei — DAST

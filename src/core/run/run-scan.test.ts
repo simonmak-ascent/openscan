@@ -88,6 +88,36 @@ describe("runScan", () => {
     )
   })
 
+  it("removes the run directory it created when the run throws, and keeps a completed one", async () => {
+    const root = tempDir()
+    const plugin = fixture(
+      root,
+      manifest("vanishing", {
+        command: {
+          argv: ["node", "-e", `process.stdout.write(${JSON.stringify(sarifWithOneResult)})`],
+          parser: "sarif",
+        },
+      }),
+    )
+    fs.rmSync(path.join(plugin.dir, "plugin.json"))
+    await expect(runScan(options(root, [plugin]))).rejects.toThrow()
+    const runsDir = path.join(root, ".openscan", "runs")
+    expect(fs.existsSync(runsDir) ? fs.readdirSync(runsDir) : []).toEqual([])
+
+    const root2 = tempDir()
+    const ok = fixture(
+      root2,
+      manifest("kept", {
+        command: {
+          argv: ["node", "-e", `process.stdout.write(${JSON.stringify(sarifWithOneResult)})`],
+          parser: "sarif",
+        },
+      }),
+    )
+    const result = await runScan(options(root2, [ok]))
+    expect(fs.existsSync(result.paths.dir)).toBe(true)
+  })
+
   it("marks a finding that already existed in the previous run", async () => {
     const root = tempDir()
     const plugin = fixture(

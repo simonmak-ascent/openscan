@@ -3,7 +3,7 @@
   "id": "pnpm-audit",
   "name": "pnpm audit",
   "version": "0.1.0",
-  "description": "Runs pnpm's own advisory audit against the target workspace; needs no extra binary and maps advisories to the shared scale.",
+  "description": "Runs pnpm's own advisory audit from an isolated work directory (copied manifest and lockfile, pinned public registry, no target .npmrc); needs no extra binary and maps advisories to the shared scale.",
   "kind": "command",
   "capabilities": ["dependencies"],
   "targets": ["path"],
@@ -19,10 +19,13 @@
     "repository": "https://github.com/pnpm/pnpm",
     "license": "MIT"
   },
-  "valueAdd": "Runs inside the target workspace with no new binary and maps pnpm's advisories to the shared severity scale and schema.",
+  "valueAdd": "Runs without a new binary in an isolated work directory with a pinned public registry and maps pnpm's advisories to the shared severity scale and schema.",
   "command": {
     "argv": ["pnpm", "audit", "--json"],
-    "cwd": "target",
+    "isolatedFiles": ["package.json", "pnpm-lock.yaml", "package-lock.json", "npm-shrinkwrap.json"],
+    "envValues": {
+      "npm_config_registry": "https://registry.npmjs.org/"
+    },
     "parser": "pnpm-audit-json",
     "exitCodes": {
       "findings": [0, 1]

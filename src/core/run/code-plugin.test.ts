@@ -96,6 +96,17 @@ describe("runCodePlugin", () => {
     expect(ctx.options.root).toBeTruthy()
   })
 
+  it("refuses an entry that resolves outside its plugin directory", async () => {
+    const ctx = input('export default { async run() { return [] } }\n')
+    fs.writeFileSync(
+      path.join(ctx.options.root, "outside.ts"),
+      'export default { async run() { return [] } }\n',
+    )
+    ctx.plugin.manifest.entry = "../../outside.ts"
+    await expect(runCodePlugin(ctx)).rejects.toThrow(/outside its plugin directory/)
+    ctx.trace.close()
+  })
+
   it("classifies an already-aborted run as an error without invoking the plugin", async () => {
     const controller = new AbortController()
     controller.abort()

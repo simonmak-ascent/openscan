@@ -1,3 +1,5 @@
+import fs from "node:fs"
+import path from "node:path"
 import { describe, expect, it } from "vitest"
 
 import type { Finding } from "../findings.ts"
@@ -208,5 +210,39 @@ describe("selectFindings", () => {
       "a",
       "c",
     ])
+  })
+})
+
+describe("the AI egress contract", () => {
+  it("projects only the whitelisted keys, redacted and capped, with no evidence or code field", () => {
+    const projected = projectFinding(FINDING)
+    expect(Object.keys(projected).sort()).toEqual([
+      "confidence",
+      "cwe",
+      "id",
+      "location",
+      "message",
+      "owasp",
+      "plugin",
+      "remediation",
+      "rule",
+      "severity",
+      "title",
+    ])
+    const json = JSON.stringify(projected)
+    expect(json).not.toContain("GITHUB_TOKEN")
+    expect(json).not.toContain("semgrep/stdout.log")
+    expect(json).not.toMatch(/stdout|stderr|evidence|workDir|sourceText/)
+  })
+
+  it("documents that finding prose post-redaction is sent and source files are never read", () => {
+    const doc = fs.readFileSync(
+      path.resolve(import.meta.dirname, "..", "..", "..", "docs", "ai-assistance.md"),
+      "utf8",
+    )
+    expect(doc).toContain("Finding prose is sent after redaction and may contain tool-derived excerpts")
+    expect(doc).not.toContain(
+      "Never sent: evidence files, `stdout.log`/`stderr.log`, work directories, source excerpts",
+    )
   })
 })

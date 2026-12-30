@@ -12,11 +12,21 @@ const manifest = PluginManifestSchema.parse(
 )
 
 describe("pnpm-audit adapter", () => {
-  it("runs in the target directory and needs no new binary", () => {
+  it("runs in an isolated work directory with a pinned registry and needs no new binary", () => {
     expect(manifest.id).toBe("pnpm-audit")
     expect(manifest.kind).toBe("command")
-    if (manifest.kind === "command") expect(manifest.command.cwd).toBe("target")
+    if (manifest.kind === "command") {
+      expect(manifest.command.cwd).toBeUndefined()
+      expect(manifest.command.isolatedFiles).toEqual([
+        "package.json",
+        "pnpm-lock.yaml",
+        "package-lock.json",
+        "npm-shrinkwrap.json",
+      ])
+      expect(manifest.command.envValues).toEqual({ npm_config_registry: "https://registry.npmjs.org/" })
+    }
     expect(manifest.requires?.binaries).toEqual(["pnpm"])
+    expect(manifest.description).toContain("isolated work directory")
   })
 
   it("wires the pnpm-audit-json parser", () => {

@@ -201,3 +201,56 @@ describe("attack spec pass-through", () => {
     expect(seen).toEqual(["spec.json", "spec.json"])
   })
 })
+
+describe("SARIF for report --targets", () => {
+  it("carries only the suppressed count and no suppression results", async () => {
+    const root = tempDir()
+    const targetsFile = path.join(root, "targets.txt")
+    fs.writeFileSync(targetsFile, "http://127.0.0.1:1/\n")
+    const outDir = path.join(root, "out")
+    const report = {
+      runId: "20261231T000000Z-aaaaaa",
+      target: { id: "t", kind: "url", url: "http://127.0.0.1:1/" },
+      summary: { total: 1, bySeverity: { high: 1 }, suppressed: 1, outsideDiff: 0 },
+      tools: [],
+      findings: [
+        {
+          id: "a".repeat(64),
+          plugin: "demo",
+          rule: "r1",
+          title: "one",
+          message: "one",
+          severity: "high",
+          location: { file: "a.ts", line: 1 },
+          cwe: [],
+          evidence: [],
+          corroboration: 1,
+        },
+      ],
+    }
+    const { code } = await capture(() =>
+      reportCommand(
+        parseArgs(["--targets", targetsFile, "--format", "sarif", "--output-dir", outDir]),
+        root,
+        {
+          scan: async (scanArgs) => {
+            fs.writeFileSync(last(scanArgs, "output")!, JSON.stringify(report))
+            const traceDir = path.join(root, ".openscan", "runs", report.runId)
+            fs.mkdirSync(traceDir, { recursive: true })
+            fs.writeFileSync(path.join(traceDir, "trace.jsonl"), "")
+            return 0
+          },
+        },
+      ),
+    )
+    expect(code).toBe(0)
+    const sarifFile = fs.readdirSync(outDir).find((name) => name.endsWith(".sarif.json"))
+    expect(sarifFile).toBeDefined()
+    const sarif = JSON.parse(fs.readFileSync(path.join(outDir, sarifFile!), "utf8")) as {
+      runs: { properties: { suppressed: number }; results: { ruleId: string; suppressions?: unknown[] }[] }[]
+    }
+    expect(sarif.runs[0]?.properties.suppressed).toBe(1)
+    expect(sarif.runs[0]?.results.map((entry) => entry.ruleId)).toEqual(["demo.r1"])
+    expect(sarif.runs[0]?.results.every((entry) => entry.suppressions === undefined)).toBe(true)
+  })
+})

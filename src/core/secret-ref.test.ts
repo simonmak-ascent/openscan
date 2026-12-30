@@ -116,6 +116,35 @@ describe("secret reference resolution", () => {
   })
 })
 
+describe("secret reference containment", () => {
+  it("keeps file references inside the config root and refuses absolute and symlink escapes", () => {
+    const root = tempRoot()
+    const outside = tempRoot()
+    fs.writeFileSync(path.join(root, "inside.txt"), "inside-value\n")
+    fs.writeFileSync(path.join(outside, "secret.txt"), "OUTSIDE-SENTINEL\n")
+    fs.symlinkSync(path.join(outside, "secret.txt"), path.join(root, "escape.txt"))
+    fs.symlinkSync(path.join(root, "inside.txt"), path.join(root, "inside-link.txt"))
+
+    expect(resolveSecretRefs("{file:inside.txt}", { env, root })).toBe("inside-value")
+    expect(resolveSecretRefs("{file:inside-link.txt}", { env, root })).toBe("inside-value")
+    for (const ref of [
+      `{file:../${path.basename(outside)}/secret.txt}`,
+      `{file:${path.join(outside, "secret.txt")}}`,
+      "{file:escape.txt}",
+    ]) {
+      let caught: Error | undefined
+      try {
+        resolveSecretRefs(ref, { env, root })
+      } catch (error) {
+        caught = error as Error
+      }
+      expect(caught, ref).toBeInstanceOf(SecretRefError)
+      expect(caught?.message, ref).toMatch(/outside the config root/)
+      expect(caught?.message, ref).not.toContain("OUTSIDE-SENTINEL")
+    }
+  })
+})
+
 describe("secret reference availability", () => {
   it("reports the same failures resolution would raise", () => {
     const root = tempRoot()

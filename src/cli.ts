@@ -13,6 +13,7 @@ import { has, numberFlag, parseArgs, type ParsedArgs } from "./core/args.ts"
 import { reportCommand } from "./core/report/batch-command.ts"
 import { compareFindings } from "./core/compare.ts"
 import { ConfigError, loadConfig } from "./core/config.ts"
+import { isValidRunId } from "./core/evidence.ts"
 import { buildDoctorReport, formatDoctorTable } from "./core/doctor.ts"
 import { RegistryError, registryFromConfig } from "./core/registry.ts"
 import { readTrace } from "./core/trace.ts"
@@ -23,6 +24,7 @@ import { aiCommand } from "./cli/ai-command.ts"
 import { scan } from "./cli/scan-command.ts"
 import { retest } from "./cli/retest-command.ts"
 import { replayCommand } from "./cli/replay-command.ts"
+import { OPENSCAN_VERSION } from "./core/version.ts"
 import { DEFAULT_PORT, startServer } from "./web/server.ts"
 
 export { parseArgs, type ParsedArgs } from "./core/args.ts"
@@ -187,6 +189,10 @@ function traceCommand(args: ParsedArgs, root: string): number {
     console.error("trace: a run id is required (see .openscan/runs/)")
     return 1
   }
+  if (!isValidRunId(id)) {
+    console.error("trace: invalid run id")
+    return 1
+  }
   const file = path.join(root, ".openscan", "runs", id, "trace.jsonl")
   if (!fs.existsSync(file)) {
     console.error(`trace: no such run ${id}`)
@@ -257,6 +263,7 @@ export function help(): string {
     "  doctor [--json]           every tool's availability and version (installs nothing)",
     "  config validate",
     "  serve [--port 3001]",
+    "  --version, -V            print the version and exit",
     "",
     "OpenScan plugins are trusted local code. Only enable plugins you have reviewed.",
     "A plugin runs with your full user privileges; OpenScan is not a sandbox.",
@@ -266,6 +273,10 @@ export function help(): string {
 }
 
 export async function main(argv: string[], root: string = process.cwd()): Promise<number> {
+  if (argv.length === 1 && (argv[0] === "--version" || argv[0] === "-V")) {
+    console.log(OPENSCAN_VERSION)
+    return 0
+  }
   const args = parseArgs(argv)
   const [command, sub] = args.command
   try {

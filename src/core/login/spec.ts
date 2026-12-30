@@ -156,11 +156,22 @@ const RequestSchema = z
   })
   .strict()
 
+const TotpSchema = z
+  .object({
+    name: z.string().regex(PLACEHOLDER_NAME, "must be a variable name"),
+    secret: z.string().min(1).max(500),
+    digits: z.number().int().min(6).max(8).optional(),
+    period: z.number().int().min(1).max(300).optional(),
+    algorithm: z.enum(["sha1", "sha256", "sha512"]).optional(),
+  })
+  .strict()
+
 const StepSchema = z
   .object({
     request: RequestSchema,
     expect: ExpectSchema,
     extract: z.array(ExtractSchema).max(MAX_LOGIN_EXTRACTS).optional(),
+    totp: TotpSchema.optional(),
   })
   .strict()
 
@@ -195,6 +206,25 @@ const LoginSpecSchema = z
           path: [...at, "request", "url"],
           message: "a placeholder is not allowed in the URL authority",
         })
+      }
+      if (step.totp !== undefined) {
+        const refs = collectSecretRefs(step.totp.secret)
+        if (refs.length !== 1 || refs[0]!.raw !== step.totp.secret) {
+          ctx.addIssue({
+            code: "custom",
+            path: [...at, "totp", "secret"],
+            message: "must be exactly one {env:NAME} or {file:path} reference",
+          })
+        }
+        if (declared.has(step.totp.name)) {
+          ctx.addIssue({
+            code: "custom",
+            path: [...at, "totp"],
+            message: `variable ${step.totp.name} is declared twice`,
+          })
+        }
+        declared.add(step.totp.name)
+        available.add(step.totp.name)
       }
       const fields: [string, string[]][] = [
         ["url", [request.url]],
@@ -275,7 +305,10 @@ export function loadLoginSpec(file: string): LoginSpec {
 /** Sorted names of every variable the descriptor declares. */
 export function declaredVariableNames(spec: LoginSpec): string[] {
   const names = new Set<string>()
-  for (const step of spec.steps) for (const extract of step.extract ?? []) names.add(extract.name)
+  for (const step of spec.steps) {
+    for (const extract of step.extract ?? []) names.add(extract.name)
+    if (step.totp !== undefined) names.add(step.totp.name)
+  }
   return [...names].sort()
 }
 
@@ -289,6 +322,7 @@ export function loginSpecFields(spec: LoginSpec): [string, string][] {
       fields.push([`${stepLabel} header ${name}`, value])
     }
     if (step.request.body !== undefined) fields.push([`${stepLabel} body`, step.request.body])
+    if (step.totp !== undefined) fields.push([`${stepLabel} totp secret`, step.totp.secret])
   }
   return fields
 }

@@ -6,6 +6,7 @@
  */
 import { z } from "zod"
 
+import { isLoopbackHostname } from "../target.ts"
 import type { ProjectedFinding } from "./projection.ts"
 import {
   AI_LIMITS,
@@ -33,9 +34,7 @@ export class AiProviderError extends Error {
   }
 }
 
-const LOOPBACK_HOSTNAMES = new Set(["localhost", "::1", "[::1]"])
-
-/** `127.*`, `localhost` or `::1` over http(s). Anything else is remote, including non-URLs. */
+/** `127.0.0.0/8`, `localhost` or `::1` over http(s); shares the target/scope loopback rule. */
 export function isLoopbackUrl(raw: string): boolean {
   let url: URL
   try {
@@ -44,15 +43,7 @@ export function isLoopbackUrl(raw: string): boolean {
     return false
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") return false
-  const hostname = url.hostname.toLowerCase()
-  if (LOOPBACK_HOSTNAMES.has(hostname)) return true
-  // Only a real IPv4 literal in 127/8 is loopback: "127.example.com" is a DNS name.
-  const octets = hostname.split(".")
-  return (
-    octets.length === 4 &&
-    octets[0] === "127" &&
-    octets.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255)
-  )
+  return isLoopbackHostname(url.hostname)
 }
 
 /** Throw before any request unless the endpoint is loopback or consent was given. */

@@ -150,14 +150,16 @@ openscan replay diff <replayA> <replayB> [--json]   # compare two recorded respo
 openscan ai explain <runId> [--json] [--base-url <url>] [--model <name>] [--api-key-env <NAME>]
 openscan config validate
 openscan serve [--port 3001]
+openscan --version   # print the version and exit (-V is the short form)
 ```
 
 `--changed-only <git-range>` keeps only findings on lines the range added (a review aid, not a
 scope control). `--fail-on <severity>` is the CI gate. `replay` is a manual single-request tool
 (no `--allow-active`; `--allow-remote` off loopback, `--authorization` bounds the resolved URL) and
 records under `.openscan/replays/` (gitignored, 0600, newest 100). `replay send --login <file>`
-runs a declarative login sequence first (credentialed consent required; the in-memory cookie jar
-and extracted variables feed the target request; the record carries a names-only login summary).
+runs a declarative login sequence first (credentialed consent required; a step may add a TOTP
+`totp` block with a `{env:}`/`{file:}` secret; the in-memory cookie jar and extracted variables
+feed the target request; the record carries a names-only login summary).
 Details for every flag are in the
 [CLI reference](https://simonmak-ascent.github.io/openscan/architecture.html) and the
 [CI integration guide](https://simonmak-ascent.github.io/openscan/ci-integration.html).

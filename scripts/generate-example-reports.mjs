@@ -298,6 +298,9 @@ function generate() {
     if (jsonObj.summary !== undefined) delete jsonObj.summary.changes
     writeFileSync(clean.json, `${JSON.stringify(jsonObj, null, 2)}\n`, "utf8")
     const sarifObj = rewriteStrings(JSON.parse(readFileSync(raw.sarif, "utf8")), reps)
+    for (const run of sarifObj.runs ?? []) {
+      for (const result of run.results ?? []) delete result.baselineState
+    }
     writeFileSync(clean.sarif, `${JSON.stringify(sarifObj, null, 2)}\n`, "utf8")
     writeFileSync(clean.pdf, rewritePdf(readFileSync(raw.pdf), reps))
     // Validate in temp before writing docs/examples; fail loudly rather than leave bad output.

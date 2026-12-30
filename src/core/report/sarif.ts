@@ -39,8 +39,13 @@ function precisionOf(confidence: number | undefined): "very-high" | "high" | "me
   return "low"
 }
 
-export function buildSarif(report: ScanReport, toolVersion: string = OPENSCAN_VERSION): unknown {
+export function buildSarif(
+  report: ScanReport,
+  toolVersion: string = OPENSCAN_VERSION,
+  suppressed: readonly Finding[] = [],
+): unknown {
   const toolsById = new Map((report.tools ?? []).map((tool) => [tool.id, tool]))
+  const suppressedIds = new Set(suppressed.map((finding) => finding.id))
   const rules = new Map<
     string,
     {
@@ -53,7 +58,7 @@ export function buildSarif(report: ScanReport, toolVersion: string = OPENSCAN_VE
   const cweIds = new Set<string>()
   const owaspIds = new Set<string>()
   const asvsIds = new Set<string>()
-  for (const finding of report.findings) {
+  for (const finding of [...report.findings, ...suppressed]) {
     for (const id of finding.cwe) cweIds.add(id)
     if (finding.owasp !== undefined) owaspIds.add(finding.owasp)
     for (const id of finding.asvs ?? []) asvsIds.add(id)
@@ -110,13 +115,20 @@ export function buildSarif(report: ScanReport, toolVersion: string = OPENSCAN_VE
           suppressed: report.summary.suppressed,
           outsideDiff: report.summary.outsideDiff,
         },
-        results: report.findings.map((finding) => {
+        results: [...report.findings, ...suppressed].map((finding) => {
           const tool = toolsById.get(finding.plugin)
           const codeFlows = finding.codeFlows ?? []
+          const isSuppressed = suppressedIds.has(finding.id)
           return {
             ruleId: ruleId(finding),
             level: sarifLevel(finding.severity),
             message: { text: finding.message },
+            ...(finding.newSinceBaseline === undefined
+              ? {}
+              : { baselineState: finding.newSinceBaseline ? "new" : "unchanged" }),
+            ...(isSuppressed
+              ? { suppressions: [{ kind: "external", justification: "suppressed by triage policy" }] }
+              : {}),
             locations: [
               {
                 physicalLocation: {
@@ -184,6 +196,6 @@ export function buildSarif(report: ScanReport, toolVersion: string = OPENSCAN_VE
   }
 }
 
-export function renderSarif(report: ScanReport): string {
-  return `${JSON.stringify(buildSarif(report), null, 2)}\n`
+export function renderSarif(report: ScanReport, suppressed: readonly Finding[] = []): string {
+  return `${JSON.stringify(buildSarif(report, OPENSCAN_VERSION, suppressed), null, 2)}\n`
 }

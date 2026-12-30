@@ -26,6 +26,13 @@ stdout.
 - one result per finding with level derived from severity (`critical`/`high` → `error`,
   `medium` → `warning`, `low`/`info` → `note`);
 - `partialFingerprints.openscanFingerprint` carrying the finding's stable fingerprint;
+- `baselineState` (`new` or `unchanged`) on a result only when a previous completed run for the
+  same target exists; a first scan omits it;
+- results for findings suppressed by a `triage.suppress` rule, each carrying
+  `suppressions: [{ kind: "external", justification: "suppressed by triage policy" }]` (the same
+  `--changed-only` scope applies as to kept findings). `report --targets --format sarif` renders
+  from the written JSON report, which excludes suppressed findings, so it carries only
+  `runs[0].properties.suppressed` and no `suppressions` results;
 - CWE, OWASP Top 10:2025 and OWASP ASVS taxonomies plus `tool` metadata on each result;
 - `codeFlows` from the source tool, when it reports them, preserved as thread flows with their locations and messages;
 - `runs[0].properties.tools` with the tool inventory.

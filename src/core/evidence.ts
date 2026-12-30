@@ -63,6 +63,11 @@ export function newRunId(now: Date = new Date()): string {
 /** A run id is a single path segment: same rule as the `compare` command. */
 const RUN_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 
+/** True when `runId` is a single safe path segment (the run store's id rule). */
+export function isValidRunId(runId: string): boolean {
+  return RUN_ID.test(runId)
+}
+
 /** The directory of an existing run, requiring its findings.json. Throws on an invalid id. */
 export function runDirectory(root: string, runId: string): string {
   if (!RUN_ID.test(runId)) throw new Error(`invalid run id ${runId}`)

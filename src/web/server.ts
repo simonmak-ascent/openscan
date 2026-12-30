@@ -25,25 +25,13 @@ import { firstSeen } from "../core/run/history.ts"
 import type { Target } from "../core/plugin.ts"
 import type { Finding } from "../core/findings.ts"
 import type { ToolInfo } from "../core/tools.ts"
+import { serveStatic } from "./static.ts"
 
 export const HOST = "127.0.0.1"
 export const DEFAULT_PORT = 3001
 export const WEB_HEADER = "x-openscan-request"
 
 const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "localhost", "[::1]"])
-const PUBLIC_FILES: Record<string, string> = {
-  "/": "index.html",
-  "/index.html": "index.html",
-  "/app.js": "app.js",
-  "/style.css": "style.css",
-  "/favicon.svg": "favicon.svg",
-}
-const CONTENT_TYPES: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".svg": "image/svg+xml",
-}
 const RUN_ID = /^[A-Za-z0-9._-]+$/
 
 export interface WebOptions {
@@ -246,21 +234,20 @@ function plugins(root: string): unknown[] {
   }))
 }
 
-function serveStatic(res: http.ServerResponse, pathname: string): boolean {
-  const name = PUBLIC_FILES[pathname]
-  if (name === undefined) return false
-  // UI assets travel with the code, not with the scanned workspace.
-  const file = path.join(import.meta.dirname, "public", name)
-  res.writeHead(200, {
-    "content-type": CONTENT_TYPES[path.extname(name)] ?? "application/octet-stream",
-    "x-content-type-options": "nosniff",
-  })
-  res.end(fs.readFileSync(file))
-  return true
+function parseTarget(raw: string | undefined): URL | undefined {
+  try {
+    return new URL(raw ?? "/", `http://${HOST}`)
+  } catch {
+    return undefined
+  }
 }
 
 async function handle(req: http.IncomingMessage, res: http.ServerResponse, options: WebOptions): Promise<void> {
-  const url = new URL(req.url ?? "/", `http://${HOST}`)
+  const url = parseTarget(req.url)
+  if (url === undefined) {
+    json(res, 400, { error: "bad request target" })
+    return
+  }
   const pathname = url.pathname
 
   if (pathname.startsWith("/api/")) {
@@ -277,6 +264,9 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse, optio
     }
   }
   if (req.method !== "GET") {
+    if (req.method === "HEAD" && !pathname.startsWith("/api/") && serveStatic(res, pathname, "HEAD")) {
+      return
+    }
     json(res, 405, { error: "this server is read-only" })
     return
   }
@@ -361,7 +351,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse, optio
     json(res, 404, { error: "not found", path: pathname })
     return
   }
-  if (serveStatic(res, pathname)) return
+  if (serveStatic(res, pathname, "GET")) return
   json(res, 404, { error: "not found", path: pathname })
 }
 
@@ -370,8 +360,9 @@ export function createWebServer(options: WebOptions): http.Server {
     // Every response, JSON and static: no inline script, no plugin content, no MIME sniffing.
     res.setHeader("Content-Security-Policy", "default-src 'self'; object-src 'none'")
     res.setHeader("X-Content-Type-Options", "nosniff")
-    handle(req, res, options).catch((error: unknown) => {
-      if (!res.headersSent) json(res, 500, { error: String(error) })
+    handle(req, res, options).catch(() => {
+      console.error("web: request failed")
+      if (!res.headersSent) json(res, 500, { error: "internal error" })
       else res.end()
     })
   })
