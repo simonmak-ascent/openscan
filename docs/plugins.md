@@ -246,3 +246,57 @@ Other DAST flags: `--api-spec <path|url>` passes a spec to `schemathesis` as its
 (the plugin must be enabled); `--fail-on-new <severity>` exits 2 only when a finding the baseline
 did not have is at or above the threshold; `retest <runId>` re-runs a finished run's plugin set
 against the same target (consent flags are forwarded, e.g. `retest <runId> --allow-active`).
+
+## Request attack (`--attack-spec <file>`)
+
+The built-in `attack` code plugin is an Intruder-equivalent request attack engine: it sends one
+templated HTTP request per payload combination, at a bounded concurrency and rate, and reports one
+`attack-hit` finding per response that passes its match/filter predicates. It is a DAST plugin
+(`--allow-active`, `--allow-remote` off loopback) and runs alone (`exclusive`). The spec is
+operator-authored JSON, `schemaVersion: 1`, at most 1 MiB:
+
+```json
+{ "schemaVersion": 1, "name": "login probe", "severity": "medium",
+  "request": { "method": "POST", "url": "https://app.example/login?u=§user§",
+               "headers": { "Content-Type": "application/json" }, "body": "{\"p\":§pass§}" },
+  "payloads": { "user": ["alice", "bob"], "pass": ["x", "y"] },
+  "mode": "cluster-bomb",
+  "rate": { "concurrency": 2, "ratePerSecond": 5, "timeoutMs": 10000 },
+  "match": { "status": [200], "bodyIncludes": ["token"] },
+  "filter": { "bodyIncludes": ["invalid"] } }
+```
+
+- **Markers** use Burp's `§name§` syntax and may appear only in the URL query string, header values
+  and the body — never in the scheme, host, port or path, and never in a header name. Every marker
+  must have a payload set and every payload set must be used.
+- **Modes**: `sniper` varies one marker occurrence at a time (the others are blank),
+  `battering-ram` writes one payload into every occurrence of a single marker,
+  `pitchfork` walks distinct markers in lockstep to the shortest set, and `cluster-bomb` is the
+  Cartesian product over distinct markers. A plan is refused above 10,000 requests.
+- **Match and filter**: a response is a hit when every declared `match` predicate is true (absent
+  `match` = true) and no declared `filter` predicate is true. Predicates are `status` (list),
+  `minLength`, `maxLength`, `bodyIncludes` (all listed strings), `bodyRegex` and `headerRegex`
+  (matched synchronously against the first 64 KiB; keep operator regexes simple, since a
+  catastrophic-backtracking pattern can stall the run). Regexes are validated when the spec loads.
+  `minLength` and `maxLength` compare against the bytes read, capped at 1 MiB, so a length
+  threshold above 1 MiB can never be met.
+- **Consent and scope**: the template URL's origin must equal the `--target` URL's origin; with
+  `--authorization` the template URL is decided as well, so the record's host, port and path bound
+  covers every request. Payloads may carry `{env:NAME}` / `{file:path}` secret references; they
+  need `--allow-credentialed` and are resolved per request. Reserved transport headers (`Host`,
+  `Content-Length`, `Transfer-Encoding`, `Connection`, `Expect`, `Upgrade`, `TE`) and the
+  `CONNECT`, `TRACE` and `TRACK` methods are refused.
+- **What is recorded**: one evidence file `attack/attack-results.json` (0600) holds the request
+  index, marker names with payload indices, raw payload templates (references intact), status,
+  body length, duration, predicate labels and any error string — never request/response bodies,
+  headers or resolved values. A finding carries the template URL, the spec severity, the evidence
+  label and a 64-hex SHA-256 fingerprint over the rule, spec name, mode and request index.
+- **Where the spec comes from**: `--attack-spec <file>` (resolved against the config root and
+  prepended to the plugin's args), or `plugins.args.attack` / a policy (`--policy`) whose first
+  entry is the spec path. Both are validated the same way before a run starts.
+- `report` forwards `--attack-spec <file>` to each per-target scan. One spec has one origin, so
+  every target row's origin must equal the spec origin or that row fails (and `report` exits 1).
+  `retest <runId>` forwards the flag too; re-supply it with the run's consent flags.
+
+Phase 2 candidates (not implemented): out-of-band interaction (interactsh-style), user-defined scan
+checks, recorded login sequences feeding authenticated attacks.

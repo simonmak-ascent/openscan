@@ -5,7 +5,7 @@ description: Container build, run contract and pinned dependency versions
 ---
 # OpenScan container
 
-A self-contained image that bundles OpenScan 1.2.0 with the pinned container set (25 of the 63
+A self-contained image that bundles OpenScan 1.2.0 with the pinned container set (25 of the 64
 plugins, including the demo `lab` plugin; KICS, Kubescape and adapters added later are not
 bundled) and the tools' versions pinned in `container/versions.json` and enforced
 at build time by `scripts/check-versions.mjs`. The npm package still bundles no tools; the image

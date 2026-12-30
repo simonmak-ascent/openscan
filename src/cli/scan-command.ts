@@ -10,7 +10,8 @@ import { SEVERITY_RANK, atOrAbove, formatExplain } from "../core/glossary.ts"
 import type { Finding } from "../core/findings.ts"
 import { PRESETS } from "../core/presets.ts"
 import { applyNamedPolicy } from "../core/policies.ts"
-import { dastPluginArgs, referencePreflight } from "./plugin-args.ts"
+import { attackPluginArgs, dastPluginArgs, referencePreflight } from "./plugin-args.ts"
+import { authorizeScan } from "./scope-guard.ts"
 import { sortFindings, type SortMode } from "../core/relevance.ts"
 import { buildReport, renderJson } from "../core/report/json.ts"
 import { buildOverview } from "../core/report/overview.ts"
@@ -21,7 +22,6 @@ import { buildToolInventory } from "../core/tools.ts"
 import { readTrace } from "../core/trace.ts"
 import { HostSchema } from "../core/schema.ts"
 import { assertTargetAllowed, loadTarget } from "../core/target.ts"
-import { decide, loadScope, type LoadedScope } from "../core/scope.ts"
 import { GIT_RANGE, changedFiles, relativeTo, withinRange, type ChangedFile } from "../core/diff.ts"
 import { firstSeen } from "../core/run/history.ts"
 import { applySuppressions } from "../core/triage.ts"
@@ -172,7 +172,12 @@ export async function scan(
     console.error(`scan: ${dastArgs.error}`)
     return 1
   }
-  const pluginArgs = dastArgs.args
+  const attackArgs = attackPluginArgs(dastArgs.args, runnableSelection, root, last(args, "attack-spec"), allowCredentialed, target)
+  if (attackArgs.error !== undefined) {
+    console.error(`scan: ${attackArgs.error}`)
+    return 1
+  }
+  const pluginArgs = attackArgs.args
   // A reference that cannot resolve is a config error, not a mid-run plugin failure.
   const referenceProblem = referencePreflight(pluginArgs, runnableSelection, root, allowCredentialed)
   if (referenceProblem !== undefined) {
@@ -209,29 +214,18 @@ export async function scan(
     }
     budgetMs = parsed
   }
-  const authorizationFile = last(args, "authorization")
-  let authorization: LoadedScope | undefined
-  let authorizationNow: Date | undefined
-  if (authorizationFile !== undefined) {
-    if (authorizationFile === "true") {
-      console.error("scan: --authorization needs a file")
-      return 1
-    }
-    if (target.kind === "path") {
-      console.error("scan: --authorization does not apply to a path target")
-      return 1
-    }
-    const file = path.isAbsolute(authorizationFile)
-      ? authorizationFile
-      : path.resolve(root, authorizationFile)
-    authorization = loadScope(file)
-    authorizationNow = new Date()
-    const decision = decide(target, authorization.record, authorizationNow)
-    if (!decision.allowed) {
-      console.error(`scan: authorization: ${decision.reason ?? "out of scope"}`)
-      return 1
-    }
+  const guard = authorizeScan({
+    authorizationFile: last(args, "authorization"),
+    root,
+    target,
+    ...(attackArgs.templateUrl === undefined ? {} : { attackTemplateUrl: attackArgs.templateUrl }),
+  })
+  if (guard.error !== undefined) {
+    console.error(`scan: ${guard.error}`)
+    return 1
   }
+  const authorization = guard.authorization
+  const authorizationNow = guard.authorizationNow
   const controller = new AbortController()
   const onSignal = (): void => controller.abort()
   process.once("SIGINT", onSignal)

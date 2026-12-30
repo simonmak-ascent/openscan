@@ -85,6 +85,17 @@ describe("runCodePlugin", () => {
     expect(result.raw.map((finding) => finding.rule)).toEqual(["r1"])
   })
 
+  it("hands the plugin the config root and credentialed consent", async () => {
+    const ctx = input(
+      'export default { async run(ctx) { return [{ rule: "r1", severity: "info", message: `${ctx.root}|${String(ctx.allowCredentialed)}` }] } }\n',
+    )
+    ctx.options.allowCredentialed = true
+    const result = await runCodePlugin(ctx)
+    ctx.trace.close()
+    expect(result.raw[0]?.message).toBe(`${ctx.options.root}|true`)
+    expect(ctx.options.root).toBeTruthy()
+  })
+
   it("classifies an already-aborted run as an error without invoking the plugin", async () => {
     const controller = new AbortController()
     controller.abort()

@@ -423,3 +423,20 @@ recorded `versionSource: "manifest"`), the three `~/.ZAP-*` data directories (2.
 | 29.7 | Docs, CHANGELOG, AGENTS and the ZAP wrapper comment | `pnpm run check:marketing` → ok (17 files); `pnpm exec vitest run src/docs-pages.test.ts src/docs-site.test.ts` → 60 passed | **done** |
 | 29.8 | Whole-change verification gate | `pnpm typecheck` clean; `pnpm --filter owasp-lab test` → 21 passed; `pnpm test` → 185 files, 1016 passed / 1 skipped; `pnpm test:e2e` → ok; `pnpm run check:pack` → ok; `pnpm run check:versions` → ok; `pnpm run check:marketing` → ok; docs smoke ok; example reports ok | **done** |
 | 29.9 | Review gate and PR | pending: packet built over the final bytes, `reviewer` verdict not yet returned; no edits after the packet | **applied** |
+
+## Work package 2026-12-30 · Burp gap Phase 1: request attack engine (Intruder equivalent)
+
+Plan: `specs/burp-gap/plan.md` (plan-gate PASS; reviewer `ship`, round 3). Evidence: the Burp Suite
+feature inventory and OpenScan 1.2.0 inventory from the research round of 2026-12-30, and the
+ranked gaps (OAST, recorded login, parametrised request attack engine, custom scan checks, replay).
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 30.1 | Attack spec schema and loader (`src/core/attack/spec.ts`): strict zod, §marker§ grammar, payload caps, secret-reference syntax, refused methods and headers | `pnpm exec vitest run src/core/attack/spec.test.ts` → 9 passed | **done** |
+| 30.2 | Planner and modes (`src/core/attack/plan.ts`): sniper / battering-ram / pitchfork / cluster-bomb, 10 000 cap with `countAttackRequests`, single-pass builder with origin/path assertion | `pnpm exec vitest run src/core/attack/plan.test.ts` → 11 passed | **done** |
+| 30.3 | Matchers and bounded executor (`src/core/attack/execute.ts`): match-AND / filter-OR, concurrency pool, pacer, timeout/abort, `redirect: manual`, 1 MiB cap, evidence-safe records | `pnpm exec vitest run src/core/attack/execute.test.ts` → 10 passed | **done** |
+| 30.4 | `RunContext.root` and `allowCredentialed` for code plugins | `pnpm exec vitest run src/core/run/code-plugin.test.ts src/core/run/secret-ref-runner.test.ts src/core/run/run-plugin.test.ts src/core/plugin.test.ts` → 26 passed | **done** |
+| 30.5 | `attack` code plugin, manifest, `tsconfig.build.json` include, pack-check required entry | `pnpm exec vitest run plugins/attack/attack.test.ts` → 5 passed; `pnpm run build` emits `dist/plugins/attack/index.js` | **done** |
+| 30.6 | CLI `--attack-spec` preflight (flag, config and policy), `scope-guard` extraction, report pass-through, help and transcript golden | `pnpm exec vitest run src/cli/plugin-args.test.ts src/cli/commands.test.ts src/cli/attack-e2e.test.ts src/cli/scope-guard.test.ts src/core/report/batch-command.test.ts` → 39 passed; `pnpm exec vitest run src/contract/cli-transcript.test.ts src/structure/file-size.test.ts` → 13 passed | **done** |
+| 30.7 | Docs, counts (64 plugins), CHANGELOG, README, `docs/llms.txt` and these TASKS rows | `pnpm exec vitest run src/core/tools.test.ts src/docs-pages.test.ts src/docs-site.test.ts` → 73 passed; `pnpm run check:marketing` → ok (17 files); docs smoke ok | **done** |
+| 30.8 | Whole-change gate, review and PR | `pnpm test` → 191 files, 1074 passed / 1 skipped (1075); `pnpm typecheck` clean; lab 21; `pnpm test:e2e` ok (SARIF 1.2.0); `check:pack` ok; `check:versions` ok; `check:marketing` ok (17 files); docs smoke ok; example reports ok (3 files); `pre-review.py --base origin/main` → PASS; `reviewer` → `REVIEW-VERDICT: ship` (round 3); `security` → `SECURITY-VERDICT: ship` (round 2) | **done** |

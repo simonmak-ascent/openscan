@@ -6,6 +6,10 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Request attack engine (`--attack-spec <file>`): the built-in `attack` code plugin sends an operator-authored request template (§marker§ payload sets) in sniper, battering-ram, pitchfork or cluster-bomb mode at a bounded concurrency and rate, evaluates match/filter predicates and reports `attack-hit` findings backed by an `attack/attack-results.json` evidence record; payloads may carry secret references behind `--allow-credentialed`, the template origin must equal the target origin, and the flag is forwarded by `report` and `retest`.
+
 ### Fixed
 
 - wafw00f: write the JSON report with wafw00f's documented stdout sentinel `-o -` instead of `/dev/stdout`, which fails with `OSError [Errno 6]` when stdout is a pipe.

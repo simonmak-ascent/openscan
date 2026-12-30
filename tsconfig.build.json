@@ -32,7 +32,8 @@
     "plugins/cyclonedx/index.ts",
     "plugins/yara-x/index.ts",
     "plugins/capa/index.ts",
-    "plugins/schemathesis/index.ts"
+    "plugins/schemathesis/index.ts",
+    "plugins/attack/index.ts"
   ],
   "exclude": ["**/*.test.ts", "src/core/run/test-helpers.ts", "node_modules", "dist", "targets"]
 }

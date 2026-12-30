@@ -106,6 +106,7 @@ try {
       "dist/plugins/cppcheck/index.js",
       "dist/plugins/_lib/file-report.js",
       "dist/plugins/lab/index.js",
+      "dist/plugins/attack/index.js",
     ]
     for (const name of required) {
       if (!entrySet.has(name)) fail(`missing from tarball: ${name}`)

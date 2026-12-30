@@ -127,7 +127,7 @@ node scripts/generate-example-reports.mjs   # rebuild docs/examples from a real 
   codes. Loopback `http(s)` needs no consent, any other host needs `https` and `--allow-egress`
   (or `safety.allowEgress`), and the key is named by `--api-key-env`, never stored. `ai eval
   --self-test` is the offline harness gate; `docs/ai-assistance.md` is the operator contract.
-- Adapters: 45 command adapters + the `zap-baseline`, `zap-full`, `kics`, `wapiti`, `nikto`, `kubescape`, `kube-score`, `spotbugs`, `cppcheck`, `shellcheck`, `sqlfluff`, `syft`, `cdxgen`, `cyclonedx`, `schemathesis`, `yara-x` and `capa` code plugins + the `lab` code plugin (62 tool adapters, 63 plugins). Default enable list (`openscan.config.json`):
+- Adapters: 45 command adapters + the `zap-baseline`, `zap-full`, `kics`, `wapiti`, `nikto`, `kubescape`, `kube-score`, `spotbugs`, `cppcheck`, `shellcheck`, `sqlfluff`, `syft`, `cdxgen`, `cyclonedx`, `schemathesis`, `yara-x`, `attack` and `capa` code plugins + the `lab` code plugin (62 tool adapters, 64 plugins). Default enable list (`openscan.config.json`):
   semgrep, gitleaks, trivy, osv-scanner, pnpm-audit, nuclei, bandit, njsscan. Opt-in ones have real
   reasons: gosec exits non-zero on non-Go targets, hadolint needs a root `Dockerfile`, trufflehog
   is heavy/AGPL, grype/checkov/zap-baseline need network/Docker assets. Adapter tests use a
@@ -153,7 +153,7 @@ node scripts/generate-example-reports.mjs   # rebuild docs/examples from a real 
   indirection). GitHub release tags are protected/immutable (`v1.0.0`, `v1.0.2` today); `main` requires PRs
   (`compliance.json`, deploy kind `none` — local-only tool).
 - Container: `container/versions.json` is the single source of dependency versions; the Dockerfile
-  enforces it via `scripts/check-versions.mjs` and installs the pinned tools it lists (25 of the 63
+  enforces it via `scripts/check-versions.mjs` and installs the pinned tools it lists (25 of the 64
   plugins today, including `lab`: the container set; KICS, Kubescape and the adapters added later are not
   bundled) plus the lab runtime into a non-root image (`docs/container.md`; smoke: `scripts/container-smoke.sh`,
   `pnpm run test:container`). The Docker image is published to

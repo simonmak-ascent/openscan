@@ -289,9 +289,13 @@ flowchart LR
   F --> E["evidence: lab/vitest.json"]
   F --> N["shared schema + dedupe"]
 ```
-The self-contained container image (`docs/container.md`) bundles the pinned container tool set (25 of the 63 plugins) with
+The self-contained container image (`docs/container.md`) bundles the pinned container tool set (25 of the 64 plugins) with
 pinned versions in `container/versions.json`; `--preset owasp-l1` and `--preset owasp-l2` select
 the OWASP ASVS-oriented tool sets (see `docs/owasp-asvs.md`).
+
+The `attack` code plugin is built in and wraps no external tool: it sends an operator-authored
+request template (§marker§ payload sets) in an Intruder-style mode behind `--allow-active` (see
+`docs/plugins.md`).
 
 ### zap-full — DAST (active)
 

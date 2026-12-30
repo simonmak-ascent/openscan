@@ -89,6 +89,8 @@ export async function runCodePlugin(input: CodePluginInput): Promise<CodePluginR
     },
     args: rawArgs,
     resolvedArgs,
+    root: options.root,
+    ...(options.allowCredentialed === undefined ? {} : { allowCredentialed: options.allowCredentialed }),
     signal: controller.signal,
     exec: (command, args, execOptions = {}) =>
       exec(command, args, { ...execOptions, signal: execOptions.signal ?? controller.signal }),
