@@ -9,6 +9,7 @@ All notable changes to OpenScan are recorded here. The format follows
 ### Added
 
 - Request attack engine (`--attack-spec <file>`): the built-in `attack` code plugin sends an operator-authored request template (§marker§ payload sets) in sniper, battering-ram, pitchfork or cluster-bomb mode at a bounded concurrency and rate, evaluates match/filter predicates and reports `attack-hit` findings backed by an `attack/attack-results.json` evidence record; payloads may carry secret references behind `--allow-credentialed`, the template origin must equal the target origin, and the flag is forwarded by `report` and `retest`.
+- Authorization replay (Autorize equivalent): an optional `authz` block in the attack spec (`headers`, `lengthTolerancePercent`) sends the privileged baseline and, on a hit, replays the same request with low-privilege header overrides and reports `authz-bypass` findings with an `attack/authz-results.json` evidence record (header names and actions only); `authz.headers` references need `--allow-credentialed`.
 
 ### Fixed
 

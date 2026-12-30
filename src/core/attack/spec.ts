@@ -86,6 +86,31 @@ const HeaderValueSchema = z
   .max(8192)
   .refine((value) => !/[\0\r\n]/.test(value), "must not contain NUL, CR or LF")
 
+export const MAX_AUTHZ_HEADERS = 32
+
+/** An `authz.headers` value: an override, an empty string (remove the header), or a reference. */
+const AuthzHeaderValueSchema = z
+  .string()
+  .max(8192)
+  .refine((value) => !/[\0\r\n]/.test(value), "must not contain NUL, CR or LF")
+  .refine((value) => !value.includes("§"), "must not contain a § marker")
+  .refine(
+    (value) => secretRefSyntaxProblem(value) === undefined,
+    "must carry well-formed secret references",
+  )
+
+const AuthzSchema = z
+  .object({
+    headers: z
+      .record(HeaderNameSchema, AuthzHeaderValueSchema)
+      .refine(
+        (headers) => Object.keys(headers).length >= 1 && Object.keys(headers).length <= MAX_AUTHZ_HEADERS,
+        `must have between 1 and ${MAX_AUTHZ_HEADERS} headers`,
+      ),
+    lengthTolerancePercent: z.number().min(0).max(100).optional(),
+  })
+  .strict()
+
 const RequestSchema = z
   .object({
     method: MethodSchema,
@@ -174,6 +199,11 @@ export interface AttackRate {
   timeoutMs: number
 }
 
+export interface AttackAuthz {
+  headers: Record<string, string>
+  lengthTolerancePercent?: number
+}
+
 export interface AttackSpec {
   schemaVersion: 1
   name: string
@@ -184,6 +214,7 @@ export interface AttackSpec {
   rate: AttackRate
   match?: AttackMatcher
   filter?: AttackMatcher
+  authz?: AttackAuthz
 }
 
 const AttackSpecSchema = z
@@ -197,6 +228,7 @@ const AttackSpecSchema = z
     rate: RateSchema.default({ concurrency: 1, timeoutMs: 10000 }),
     match: matcherSchema("match").optional(),
     filter: matcherSchema("filter").optional(),
+    authz: AuthzSchema.optional(),
   })
   .strict()
   .superRefine((spec, ctx) => {
@@ -230,6 +262,20 @@ const AttackSpecSchema = z
     }
     if (spec.request.body !== undefined && ["GET", "HEAD"].includes(spec.request.method)) {
       ctx.addIssue({ code: "custom", path: ["request", "body"], message: `${spec.request.method} must not carry a body` })
+    }
+    if (spec.authz !== undefined) {
+      const seen = new Set<string>()
+      for (const name of Object.keys(spec.authz.headers)) {
+        const lower = name.toLowerCase()
+        if (seen.has(lower)) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["authz", "headers", name],
+            message: "duplicate header name (case-insensitive)",
+          })
+        }
+        seen.add(lower)
+      }
     }
   })
 

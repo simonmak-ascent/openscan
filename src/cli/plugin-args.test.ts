@@ -218,3 +218,45 @@ describe("attack plugin args", () => {
     expect(huge.error).toContain("exceeds 10000 requests")
   })
 })
+
+describe("attack authz preflight", () => {
+  function authzSpec(root: string, headers: Record<string, string>, name = "authz.json"): void {
+    fs.writeFileSync(
+      path.join(root, name),
+      JSON.stringify({
+        schemaVersion: 1,
+        name: "authz probe",
+        request: { method: "GET", url: "http://127.0.0.1:8080/probe?q=§q§", headers: { "x-role": "admin" } },
+        payloads: { q: ["1"] },
+        mode: "pitchfork",
+        match: { status: [200] },
+        authz: { headers },
+      }),
+    )
+  }
+
+  it("gates authz header references on credentialed consent and availability", () => {
+    const root = tempRoot()
+    authzSpec(root, { Authorization: "Bearer {env:AUTHZ_PREFLIGHT_TOKEN}" })
+    delete process.env.AUTHZ_PREFLIGHT_TOKEN
+    try {
+      expect(attackPluginArgs({}, [plugin("attack")], root, "authz.json", false, attackTarget()).error).toContain(
+        "--allow-credentialed",
+      )
+      expect(attackPluginArgs({}, [plugin("attack")], root, "authz.json", true, attackTarget()).error).toContain(
+        "{env:AUTHZ_PREFLIGHT_TOKEN}",
+      )
+      process.env.AUTHZ_PREFLIGHT_TOKEN = "tok"
+      expect(attackPluginArgs({}, [plugin("attack")], root, "authz.json", true, attackTarget()).error).toBeUndefined()
+    } finally {
+      delete process.env.AUTHZ_PREFLIGHT_TOKEN
+    }
+  })
+
+  it("refuses a malformed authz block at spec load", () => {
+    const root = tempRoot()
+    authzSpec(root, { Host: "x" })
+    const result = attackPluginArgs({}, [plugin("attack")], root, "authz.json", true, attackTarget())
+    expect(result.error).toBeTruthy()
+  })
+})
