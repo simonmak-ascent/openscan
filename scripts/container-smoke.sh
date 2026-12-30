@@ -95,12 +95,14 @@ assert "-host 127.0.0.1" in argv, argv
 assert "0.0.0.0" not in argv, argv
 ' || fail "zap_common does not launch ZAP on 127.0.0.1"
 
-# ZAP daemon starts and listens on loopback.
+# ZAP daemon starts and listens on loopback. The first start downloads ZAP's
+# add-ons before it listens (measured 91 s on a warm cache-less host), so the wait
+# is bounded at 240 s rather than racing the download.
 docker run --rm --entrypoint /bin/bash "$IMAGE" -c '
   set -e
   /zap/zap-x.sh -daemon -host 127.0.0.1 -port 8090 >/tmp/zap.out 2>&1 &
   pid=$!
-  for _ in $(seq 1 90); do
+  for _ in $(seq 1 240); do
     if (echo > /dev/tcp/127.0.0.1/8090) >/dev/null 2>&1; then
       kill "$pid" 2>/dev/null || true
       wait "$pid" 2>/dev/null || true
