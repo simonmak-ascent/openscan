@@ -22,6 +22,7 @@ import type { Finding } from "./core/findings.ts"
 import { aiCommand } from "./cli/ai-command.ts"
 import { scan } from "./cli/scan-command.ts"
 import { retest } from "./cli/retest-command.ts"
+import { replayCommand } from "./cli/replay-command.ts"
 import { DEFAULT_PORT, startServer } from "./web/server.ts"
 
 export { parseArgs, type ParsedArgs } from "./core/args.ts"
@@ -247,6 +248,8 @@ export function help(): string {
     "  trace <runId> [--json]    the checkpoints a run recorded",
     "  compare <runA> <runB> [--json]  new, fixed and unchanged findings between two runs",
     "  retest <runId> [scan flags]   re-run a finished run's plugins against the same target",
+    "  replay send <request-file> [--edit <file>] [--timeout <ms>] [--allow-remote] [--allow-credentialed] [--authorization <file>] [--json]",
+    "  replay diff <replayA> <replayB> [--json]   compare two recorded responses",
     "  ai explain <runId> [--json] [--base-url <url>] [--model <name>] [--api-key-env <NAME>]",
     "       [--allow-egress] [--max-findings <n>]   advisory AI triage of a finished run (opt-in)",
     "  ai eval --self-test | ai eval [--base-url <url>] [--model <name>] [--api-key-env <NAME>]",
@@ -288,6 +291,8 @@ export async function main(argv: string[], root: string = process.cwd()): Promis
         return compareCommand(args, root)
       case "retest":
         return await retest(args, root)
+      case "replay":
+        return await replayCommand(args, root)
       case "ai":
         return await aiCommand(args, root)
       case "doctor":

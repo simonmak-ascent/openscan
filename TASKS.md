@@ -456,3 +456,19 @@ Repeater/Comparer, Autorize/AuthMatrix) and the OpenScan 1.2.0 inventory at 39ce
 | 31.5 | CLI preflight for `authz.headers` references and loopback end-to-end cases in the new `src/cli/attack-authz-e2e.test.ts` | `pnpm exec vitest run src/cli/plugin-args.test.ts src/cli/attack-authz-e2e.test.ts src/cli/attack-e2e.test.ts src/contract/cli-transcript.test.ts src/structure/file-size.test.ts` → 36 passed | **done** |
 | 31.6 | Docs (`docs/plugins.md`, `docs/ci-integration.md`), CHANGELOG `[Unreleased]` entry and these TASKS rows; no new flag, plugin or docs page | `pnpm exec vitest run src/docs-pages.test.ts src/docs-site.test.ts` → 60 passed; `pnpm run check:marketing` → ok (17 files); docs smoke ok | **done** |
 | 31.7 | Whole-change gate, review gates and plan-state close | `pnpm test` → 194 files, 1097 passed / 1 skipped (1098); `pnpm typecheck` clean; lab 21; `pnpm test:e2e` ok (SARIF 1.2.0); `check:pack` ok; `check:versions` ok; `check:marketing` ok (17 files); docs smoke ok; example reports ok (3 files); `pre-review.py --base origin/main` → PASS; `plan-gate.py` → PASS; `reviewer` → `REVIEW-VERDICT: ship` (round 2); `security` → `SECURITY-VERDICT: ship` (round 2) | **done** |
+
+## Work package 2026-12-30 · Burp gap Phase 3: `replay` (Repeater + Comparer equivalent)
+
+Plan: `specs/burp-phase3/plan.md` (plan-gate PASS; reviewer `ship`, round 3). Evidence: the Burp
+Phase 3 research round of 2026-12-30 (Repeater/Comparer, HTTP/2 single-packet race, recorded
+login/session handling, BCheck, Collaborator) and the OpenScan inventory at 32b6551.
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 32.1 | Raw request parser, strict JSON edit file and reference handling (`src/core/replay/request.ts`): origin/absolute form, framing header rules, 1 MiB caps, authority-reference refusal, resolve-first wire request | `pnpm exec vitest run src/core/replay/request.test.ts` → 12 passed | **done** |
+| 32.2 | Replay record schema, private store and bounded history (`src/core/replay/store.ts`): 0700/0600, O_EXCL, symlink refusal, prune to newest 100 | `pnpm exec vitest run src/core/replay/store.test.ts` → 5 passed | **done** |
+| 32.3 | Response diff engine (`src/core/replay/diff.ts`): status, case-insensitive header groups, body SHA-256 and bounded LCS line diff, text renderer; Q14 Set-Cookie fixture | `pnpm exec vitest run src/core/replay/diff.test.ts` → 10 passed | **done** |
+| 32.4 | `replay` command module (`src/cli/replay-command.ts`): send (edit, resolve-then-scope, one `sendOnce`, record) and diff; path-escape and consent refusals before fetch | `pnpm exec vitest run src/core/replay/request.test.ts src/core/replay/store.test.ts src/core/replay/diff.test.ts src/cli/replay-command.test.ts` → 34 passed | **done** |
+| 32.5 | CLI wiring, help lines, transcript golden and main() dispatch (`src/cli.ts`, `src/contract/cli-transcript.test.ts`, `src/cli/replay-e2e.test.ts`) | `pnpm exec vitest run src/contract/cli-transcript.test.ts src/cli/replay-e2e.test.ts src/cli/replay-command.test.ts src/structure/file-size.test.ts` → 22 passed; `pnpm run build` ok and built help lists `replay send` | **done** |
+| 32.6 | Docs (`README.md`, `docs/plugins.md`, `docs/ci-integration.md`, `docs/threat-model.md`), CHANGELOG and these TASKS rows | `pnpm exec vitest run src/docs-pages.test.ts src/docs-site.test.ts src/core/tools.test.ts` → 73 passed; `pnpm run check:marketing` → ok (17 files); docs smoke ok | **done** |
+| 32.7 | Whole-change gate, review gates and plan-state close | `pnpm test` → 199 files, 1133 passed / 1 skipped (1134); `pnpm typecheck` clean; lab 21; `pnpm test:e2e` ok (SARIF 1.2.0); `check:pack` ok; `check:versions` ok; `check:marketing` ok (17 files); docs smoke ok; example reports ok (3 files); `pre-review.py --base origin/main` → PASS; `plan-gate.py` → PASS; `reviewer` → `REVIEW-VERDICT: ship` (round 4); `security` → `SECURITY-VERDICT: ship` (round 4) | **done** |

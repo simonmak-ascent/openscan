@@ -26,6 +26,9 @@ partial findings kept. Exit codes are unchanged.
 `report --targets <file> --target-concurrency <n>` scans targets through a bounded pool and prunes
 runs once after the pool drains.
 `compare <runA> <runB>` reports new, fixed and unchanged findings by fingerprint.
+`replay` is a manual single-request tool (Repeater/Comparer equivalent), not a CI gate: it sends
+one operator-selected saved request and records it under `.openscan/replays/`, so it is not run in
+a pipeline step.
 
 ## Baseline and new findings
 
@@ -63,6 +66,13 @@ low-privilege header overrides and reports `authz-bypass` findings:
 ```bash
 node src/cli.ts scan --target https://staging.example --plugin attack \
   --attack-spec authz-spec.json --allow-active --allow-credentialed --format json --output authz.json
+```
+
+A saved request can be replayed by hand and compared with a later replay (see `docs/plugins.md`):
+
+```bash
+node src/cli.ts replay send probe.http --edit edit.json --authorization scope.json --json
+node src/cli.ts replay diff <replayA> <replayB> --json
 ```
 
 ## Example GitHub Actions step (operator-gated, unverified externally)
