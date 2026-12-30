@@ -168,3 +168,34 @@ describe("marker helpers", () => {
     expect(hasMalformedMarker("bad §1name§")).toBe(true)
   })
 })
+
+describe("attack spec authz block", () => {
+  function withAuthz(authz: unknown): Record<string, unknown> {
+    return { ...base(), authz }
+  }
+
+  it("accepts a valid authz block and leaves an authz-free spec unchanged", () => {
+    const parsed = parseAttackSpec(
+      withAuthz({ headers: { Authorization: "Bearer {env:TOKEN}", Cookie: "" }, lengthTolerancePercent: 5 }),
+    )
+    expect(parsed.authz).toEqual({ headers: { Authorization: "Bearer {env:TOKEN}", Cookie: "" }, lengthTolerancePercent: 5 })
+    expect(parseAttackSpec(base()).authz).toBeUndefined()
+    expect(parseAttackSpec(withAuthz({ headers: { "X-Anon": "1" } })).authz).toEqual({ headers: { "X-Anon": "1" } })
+  })
+
+  it("rejects malformed authz blocks", () => {
+    expect(() => parseAttackSpec(withAuthz({ headers: {} }))).toThrow(AttackSpecError)
+    expect(() => parseAttackSpec(withAuthz({ headers: { Host: "x" } }))).toThrow(AttackSpecError)
+    expect(() => parseAttackSpec(withAuthz({ headers: { "X-A": "a\nb" } }))).toThrow(AttackSpecError)
+    expect(() => parseAttackSpec(withAuthz({ headers: { "X-A": "a\rb" } }))).toThrow(AttackSpecError)
+    expect(() => parseAttackSpec(withAuthz({ headers: { "X-A": "a\0b" } }))).toThrow(AttackSpecError)
+    expect(() => parseAttackSpec(withAuthz({ headers: { "X-A": "§user§" } }))).toThrow(AttackSpecError)
+    expect(() => parseAttackSpec(withAuthz({ headers: { "X-A": "{env:}" } }))).toThrow(AttackSpecError)
+    expect(() => parseAttackSpec(withAuthz({ headers: { "X-A": "1" }, lengthTolerancePercent: -1 }))).toThrow(AttackSpecError)
+    expect(() => parseAttackSpec(withAuthz({ headers: { "X-A": "1" }, lengthTolerancePercent: 101 }))).toThrow(AttackSpecError)
+    expect(() => parseAttackSpec(withAuthz({ headers: { "X-A": "1", "x-a": "2" } }))).toThrow(/duplicate/)
+    expect(() => parseAttackSpec(withAuthz({ headers: { "X-A": "1" }, extra: true }))).toThrow(AttackSpecError)
+    const many = Object.fromEntries(Array.from({ length: 33 }, (_, i) => [`X-${i}`, "1"]))
+    expect(() => parseAttackSpec(withAuthz({ headers: many }))).toThrow(AttackSpecError)
+  })
+})

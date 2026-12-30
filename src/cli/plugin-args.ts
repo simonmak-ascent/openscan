@@ -93,10 +93,10 @@ export interface AttackArgs {
 
 /**
  * The `attack` plugin preflight, for the effective spec whether it came from the flag or from
- * `plugins.args.attack` (config or policy): a spec is required, it must load, payload references
- * need credentialed consent and must resolve, the template origin must equal the target origin,
- * and the plan must stay under the request cap. The flag's resolved path is prepended to the
- * plugin's args, mirroring the `--api-spec` injection.
+ * `plugins.args.attack` (config or policy): a spec is required, it must load, payload and
+ * `authz.headers` references need credentialed consent and must resolve, the template origin must
+ * equal the target origin, and the plan must stay under the request cap. The flag's resolved path
+ * is prepended to the plugin's args, mirroring the `--api-spec` injection.
  */
 export function attackPluginArgs(
   args: Record<string, string[]>,
@@ -129,7 +129,7 @@ export function attackPluginArgs(
   } catch (error) {
     return { args, error: error instanceof Error ? error.message : "attack spec could not be loaded" }
   }
-  const entries = Object.values(spec.payloads).flat()
+  const entries = [...Object.values(spec.payloads).flat(), ...Object.values(spec.authz?.headers ?? {})]
   const refs = entries.flatMap(collectSecretRefs)
   if (refs.length > 0 && !allowCredentialed) {
     return { args, error: `plugin attack: secret reference ${refs[0]!.raw} needs --allow-credentialed` }

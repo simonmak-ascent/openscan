@@ -6,7 +6,7 @@
 import { setTimeout as delay } from "node:timers/promises"
 
 import type { AttackMatcher, AttackMode, AttackSpec } from "./spec.ts"
-import { buildRequest, type MarkerOccurrence, type NamedPick, type PlannedAttack } from "./plan.ts"
+import { buildRequest, type BuiltRequest, type MarkerOccurrence, type NamedPick, type PlannedAttack } from "./plan.ts"
 import { SecretRefError } from "../secret-ref.ts"
 
 export const MAX_RESPONSE_BYTES = 1024 * 1024
@@ -98,6 +98,130 @@ export interface AttackResults {
 
 export type AttackFetch = (url: string, init: RequestInit) => Promise<Response>
 
+export interface SendOnceOptions {
+  timeoutMs: number
+  signal?: AbortSignal
+  fetchImpl?: AttackFetch
+  now?: () => number
+}
+
+export type SendOnceResult =
+  | {
+      ok: true
+      status: number
+      bodyLength: number
+      body: string
+      headersText: string
+      durationMs: number
+    }
+  | { ok: false; error: string; durationMs: number }
+
+/** The default abort-aware sleep: an aborted wait clears its timer and resolves at once. */
+export function defaultSleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return signal === undefined
+    ? delay(ms).then(() => undefined)
+    : delay(ms, undefined, { signal }).then(
+        () => undefined,
+        () => undefined,
+      )
+}
+
+/** Send one built request: redirects are not followed, the timeout composes with the signal. */
+export async function sendOnce(
+  built: BuiltRequest,
+  options: SendOnceOptions,
+): Promise<SendOnceResult> {
+  const now = options.now ?? (() => Date.now())
+  const fetchImpl: AttackFetch = options.fetchImpl ?? ((url, init) => fetch(url, init))
+  const started = now()
+  const timeoutSignal = AbortSignal.timeout(options.timeoutMs)
+  const signal =
+    options.signal === undefined ? timeoutSignal : AbortSignal.any([options.signal, timeoutSignal])
+  try {
+    const response = await fetchImpl(built.url, {
+      method: built.method,
+      headers: built.headers,
+      ...(built.body === undefined ? {} : { body: built.body }),
+      redirect: "manual",
+      signal,
+    })
+    const capped = await readCapped(response, MAX_RESPONSE_BYTES)
+    const headersText = [...response.headers.entries()]
+      .map(([name, value]) => `${name}: ${value}`)
+      .join("\n")
+    return {
+      ok: true,
+      status: response.status,
+      bodyLength: capped.bytes,
+      body: capped.text,
+      headersText,
+      durationMs: now() - started,
+    }
+  } catch (error) {
+    const name = errorName(error)
+    const aborted = options.signal?.aborted === true
+    const label = aborted ? "aborted" : name === "TimeoutError" ? "timed out" : "request failed"
+    return { ok: false, durationMs: now() - started, error: `${label} (${name})` }
+  }
+}
+
+export interface AttackRuntime {
+  signal?: AbortSignal
+  fetchImpl: AttackFetch
+  now: () => number
+}
+
+/** Send one built request with the spec's timeout and the shared runtime (signal, fetch, clock). */
+export function sendBuilt(
+  built: BuiltRequest,
+  timeoutMs: number,
+  runtime: AttackRuntime,
+): Promise<SendOnceResult> {
+  return sendOnce(built, {
+    timeoutMs,
+    ...(runtime.signal === undefined ? {} : { signal: runtime.signal }),
+    fetchImpl: runtime.fetchImpl,
+    now: runtime.now,
+  })
+}
+
+/**
+ * Run `task` for every plan under the concurrency bound, the shared pacer and the abort checks;
+ * an aborted or unexecuted plan gets a `refusal` record.
+ */
+export async function runPlans<T>(
+  plans: readonly PlannedAttack[],
+  concurrency: number,
+  pacer: Pacer,
+  isAborted: () => boolean,
+  task: (plan: PlannedAttack) => Promise<T>,
+  refusal: (plan: PlannedAttack, error: string) => T,
+): Promise<T[]> {
+  const records: (T | undefined)[] = new Array(plans.length)
+  let cursor = 0
+  const worker = async (): Promise<void> => {
+    for (;;) {
+      const i = cursor
+      cursor += 1
+      if (i >= plans.length) return
+      const plan = plans[i]!
+      if (isAborted()) {
+        records[i] = refusal(plan, "aborted (AbortError)")
+        continue
+      }
+      await pacer.take()
+      if (isAborted()) {
+        records[i] = refusal(plan, "aborted (AbortError)")
+        continue
+      }
+      records[i] = await task(plan)
+    }
+  }
+  const width = Math.max(1, Math.min(concurrency, plans.length || 1))
+  await Promise.all(Array.from({ length: width }, () => worker()))
+  return plans.map((plan, i) => records[i] ?? refusal(plan, "not executed"))
+}
+
 export interface ExecuteAttackOptions {
   spec: AttackSpec
   occurrences: readonly MarkerOccurrence[]
@@ -110,7 +234,7 @@ export interface ExecuteAttackOptions {
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
 }
 
-function templatesOf(spec: AttackSpec, named: readonly NamedPick[]): Record<string, string | null> {
+export function templatesOf(spec: AttackSpec, named: readonly NamedPick[]): Record<string, string | null> {
   const out: Record<string, string | null> = {}
   for (const pick of named) {
     out[pick.name] = pick.payloadIndex === null ? null : (spec.payloads[pick.name]?.[pick.payloadIndex] ?? null)
@@ -149,11 +273,11 @@ async function readCapped(response: Response, maxBytes: number): Promise<{ text:
   return { text: buffer.toString("utf8"), bytes: total }
 }
 
-interface Pacer {
+export interface Pacer {
   take(): Promise<void>
 }
 
-function makePacer(
+export function makePacer(
   ratePerSecond: number | undefined,
   now: () => number,
   sleep: (ms: number, signal?: AbortSignal) => Promise<void>,
@@ -185,19 +309,14 @@ function makePacer(
 export async function executeAttack(options: ExecuteAttackOptions): Promise<AttackResults> {
   const { spec, occurrences, plans } = options
   const now = options.now ?? (() => Date.now())
-  // Abort-aware by default: an aborted wait clears its timer and resolves at once.
-  const sleep =
-    options.sleep ??
-    ((ms: number, signal?: AbortSignal) =>
-      signal === undefined
-        ? delay(ms).then(() => undefined)
-        : delay(ms, undefined, { signal }).then(
-            () => undefined,
-            () => undefined,
-          ))
+  const sleep = options.sleep ?? defaultSleep
   const fetchImpl: AttackFetch = options.fetchImpl ?? ((url, init) => fetch(url, init))
+  const runtime: AttackRuntime = {
+    ...(options.signal === undefined ? {} : { signal: options.signal }),
+    fetchImpl,
+    now,
+  }
   const pacer = makePacer(spec.rate.ratePerSecond, now, sleep, options.signal)
-  const records: (AttackAttemptRecord | undefined)[] = new Array(plans.length)
 
   const refusal = (plan: PlannedAttack, error: string): AttackAttemptRecord => ({
     index: plan.index,
@@ -230,74 +349,37 @@ export async function executeAttack(options: ExecuteAttackOptions): Promise<Atta
       const message = error instanceof Error ? error.message : "request build failed"
       return { ...base, durationMs: 0, hit: false, matched: [], error: message }
     }
-    const started = now()
-    const timeoutSignal = AbortSignal.timeout(spec.rate.timeoutMs)
-    const signal = options.signal === undefined ? timeoutSignal : AbortSignal.any([options.signal, timeoutSignal])
-    try {
-      const response = await fetchImpl(built.url, {
-        method: built.method,
-        headers: built.headers,
-        ...(built.body === undefined ? {} : { body: built.body }),
-        redirect: "manual",
-        signal,
-      })
-      const capped = await readCapped(response, MAX_RESPONSE_BYTES)
-      const headersText = [...response.headers.entries()]
-        .map(([name, value]) => `${name}: ${value}`)
-        .join("\n")
-      const view: ResponseView = {
-        status: response.status,
-        bodyLength: capped.bytes,
-        body: capped.text,
-        headersText,
-      }
-      const evaluation = evaluateHit(spec, view)
-      return {
-        ...base,
-        status: response.status,
-        bodyLength: capped.bytes,
-        durationMs: now() - started,
-        hit: evaluation.hit,
-        matched: evaluation.matched,
-        ...(evaluation.filtered.length > 0 ? { filtered: evaluation.filtered } : {}),
-      }
-    } catch (error) {
-      const name = errorName(error)
-      const aborted = options.signal?.aborted === true
-      const label = aborted ? "aborted" : name === "TimeoutError" ? "timed out" : "request failed"
-      return { ...base, durationMs: now() - started, hit: false, matched: [], error: `${label} (${name})` }
+    const sent = await sendBuilt(built, spec.rate.timeoutMs, runtime)
+    if (!sent.ok) {
+      return { ...base, durationMs: sent.durationMs, hit: false, matched: [], error: sent.error }
+    }
+    const view: ResponseView = {
+      status: sent.status,
+      bodyLength: sent.bodyLength,
+      body: sent.body,
+      headersText: sent.headersText,
+    }
+    const evaluation = evaluateHit(spec, view)
+    return {
+      ...base,
+      status: sent.status,
+      bodyLength: sent.bodyLength,
+      durationMs: sent.durationMs,
+      hit: evaluation.hit,
+      matched: evaluation.matched,
+      ...(evaluation.filtered.length > 0 ? { filtered: evaluation.filtered } : {}),
     }
   }
 
-  const concurrency = Math.max(1, Math.min(spec.rate.concurrency, plans.length || 1))
-  let cursor = 0
   // A getter: `aborted` can flip while a request is in flight, so TS must not narrow it.
-  const isAborted = (): boolean => options.signal?.aborted === true
-  const worker = async (): Promise<void> => {
-    for (;;) {
-      const i = cursor
-      cursor += 1
-      if (i >= plans.length) return
-      const plan = plans[i]!
-      if (isAborted()) {
-        records[i] = refusal(plan, "aborted (AbortError)")
-        continue
-      }
-      await pacer.take()
-      if (isAborted()) {
-        records[i] = refusal(plan, "aborted (AbortError)")
-        continue
-      }
-      records[i] = await runOne(plan)
-    }
-  }
-  await Promise.all(Array.from({ length: concurrency }, () => worker()))
-
-  const requests = records.map((record, i) => {
-    if (record !== undefined) return record
-    const plan = plans[i]!
-    return refusal(plan, "not executed")
-  })
+  const requests = await runPlans(
+    plans,
+    spec.rate.concurrency,
+    pacer,
+    () => options.signal?.aborted === true,
+    runOne,
+    refusal,
+  )
   const hits = requests.filter((record) => record.hit).length
   const errors = requests.filter((record) => record.error !== undefined).length
   return {

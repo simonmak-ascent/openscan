@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import type { RunContext } from "../../src/core/plugin.ts"
 import { PluginManifestSchema } from "../../src/core/schema.ts"
 import { loadAttackSpec } from "../../src/core/attack/spec.ts"
-import plugin, { attackFingerprint } from "./index.ts"
+import plugin, { attackFingerprint, authzFingerprint } from "./index.ts"
 
 const scratch: string[] = []
 const servers: http.Server[] = []
@@ -212,5 +212,110 @@ describe("attack plugin run", () => {
     const noArg = makeCtx({ url: server.url, root, spec: attackSpec(server.url) })
     noArg.ctx.args = []
     await expect(plugin.run(noArg.ctx)).rejects.toThrow(/needs a spec path/)
+  })
+})
+
+describe("attack plugin authz mode", () => {
+  function authzSpec(url: string): Record<string, unknown> {
+    return {
+      schemaVersion: 1,
+      name: "authz probe",
+      severity: "high",
+      request: {
+        method: "GET",
+        url: `${url}/probe?q=§q§`,
+        headers: { "X-Role": "admin", "X-Template-Literal": "TEMPLATE-LITERAL-SECRET", Cookie: "session=high" },
+      },
+      payloads: { q: ["1"] },
+      mode: "pitchfork",
+      match: { status: [200] },
+      authz: { headers: { "x-role": "anon", Cookie: "", Authorization: "Bearer {env:AUTHZ_TEST_TOKEN}", "X-Literal": "AUTHZ-LITERAL-SECRET" } },
+    }
+  }
+
+  it("reports a bypass finding, the names-only evidence file and the attack-authz trace", async () => {
+    const server = await startServer((req, res) => {
+      res.writeHead(req.headers["x-role"] === "admin" ? 200 : 200, { "content-type": "text/plain" })
+      res.end("same-body-SENTINEL")
+    })
+    const root = tempDir()
+    process.env.AUTHZ_TEST_TOKEN = "RESOLVED-AUTHZ-SECRET"
+    try {
+      const { ctx, traceEvents, evidenceDir } = makeCtx({
+        url: server.url,
+        root,
+        spec: authzSpec(server.url),
+        allowCredentialed: true,
+      })
+      const findings = await plugin.run(ctx)
+      expect(server.seen).toHaveLength(2)
+      expect(server.seen[1]?.headers["x-role"]).toBe("anon")
+      expect(server.seen[1]?.headers["authorization"]).toBe("Bearer RESOLVED-AUTHZ-SECRET")
+      expect(server.seen[1]?.headers["cookie"]).toBeUndefined()
+      expect(findings).toHaveLength(1)
+      const finding = findings[0]!
+      expect(finding.rule).toBe("authz-bypass")
+      expect(finding.title).toBe("authz bypass: authz probe")
+      expect(finding.severity).toBe("high")
+      expect(finding.url).toBe(`${server.url}/probe?q=§q§`)
+      expect(finding.evidence).toBe("attack/authz-results.json")
+      expect(finding.fingerprint).toMatch(/^[0-9a-f]{64}$/)
+      expect(finding.fingerprint).toBe(authzFingerprint(loadAttackSpec(path.join(root, "attack-spec.json")), 0))
+      expect(findings.some((entry) => entry.rule === "attack-hit")).toBe(false)
+      const file = path.join(evidenceDir, "authz-results.json")
+      expect(fs.statSync(file).mode & 0o777).toBe(0o600)
+      const text = fs.readFileSync(file, "utf8")
+      const results = JSON.parse(text) as {
+        total: number
+        bypasses: number
+        requests: { headerActions: { name: string; action: string }[] }[]
+      }
+      expect(results.total).toBe(1)
+      expect(results.bypasses).toBe(1)
+      expect(results.requests[0]?.headerActions).toEqual([
+        { name: "Authorization", action: "set" },
+        { name: "Cookie", action: "remove" },
+        { name: "X-Literal", action: "set" },
+        { name: "x-role", action: "set" },
+      ])
+      for (const sentinel of [
+        "RESOLVED-AUTHZ-SECRET",
+        "AUTHZ-LITERAL-SECRET",
+        "Bearer {env:AUTHZ_TEST_TOKEN}",
+        "TEMPLATE-LITERAL-SECRET",
+        "session=high",
+        "same-body-SENTINEL",
+      ]) {
+        expect(text).not.toContain(sentinel)
+        expect(JSON.stringify(findings)).not.toContain(sentinel)
+        expect(JSON.stringify(traceEvents)).not.toContain(sentinel)
+      }
+      expect(traceEvents.map((entry) => entry.event)).toEqual(["attack-plan", "attack-authz"])
+    } finally {
+      delete process.env.AUTHZ_TEST_TOKEN
+    }
+  })
+
+  it("reports nothing when the unprivileged replay is denied and refuses without credentialed consent", async () => {
+    const server = await startServer((req, res) => {
+      if (req.headers["x-role"] === "admin") {
+        res.writeHead(200, { "content-type": "text/plain" })
+        res.end("privileged")
+      } else {
+        res.writeHead(403, { "content-type": "text/plain" })
+        res.end("denied")
+      }
+    })
+    const root = tempDir()
+    process.env.AUTHZ_TEST_TOKEN = "RESOLVED-AUTHZ-SECRET"
+    try {
+      const allowed = makeCtx({ url: server.url, root, spec: authzSpec(server.url), allowCredentialed: true })
+      expect(await plugin.run(allowed.ctx)).toEqual([])
+      const denial = makeCtx({ url: server.url, root: tempDir(), spec: authzSpec(server.url) })
+      await expect(plugin.run(denial.ctx)).rejects.toThrow(/\{env:AUTHZ_TEST_TOKEN\}/)
+      expect(JSON.stringify(denial.traceEvents)).not.toContain("RESOLVED-AUTHZ-SECRET")
+    } finally {
+      delete process.env.AUTHZ_TEST_TOKEN
+    }
   })
 })

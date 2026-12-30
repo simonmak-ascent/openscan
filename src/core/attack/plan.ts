@@ -190,17 +190,17 @@ export function assertSameOriginAndPath(builtUrl: string, templateUrl: string): 
   const built = new URL(builtUrl)
   const template = new URL(templateUrl)
   if (built.protocol !== "http:" && built.protocol !== "https:") {
-    throw new AttackPlanError(`attack URL must be http(s): ${built.protocol}`)
+    throw new AttackPlanError("attack URL must be http(s)")
   }
   if (built.username !== "" || built.password !== "") {
     throw new AttackPlanError("attack URL must not carry credentials")
   }
   if (built.hash !== "") throw new AttackPlanError("attack URL must not carry a fragment")
   if (built.origin !== template.origin) {
-    throw new AttackPlanError(`attack URL escaped the template origin: ${built.origin}`)
+    throw new AttackPlanError("attack URL escaped the template origin")
   }
   if (built.pathname !== template.pathname) {
-    throw new AttackPlanError(`attack URL escaped the template path: ${built.pathname}`)
+    throw new AttackPlanError("attack URL escaped the template path")
   }
   return built
 }

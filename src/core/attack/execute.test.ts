@@ -234,4 +234,19 @@ describe("bounded attack execution", () => {
     expect(results.requests[0]?.error).toBe("request failed (TypeError)")
     expect(JSON.stringify(results)).not.toContain(secret)
   })
+
+  it("records a fixed fragment error that never echoes a payload-derived fragment", async () => {
+    const parsed = spec({ payloads: { a: ["{env:FRAG}"] } })
+    const results = await executeAttack({
+      spec: parsed,
+      occurrences: attackOccurrences(parsed),
+      plans: planAttack(parsed),
+      resolve: () => "x#TAIL-FRAGMENT-SECRET",
+      fetchImpl: async () => {
+        throw new Error("unfetched")
+      },
+    })
+    expect(results.requests[0]?.error).toBe("attack URL must not carry a fragment")
+    expect(JSON.stringify(results)).not.toContain("TAIL-FRAGMENT-SECRET")
+  })
 })

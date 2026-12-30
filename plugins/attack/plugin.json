@@ -3,7 +3,7 @@
   "id": "attack",
   "name": "attack",
   "version": "0.1.0",
-  "description": "Intruder-equivalent request attack engine, built in: sends one templated HTTP request per payload combination (sniper, battering-ram, pitchfork or cluster-bomb) at a bounded rate and concurrency, evaluates match/filter predicates and reports one finding per hit. The spec is operator-authored, markers are allowed only in the query, header values and body, and payloads may carry {env:NAME}/{file:path} secret references (needs --allow-credentialed). It sends active requests, so it is DAST behind --allow-active and needs --allow-remote off loopback.",
+  "description": "Intruder-equivalent request attack engine, built in: sends one templated HTTP request per payload combination (sniper, battering-ram, pitchfork or cluster-bomb) at a bounded rate and concurrency, evaluates match/filter predicates and reports one finding per hit. The spec is operator-authored, markers are allowed only in the query, header values and body, and payloads may carry {env:NAME}/{file:path} secret references (needs --allow-credentialed). It sends active requests, so it is DAST behind --allow-active and needs --allow-remote off loopback. An optional authz block replays each baseline hit with low-privilege header overrides and reports authz-bypass findings with an attack/authz-results.json evidence file.",
   "kind": "code",
   "capabilities": [
     "dast"
@@ -16,7 +16,7 @@
     "repository": "https://github.com/simonmak-ascent/openscan",
     "license": "MIT"
   },
-  "valueAdd": "Turns a templated request and payload sets into bounded, auditable active probes with an evidence record and normalised findings, reusing OpenScan's consent, scope, evidence and report pipeline.",
+  "valueAdd": "Turns a templated request and payload sets into bounded, auditable active probes with an evidence record and normalised findings, reusing OpenScan's consent, scope, evidence and report pipeline. With an optional authz block it also performs Autorize-style authorization replay (set/remove request headers for the unprivileged replay) and records only header names and actions.",
   "entry": "./index.ts",
   "exclusive": true
 }

@@ -298,5 +298,24 @@ operator-authored JSON, `schemaVersion: 1`, at most 1 MiB:
   every target row's origin must equal the spec origin or that row fails (and `report` exits 1).
   `retest <runId>` forwards the flag too; re-supply it with the run's consent flags.
 
-Phase 2 candidates (not implemented): out-of-band interaction (interactsh-style), user-defined scan
-checks, recorded login sequences feeding authenticated attacks.
+- **Authorization replay (optional `authz` block)**: `"authz": { "headers": { ... },
+  "lengthTolerancePercent": 0..100 }`. With `authz` the plugin sends each planned request as the
+  privileged baseline and, only when the baseline is a hit under `match`/`filter`, sends the same
+  request again with the `authz.headers` overrides applied case-insensitively (an empty value
+  removes that header). `authz.headers` holds 1..32 headers (reserved transport headers, `§`
+  markers and NUL/CR/LF are refused; case-insensitive duplicates are refused; values may carry
+  `{env:NAME}` / `{file:path}` references resolved per request, needing `--allow-credentialed`).
+  The unprivileged replay is a bypass when it has the same status and the same body SHA-256 as the
+  baseline (basis `hash`); with `lengthTolerancePercent` above 0, a body length within that
+  percentage of the baseline also counts (basis `length`). Each bypass is reported as an
+  `authz-bypass` finding (title `authz bypass: <spec name>`, the spec severity, the template URL and
+  a 64-hex SHA-256 fingerprint over the rule, spec name, mode and request index) with evidence
+  `attack/authz-results.json` (0600), which records the sorted `authz` header names with `set` /
+  `remove` actions — never a header value in any form, a body or a response header. With `authz`,
+  `attack-hit` findings are not emitted; a pair sends at most two requests, so the wire bound is
+  2 × the plan count (the 10,000-plan cap is unchanged). An older binary rejects a spec carrying
+  `authz` at the strict schema; the trace records an `attack-authz` checkpoint with counts only.
+
+Phase 3 candidates (not implemented): out-of-band interaction (interactsh-style), user-defined scan
+checks, recorded login sequences feeding authenticated attacks, a `replay` command for saved raw
+requests, and HTTP/2 single-packet racing.

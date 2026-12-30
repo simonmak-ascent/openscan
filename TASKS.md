@@ -440,3 +440,19 @@ ranked gaps (OAST, recorded login, parametrised request attack engine, custom sc
 | 30.6 | CLI `--attack-spec` preflight (flag, config and policy), `scope-guard` extraction, report pass-through, help and transcript golden | `pnpm exec vitest run src/cli/plugin-args.test.ts src/cli/commands.test.ts src/cli/attack-e2e.test.ts src/cli/scope-guard.test.ts src/core/report/batch-command.test.ts` → 39 passed; `pnpm exec vitest run src/contract/cli-transcript.test.ts src/structure/file-size.test.ts` → 13 passed | **done** |
 | 30.7 | Docs, counts (64 plugins), CHANGELOG, README, `docs/llms.txt` and these TASKS rows | `pnpm exec vitest run src/core/tools.test.ts src/docs-pages.test.ts src/docs-site.test.ts` → 73 passed; `pnpm run check:marketing` → ok (17 files); docs smoke ok | **done** |
 | 30.8 | Whole-change gate, review and PR | `pnpm test` → 191 files, 1074 passed / 1 skipped (1075); `pnpm typecheck` clean; lab 21; `pnpm test:e2e` ok (SARIF 1.2.0); `check:pack` ok; `check:versions` ok; `check:marketing` ok (17 files); docs smoke ok; example reports ok (3 files); `pre-review.py --base origin/main` → PASS; `reviewer` → `REVIEW-VERDICT: ship` (round 3); `security` → `SECURITY-VERDICT: ship` (round 2) | **done** |
+
+## Work package 2026-12-30 · Burp gap Phase 2: authorization replay (Autorize equivalent)
+
+Plan: `specs/burp-phase2/plan.md` (plan-gate PASS; reviewer `ship`, round 2). Evidence: the Burp
+Phase 2/3 research round of 2026-12-30 (Collaborator/OAST, BCheck, recorded login sequences,
+Repeater/Comparer, Autorize/AuthMatrix) and the OpenScan 1.2.0 inventory at 39ce906.
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 31.1 | Optional `authz` block in the attack spec schema (`src/core/attack/spec.ts`): headers 1..32, values refuse NUL/CR/LF/markers/malformed refs, lengthTolerancePercent 0..100, case-insensitive duplicate names refused | `pnpm exec vitest run src/core/attack/spec.test.ts` → 11 passed | **done** |
+| 31.2 | Pure authorization-replay helpers and evidence-safe record types (`src/core/attack/authz.ts`): mergeAuthzHeaders, authzHeaderActions, bodyHash, compareAuthz | `pnpm exec vitest run src/core/attack/authz.test.ts` → 6 passed | **done** |
+| 31.3 | Shared `sendOnce`/pacer extraction in `src/core/attack/execute.ts` and paired executor `src/core/attack/execute-authz.ts` | `pnpm exec vitest run src/core/attack/execute.test.ts src/core/attack/execute-authz.test.ts` → 18 passed | **done** |
+| 31.4 | `attack` plugin authz mode: `authz-bypass` findings, `attack/authz-results.json` (0600, names/actions only), `attack-authz` trace, reference consent over payloads and authz headers; manifest text | `pnpm exec vitest run plugins/attack/attack.test.ts src/structure/file-size.test.ts` → 9 passed | **done** |
+| 31.5 | CLI preflight for `authz.headers` references and loopback end-to-end cases in the new `src/cli/attack-authz-e2e.test.ts` | `pnpm exec vitest run src/cli/plugin-args.test.ts src/cli/attack-authz-e2e.test.ts src/cli/attack-e2e.test.ts src/contract/cli-transcript.test.ts src/structure/file-size.test.ts` → 36 passed | **done** |
+| 31.6 | Docs (`docs/plugins.md`, `docs/ci-integration.md`), CHANGELOG `[Unreleased]` entry and these TASKS rows; no new flag, plugin or docs page | `pnpm exec vitest run src/docs-pages.test.ts src/docs-site.test.ts` → 60 passed; `pnpm run check:marketing` → ok (17 files); docs smoke ok | **done** |
+| 31.7 | Whole-change gate, review gates and plan-state close | `pnpm test` → 194 files, 1097 passed / 1 skipped (1098); `pnpm typecheck` clean; lab 21; `pnpm test:e2e` ok (SARIF 1.2.0); `check:pack` ok; `check:versions` ok; `check:marketing` ok (17 files); docs smoke ok; example reports ok (3 files); `pre-review.py --base origin/main` → PASS; `plan-gate.py` → PASS; `reviewer` → `REVIEW-VERDICT: ship` (round 2); `security` → `SECURITY-VERDICT: ship` (round 2) | **done** |

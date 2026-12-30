@@ -57,7 +57,13 @@ node src/cli.ts scan --target https://staging.example --plugin attack \
 
 `--attack-spec <file>` is also forwarded by `report --targets` to each per-target scan; every row's
 URL origin must equal the spec's template origin or that row fails the preflight (see
-`docs/plugins.md`).
+`docs/plugins.md`). An attack spec with an optional `authz` block replays each baseline hit with
+low-privilege header overrides and reports `authz-bypass` findings:
+
+```bash
+node src/cli.ts scan --target https://staging.example --plugin attack \
+  --attack-spec authz-spec.json --allow-active --allow-credentialed --format json --output authz.json
+```
 
 ## Example GitHub Actions step (operator-gated, unverified externally)
 
