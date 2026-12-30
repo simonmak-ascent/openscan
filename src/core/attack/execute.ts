@@ -112,6 +112,8 @@ export type SendOnceResult =
       bodyLength: number
       body: string
       headersText: string
+      /** Each `Set-Cookie` response line separately, in wire order. */
+      setCookies: string[]
       durationMs: number
     }
   | { ok: false; error: string; durationMs: number }
@@ -149,12 +151,14 @@ export async function sendOnce(
     const headersText = [...response.headers.entries()]
       .map(([name, value]) => `${name}: ${value}`)
       .join("\n")
+    const setCookies = response.headers.getSetCookie()
     return {
       ok: true,
       status: response.status,
       bodyLength: capped.bytes,
       body: capped.text,
       headersText,
+      setCookies,
       durationMs: now() - started,
     }
   } catch (error) {

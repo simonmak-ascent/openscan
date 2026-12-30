@@ -354,6 +354,57 @@ Repeater/Comparer equivalent: one operator-selected request, not a plugin scan, 
   compared); text by default, `--json` for the typed object; exit 0 even when responses
   differ, 1 for a failed recorded response, an unknown id or a usage error.
 
+### Login sequence (`--login <file>`)
+
+`replay send <request-file> --login <file>` runs a declarative HTTP login sequence before the
+target request: the extracted variables and an in-memory cookie jar feed every rendered step and
+the target request. It is the recorded-login/session-handling equivalent for a CLI.
+
+- **Descriptor**: strict JSON (`schemaVersion: 1`) loaded from a regular file of at most 1 MiB,
+  resolved against the config root: `{ schemaVersion: 1, steps: [...], revalidateOn?: [...] }`.
+- **Steps**: 1..20 entries of `{ request: { method, url, headers?, body? }, expect, extract? }`.
+  The request follows the replay request rules (http(s), no userinfo or fragment, method not
+  `CONNECT`/`TRACE`/`TRACK`, reserved transport headers refused, no `Transfer-Encoding`, no
+  control characters, no body on `GET`/`HEAD`). `expect` declares at least one of `status`
+  (1..10 codes in 100..599), `bodyIncludes` (1..200 chars) or `bodyRegex` (1..500 chars, matched
+  against the first 64 KiB of the body); a failed step aborts before the target with a message
+  naming the step index and the failed key only.
+- **Extraction**: 0..8 `{ name, from: "body" | "header", header?, regex, group? }` per step, where
+  `group` defaults to 1 and must not exceed the regex's capture-group count; variable names are
+  unique across the descriptor; body and header regexes run over the first 64 KiB of the response.
+  An extracted value must be at most 1024 characters with no control characters.
+- **Placeholders and references**: a double-brace placeholder names a variable extracted by an
+  **earlier** step and is inserted verbatim (never in a URL authority); `{env:NAME}` /
+  `{file:path}` references resolve in the same single pass. Rendering is single-pass: neither a variable value nor a resolved secret is
+  rescanned, so a server-extracted `{env:...}` string is never treated as a reference. Rendered
+  URLs (≤ 4096 characters), header values (≤ 8192 bytes) and bodies (≤ 1 MiB) are re-validated
+  before each send. The target request may use any declared variable and no other placeholder.
+- **Cookie jar** (in memory only, RFC 6265-lite without a public-suffix list): cookies parsed from
+  each response's separate `Set-Cookie` values; host-only unless a `Domain` attribute (leading dot
+  stripped, ASCII case-insensitive) domain-matches a non-IP host; default-path and path matching;
+  `Secure` only on https; `Max-Age` over `Expires`; expired cookies dropped and a clearing
+  `Set-Cookie` (`Max-Age=0` or a past `Expires`) removes the stored cookie of that name, domain
+  and path; ports on one host share cookies; capped at 4096 bytes per value, 50 cookies per jar
+  and 8192 bytes per `Cookie` header. Jar cookies are merged into every step and the target; a literal `Cookie` header keeps
+  its pairs and wins on a name collision.
+- **Consent and scope**: any `--login <file>` requires `--allow-credentialed` (or
+  `safety.allowCredentialed`) before any fetch, and reference preflight covers the descriptor and
+  the request. Every rendered step URL and the target URL is checked after substitution and
+  reference resolution, before its fetch: `--allow-remote` (off loopback) and
+  `--authorization <file>` apply per request; when the rendered URL came from a reference or
+  placeholder the authorization refusal never quotes it. No `--allow-active`; no redirect is
+  followed; `--timeout <ms>` and the SIGINT/SIGTERM signal apply to each request.
+- **Re-auth**: an optional `revalidateOn` list of 1..5 status codes; when the target response
+  status is in it, the sequence reruns once with a fresh jar and the target is resent once (the
+  second response is recorded as-is). Worst case is 2 × 20 steps + 2 target requests = 42 requests.
+- **Record**: the record's `request` stays the effective unresolved request (reference and
+  placeholder tokens intact, no jar cookie); an optional strict `login` summary carries
+  `{ steps, cookieNames, variableNames, reauthenticated }` — the descriptor's declared step count
+  and sorted names only. A cookie value, variable value, resolved reference, login response body or
+  header is never recorded. A mid-sequence failure (expectation, extraction, guard refusal, failed
+  step or unknown placeholder) exits 1 with no replay record written; a target that was sent but
+  failed records `ok: false` as usual.
+
 Phase 4 candidates (not implemented): out-of-band interaction (interactsh-style), user-defined scan
-checks, recorded login sequences with a cookie jar feeding authenticated replay and attack,
-HTTP/2 single-packet racing, and hex/byte or JSON semantic diff.
+checks, HTTP/2 single-packet racing, feeding the login cookie jar into the `attack` plugin, and
+hex/byte or JSON semantic diff.

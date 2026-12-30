@@ -74,6 +74,33 @@ describe("replay store", () => {
     expect(failed.response).toEqual({ ok: false, error: "timed out (TimeoutError)", durationMs: 1 })
   })
 
+  it("keeps a legacy record without login parsing and round-trips a names-only login summary", () => {
+    const root = tempRoot()
+    const legacy = parseReplayRecord(record())
+    expect(legacy.login).toBeUndefined()
+    const withLogin: ReplayRecord = {
+      ...record("20261230T000003Z-000003"),
+      login: {
+        steps: 2,
+        cookieNames: ["pre", "session"],
+        variableNames: ["csrf"],
+        reauthenticated: true,
+      },
+    }
+    const file = writeReplay(root, withLogin)
+    expect(readReplay(root, "20261230T000003Z-000003")).toEqual(withLogin)
+    expect(fs.statSync(file).mode & 0o777).toBe(0o600)
+    expect(() =>
+      parseReplayRecord({
+        ...withLogin,
+        login: { ...withLogin.login, cookieValues: ["secret"] },
+      }),
+    ).toThrow(ReplayStoreError)
+    expect(() =>
+      parseReplayRecord({ ...withLogin, login: { steps: 0, cookieNames: [], variableNames: [], reauthenticated: false } }),
+    ).toThrow(ReplayStoreError)
+  })
+
   it("refuses a second write to the same id and reads missing or corrupt records as errors", () => {
     const root = tempRoot()
     writeReplay(root, record())

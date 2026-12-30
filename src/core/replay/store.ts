@@ -46,12 +46,21 @@ export interface ReplayResponseError {
 
 export type ReplayResponse = ReplayResponseOk | ReplayResponseError
 
+/** The names-only summary of a login sequence: declared step count, sorted names and a boolean. */
+export interface ReplayLoginSummary {
+  steps: number
+  cookieNames: string[]
+  variableNames: string[]
+  reauthenticated: boolean
+}
+
 export interface ReplayRecord {
   schemaVersion: 1
   replayId: string
   startedAt: string
   request: ReplayRequestRecord
   response: ReplayResponse
+  login?: ReplayLoginSummary
 }
 
 const ReplayRequestSchema = z
@@ -85,6 +94,15 @@ const ReplayResponseErrorSchema = z
   })
   .strict()
 
+const ReplayLoginSchema = z
+  .object({
+    steps: z.number().int().min(1).max(20),
+    cookieNames: z.array(z.string().min(1)).max(50),
+    variableNames: z.array(z.string().min(1)).max(160),
+    reauthenticated: z.boolean(),
+  })
+  .strict()
+
 const ReplayRecordSchema = z
   .object({
     schemaVersion: z.literal(1),
@@ -92,6 +110,7 @@ const ReplayRecordSchema = z
     startedAt: z.string().min(1),
     request: ReplayRequestSchema,
     response: z.discriminatedUnion("ok", [ReplayResponseOkSchema, ReplayResponseErrorSchema]),
+    login: ReplayLoginSchema.optional(),
   })
   .strict()
 

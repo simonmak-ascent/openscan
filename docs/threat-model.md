@@ -41,6 +41,12 @@ A short, honest model of what OpenScan trusts, what it controls, and what remain
    record keeps the reference tokens), while literal operator-typed secrets and response cookies
    are raw evidence like a tool's stdout; `replay send` sends one operator-initiated request and
    still requires `--allow-remote` off loopback and honours `--authorization` on the resolved URL.
+   A login sequence (`replay send --login <file>`) keeps its cookie jar and extracted variables in
+   memory only, requires `--allow-credentialed`, resolves descriptor credentials from secret
+   references and records a names-only `login` summary (step count, sorted cookie and variable
+   names, a re-auth boolean) — never a cookie value, variable value, resolved reference or login
+   response; each rendered step URL and the target URL is scope- and authorization-checked after
+   substitution, before its fetch.
 6. **The container** — non-root `USER 10001:10001`, no Docker socket, caches under
    `/home/openscan/.cache`, `/zap/wrk` owned by 10001; the run contract recommends
    `--cap-drop=ALL --security-opt=no-new-privileges`.

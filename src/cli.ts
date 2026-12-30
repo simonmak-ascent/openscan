@@ -248,7 +248,7 @@ export function help(): string {
     "  trace <runId> [--json]    the checkpoints a run recorded",
     "  compare <runA> <runB> [--json]  new, fixed and unchanged findings between two runs",
     "  retest <runId> [scan flags]   re-run a finished run's plugins against the same target",
-    "  replay send <request-file> [--edit <file>] [--timeout <ms>] [--allow-remote] [--allow-credentialed] [--authorization <file>] [--json]",
+    "  replay send <request-file> [--edit <file>] [--login <file>] [--timeout <ms>] [--allow-remote] [--allow-credentialed] [--authorization <file>] [--json]",
     "  replay diff <replayA> <replayB> [--json]   compare two recorded responses",
     "  ai explain <runId> [--json] [--base-url <url>] [--model <name>] [--api-key-env <NAME>]",
     "       [--allow-egress] [--max-findings <n>]   advisory AI triage of a finished run (opt-in)",
