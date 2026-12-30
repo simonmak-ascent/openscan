@@ -158,7 +158,13 @@ export interface RunContext {
   exec(
     command: string,
     args: string[],
-    options?: { cwd?: string; timeoutMs?: number; signal?: AbortSignal },
+    options?: {
+      cwd?: string
+      timeoutMs?: number
+      signal?: AbortSignal
+      /** Extra child environment entries merged over the runner's allowlisted environment. */
+      env?: Record<string, string>
+    },
   ): Promise<ExecResult>
 }
 

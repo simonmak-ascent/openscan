@@ -117,6 +117,29 @@ describe("runner hardening · run-plugin", () => {
     expect(files.some((file) => file.endsWith("stdout.log"))).toBe(true)
     expect(files.some((file) => file.endsWith("stderr.log"))).toBe(true)
   })
+  it("passes a code plugin's per-call env override without widening the allowlist", async () => {
+    const root = tempDir()
+    const dir = path.join(root, "plugins", "env-demo")
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, "index.ts"), `export default {
+  manifest: { schemaVersion: 1, id: "env-demo", name: "Env", version: "1.0.0",
+    description: "demo", kind: "code", capabilities: ["lab"], targets: ["path"], entry: "./index.ts" },
+  run: async (ctx) => {
+    const result = await ctx.exec(process.execPath, ["-e", "process.stdout.write(JSON.stringify({override: process.env.ZAP_DATA_DIR ?? null, token: process.env.OPENSCAN_TEST_TOKEN ?? null}))"], { env: { ZAP_DATA_DIR: "override-value" } })
+    return [{ rule: "env-probe", severity: "info", message: result.stdout }]
+  },
+}\n`)
+    const value = manifest("env-demo", { kind: "code", entry: "./index.ts", command: undefined })
+    fs.writeFileSync(path.join(dir, "plugin.json"), JSON.stringify(value))
+    const plugin: RegisteredPlugin = { manifest: value, dir, state: "available", missingBinaries: [] }
+    process.env.OPENSCAN_TEST_TOKEN = "planted-secret"
+    try {
+      const result = await runScan(options(root, [plugin]))
+      expect(result.findings[0]?.message).toBe('{"override":"override-value","token":null}')
+    } finally {
+      delete process.env.OPENSCAN_TEST_TOKEN
+    }
+  })
   it("never caches a secret scanner's raw output", async () => {
     const root = tempDir()
     const value = manifest("secret-demo", {

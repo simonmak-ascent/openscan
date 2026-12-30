@@ -404,3 +404,22 @@ The two remaining guides in `docs/guides/` grow to book length while keeping the
 | 28.2 | Open Source Cyber Security Guide: 669 → 1001 lines - small-organisation threat model, running a programme alone, cloud/SaaS inventory, patch management, endpoint, email, cloud, remote/mobile, vendor, Linux/Windows/network baselines, logging pipeline, physical, vulnerability-management and detection validation, ransomware and BEC playbooks, communications/legal, forensics, tabletops, insurance, maturity model, glossary | `pnpm exec vitest run src/docs-pages.test.ts` → 42 passed (4 Mermaid fences, front matter, PDF) | **done** |
 | 28.3 | Regenerate both guide PDFs from the expanded sources | Chrome headless print-to-PDF → 382,460 and 399,022 bytes, `%PDF-`; `pdftotext` finds the new parts and appendices | **done** |
 | 28.4 | Full gate, review and PR | `pnpm test` → 185 files, 937 passed / 42 skipped (979); `pnpm typecheck` clean; lab 21; `pnpm test:e2e` ok; `check:marketing`, `check:versions`, docs smoke ok; `pre-review.py --base origin/main` → PASS; `reviewer` → `REVIEW-VERDICT: ship` (round 4) | **done** |
+
+## Work package 2026-12-30 · Log audit: version probe, ZAP data directory, web favicon
+
+Plan: `specs/log-audit/plan.md` (plan-gate PASS; reviewer `ship`). Evidence: the full DAST run in
+`/home/simonmak/git/worktrees/regal-scan/.openscan/runs/20261229T124525Z-cafafa` (9 of 11 tools
+recorded `versionSource: "manifest"`), the three `~/.ZAP-*` data directories (2.1 GB) and the
+`.playwright-mcp` console log's `/favicon.ico` 404.
+
+| # | task | gate that was run | status |
+|---|---|---|---|
+| 29.1 | Re-verify the external log evidence before the first edit | `run.json` manifest-version count → 9; `ls -d ~/.ZAP-108084 ~/.ZAP-108655 ~/.ZAP-43517` → 3 dirs; `grep -c favicon` → 1 (404) | **done** |
+| 29.2 | Version probe: per-binary argv table, allowlisted env, neutral cwd, 5 s, ANSI-stripped stdout-then-stderr search | `pnpm exec vitest run src/core/tools.test.ts src/structure/file-size.test.ts` → 15 passed | **done** |
+| 29.3 | Per-call `env` override on `ctx.exec` merged over the allowlisted environment (plugin contract, runner, code plugin, template) | `pnpm exec vitest run src/core/run/run-plugin.test.ts src/core/run/exec.test.ts src/structure/file-size.test.ts` → 26 passed | **done** |
+| 29.4 | ZAP plugins point `ZAP_DATA_DIR` at `<workDir>/zap-home` and remove it after the run | `pnpm exec vitest run plugins/_lib/zap-scan.test.ts plugins/zap-baseline plugins/zap-full` → 19 passed | **done** |
+| 29.5 | Web UI favicon (`favicon.svg`, link, route, `.svg` MIME type) | `pnpm exec vitest run src/web/server.test.ts` → 16 passed | **done** |
+| 29.6 | Doctor read-back over installed binaries | `node src/cli.ts doctor --json` → ffuf, httpx, katana, nuclei, njsscan, kics, kubescape, kube-score, kubeconform, conftest, nikto, naabu, cdxgen, semgrep, checkov all `binary` with clean version strings | **done** |
+| 29.7 | Docs, CHANGELOG, AGENTS and the ZAP wrapper comment | `pnpm run check:marketing` → ok (17 files); `pnpm exec vitest run src/docs-pages.test.ts src/docs-site.test.ts` → 60 passed | **done** |
+| 29.8 | Whole-change verification gate | `pnpm typecheck` clean; `pnpm --filter owasp-lab test` → 21 passed; `pnpm test` → 185 files, 1016 passed / 1 skipped; `pnpm test:e2e` → ok; `pnpm run check:pack` → ok; `pnpm run check:versions` → ok; `pnpm run check:marketing` → ok; docs smoke ok; example reports ok | **done** |
+| 29.9 | Review gate and PR | pending: packet built over the final bytes, `reviewer` verdict not yet returned; no edits after the packet | **applied** |

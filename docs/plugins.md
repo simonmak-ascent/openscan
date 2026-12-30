@@ -184,8 +184,13 @@ export default plugin
 
 ## Version probe and back-links
 
-The version probe runs `<first requires.binaries> --version` (3 s, PATH only) and falls back to
-the manifest `version` when the binary is absent or fails — the version probe never spawns an absent binary.
+The version probe runs the first `requires.binaries` entry's version flag — `--version` by default,
+with a small per-tool table for the binaries whose flag differs (`ffuf -V`, `kics version`,
+`kube-score version`, `kubeconform -v`, `kubescape version`, `naabu -version`, `nikto -Version`) —
+with the runner's allowlisted environment, a neutral working directory and a 5 s timeout. It
+searches stdout then stderr for the first ANSI-stripped line carrying a `major.minor` version and
+falls back to the manifest `version` when the binary is absent, the flag exits non-zero or no
+version line appears — the version probe never spawns an absent binary.
 `links` become the finding's tool back-link in JSON, SARIF (`helpUri`, `result.properties.tool`),
 the PDF tool inventory and the UI.
 
@@ -214,6 +219,8 @@ the PDF tool inventory and the UI.
   `install.hint`, and no process is spawned.
 - Children get an allowlisted environment (`PATH`, `HOME`, `LANG`, `TMPDIR`, manifest `env` names
   and `OPENSCAN_*` paths), a fresh work directory, capped output and a process-group kill on timeout.
+  A code plugin may pass per-call `env` entries to `ctx.exec`; they are merged over that
+  allowlisted environment (the ZAP plugins use this to point `ZAP_DATA_DIR` at the work directory).
 - Evidence directories are 0700 and files 0600, written `O_EXCL`/`O_NOFOLLOW`; raw output may contain
   secrets and `.openscan/` is gitignored.
 - Command adapters are language-agnostic. Code plugins are TypeScript in-process for v1: trusted

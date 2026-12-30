@@ -37,7 +37,12 @@ interface RunContext {
   exec(
     command: string,
     args: string[],
-    options?: { cwd?: string; timeoutMs?: number; signal?: AbortSignal },
+    options?: {
+      cwd?: string
+      timeoutMs?: number
+      signal?: AbortSignal
+      env?: Record<string, string>
+    },
   ): Promise<ExecResult>
 }
 

@@ -1,14 +1,18 @@
 /**
  * The tool inventory: who produced a finding, at what version, and where the tool lives.
  *
- * Version resolution probes `<binary> --version` (3 s, PATH-only environment, first line capped
- * at 120 chars); when the binary is absent it never spawns and falls back to the manifest's own
- * version. The probe is injectable so tests never start a process.
+ * Version resolution probes the binary's version flag (5 s, the runner's allowlisted environment,
+ * a neutral working directory); it searches stdout then stderr for the first ANSI-stripped line
+ * carrying a `major.minor` version (capped at 120 chars). When the binary is absent it never
+ * spawns and falls back to the manifest's own version. The probe is injectable so tests never
+ * start a process.
  */
 import { spawnSync } from "node:child_process"
+import os from "node:os"
 
 import type { Capability, PluginManifest } from "./plugin.ts"
 import { binaryAvailable, type RegisteredPlugin } from "./registry.ts"
+import { childEnv } from "./run/exec.ts"
 
 export interface ToolInfo {
   id: string
@@ -25,8 +29,42 @@ export interface ToolInfo {
 
 export type VersionProbe = (binary: string) => string | undefined
 
-const PROBE_TIMEOUT_MS = 3_000
+const PROBE_TIMEOUT_MS = 5_000
 const VERSION_MAX = 120
+const ANSI = /\u001b(?:\[[0-9;?]*[A-Za-z]|\][^\u0007\u001b]*(?:\u0007|\u001b\\))/g
+const VERSION_LIKE = /\b\d+\.\d+/
+
+/** Binaries whose version flag is not `--version` (measured against the installed tool). */
+export const VERSION_PROBE_ARGS: Record<string, string[]> = {
+  ffuf: ["-V"],
+  kics: ["version"],
+  "kube-score": ["version"],
+  kubeconform: ["-v"],
+  kubescape: ["version"],
+  naabu: ["-version"],
+  nikto: ["-Version"],
+}
+
+/** The argv for one binary's version probe. */
+export function probeArgs(binary: string): string[] {
+  return VERSION_PROBE_ARGS[binary] ?? ["--version"]
+}
+
+/** The probe's environment: the runner's allowlist plus the semgrep version-check opt-out. */
+export function probeEnv(): Record<string, string> {
+  return { ...childEnv(), SEMGREP_ENABLE_VERSION_CHECK: "0" }
+}
+
+/** The first version-looking line in stdout then stderr, ANSI-stripped and capped. */
+export function parseProbeVersion(stdout: string, stderr: string): string | undefined {
+  for (const stream of [stdout, stderr]) {
+    for (const raw of stream.split(/\r?\n/)) {
+      const line = raw.replace(ANSI, "").trim()
+      if (line !== "" && VERSION_LIKE.test(line)) return line.slice(0, VERSION_MAX)
+    }
+  }
+  return undefined
+}
 
 const probeCache = new Map<string, string | undefined>()
 const probeStats = { hits: 0, misses: 0 }
@@ -42,7 +80,7 @@ export function clearProbeCache(): void {
   probeStats.misses = 0
 }
 
-/** Default probe: one spawn per binary per process, PATH only, no shell. */
+/** Default probe: one spawn per binary per process, allowlisted env, neutral cwd, no shell. */
 export const probeVersion: VersionProbe = (binary) => {
   if (probeCache.has(binary)) {
     probeStats.hits += 1
@@ -56,14 +94,14 @@ export const probeVersion: VersionProbe = (binary) => {
 
 function probeUncached(binary: string): string | undefined {
   if (!binaryAvailable(binary)) return undefined
-  const result = spawnSync(binary, ["--version"], {
+  const result = spawnSync(binary, probeArgs(binary), {
     timeout: PROBE_TIMEOUT_MS,
     encoding: "utf8",
-    env: { PATH: process.env.PATH ?? "" },
+    cwd: os.tmpdir(),
+    env: probeEnv(),
   })
   if (result.error !== undefined || result.status !== 0) return undefined
-  const first = `${result.stdout ?? ""}`.split("\n")[0]?.trim() ?? ""
-  return first === "" ? undefined : first.slice(0, VERSION_MAX)
+  return parseProbeVersion(`${result.stdout ?? ""}`, `${result.stderr ?? ""}`)
 }
 
 export function resolveToolVersion(

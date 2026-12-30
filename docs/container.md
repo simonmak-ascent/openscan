@@ -54,8 +54,10 @@ artefacts back on the host.
   unwritable: pair it with a writable work root and home, for example
   `docker run --user "$(id -u):$(id -g)" -w /work -v "$PWD:/work" -e HOME=/tmp openscan:test scan ...`.
   Without that flag, files written into a bind mount are owned by uid 10001.
-- Writable paths used by tools: `/work`, `/home/openscan` (`HOME`, `.cache`, `.ZAP`), `/tmp`, and
+- Writable paths used by tools: `/work`, `/home/openscan` (`HOME`, `.cache`), `/tmp`, and
   `/zap/wrk` (owned by 10001; ZAP baseline requires it when started in its Docker branch).
+  OpenScan's ZAP plugins point `ZAP_DATA_DIR` at the plugin work directory and remove it after the
+  run, so `$HOME/.ZAP-*` is only created by a standalone `zap-x.sh` invocation.
 - Cache environment variables set in the image:
   `TRIVY_CACHE_DIR=/home/openscan/.cache/trivy`,
   `GRYPE_DB_CACHE_DIR=/home/openscan/.cache/grype`,

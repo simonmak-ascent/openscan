@@ -1,4 +1,5 @@
 import fs from "node:fs"
+import os from "node:os"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
 
@@ -7,7 +8,11 @@ import { PluginManifestSchema } from "./schema.ts"
 import {
   buildToolInventory,
   clearProbeCache,
+  parseProbeVersion,
+  probeArgs,
   probeCacheStats,
+  probeEnv,
+  probeVersion,
   resolveToolVersion,
 } from "./tools.ts"
 
@@ -133,6 +138,89 @@ describe("built-in plugin manifests", () => {
     expect(defaultEnabled, "pie default-enabled").toBe(enabledCommand.length)
     expect(optIn, "pie opt-in").toBe(command.length - enabledCommand.length)
     expect(pieTotal, "pie total").toBe(command.length)
+  })
+})
+
+describe("version probe parsing", () => {
+  it("strips ANSI escapes and skips banner or non-version lines", () => {
+    expect(parseProbeVersion("\u001b[1mCycloneDX Generator 13.10.1\u001b[0m\n", "")).toBe(
+      "CycloneDX Generator 13.10.1",
+    )
+    expect(parseProbeVersion("\u001b]0;title\u0007tool 2.4.6\n", "")).toBe("tool 2.4.6")
+    expect(parseProbeVersion("\u001b]0;title\u001b\\tool 2.4.6\n", "")).toBe("tool 2.4.6")
+    expect(
+      parseProbeVersion("\n   __   __\n   / /_  ...\n[INF] Current Version: v1.13.1\n", ""),
+    ).toBe("[INF] Current Version: v1.13.1")
+    expect(parseProbeVersion("usage: tool [options]\n", "")).toBeUndefined()
+    expect(parseProbeVersion("", "")).toBeUndefined()
+  })
+
+  it("searches stdout before stderr and finds a stderr-only version", () => {
+    expect(parseProbeVersion("1.2.3\n", "2.0.0\n")).toBe("1.2.3")
+    expect(parseProbeVersion("", "banner\n[INF] Current version: v1.9.0\n")).toBe(
+      "[INF] Current version: v1.9.0",
+    )
+  })
+
+  it("caps the returned line at 120 characters", () => {
+    expect(parseProbeVersion(`${"x".repeat(200)} 1.2.3`, "")?.length).toBe(120)
+  })
+})
+
+describe("version probe argv and environment", () => {
+  it("uses the per-binary version flag and defaults to --version", () => {
+    expect(probeArgs("ffuf")).toEqual(["-V"])
+    expect(probeArgs("kics")).toEqual(["version"])
+    expect(probeArgs("kubescape")).toEqual(["version"])
+    expect(probeArgs("kube-score")).toEqual(["version"])
+    expect(probeArgs("kubeconform")).toEqual(["-v"])
+    expect(probeArgs("naabu")).toEqual(["-version"])
+    expect(probeArgs("nikto")).toEqual(["-Version"])
+    expect(probeArgs("semgrep")).toEqual(["--version"])
+  })
+
+  it("runs with the runner allowlist, HOME, the semgrep opt-out and no planted secrets", () => {
+    const planted = "OPENSCAN_PROBE_TEST_TOKEN"
+    process.env[planted] = "secret"
+    try {
+      const env = probeEnv()
+      expect(env.PATH).toBe(process.env.PATH)
+      if (process.env.HOME !== undefined) expect(env.HOME).toBe(process.env.HOME)
+      expect(env.DO_NOT_TRACK).toBe("1")
+      expect(env.SEMGREP_ENABLE_VERSION_CHECK).toBe("0")
+      expect(env[planted]).toBeUndefined()
+    } finally {
+      delete process.env[planted]
+    }
+  })
+})
+
+describe("version probe spawn", () => {
+  it.skipIf(process.platform === "win32")("uses the override flag and searches stderr", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "openscan-probe-"))
+    const previousPath = process.env.PATH
+    try {
+      const ffuf = path.join(dir, "ffuf")
+      fs.writeFileSync(
+        ffuf,
+        '#!/bin/sh\nif [ "$1" = "-V" ]; then echo "ffuf version: 2.3.0"; exit 0; fi\necho "flag provided but not defined: -version" >&2\nexit 2\n',
+      )
+      fs.chmodSync(ffuf, 0o755)
+      const bannerTool = path.join(dir, "openscan-banner-tool")
+      fs.writeFileSync(
+        bannerTool,
+        '#!/bin/sh\necho "   __  __ banner" >&2\necho "" >&2\necho "banner tool 9.8.7" >&2\n',
+      )
+      fs.chmodSync(bannerTool, 0o755)
+      process.env.PATH = `${dir}${path.delimiter}${previousPath ?? ""}`
+      clearProbeCache()
+      expect(probeVersion("ffuf")).toBe("ffuf version: 2.3.0")
+      expect(probeVersion("openscan-banner-tool")).toBe("banner tool 9.8.7")
+    } finally {
+      process.env.PATH = previousPath
+      clearProbeCache()
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
   })
 })
 
