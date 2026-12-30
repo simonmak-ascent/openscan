@@ -138,6 +138,68 @@ describe("runner hardening · parse", () => {
     const parse = readTrace(result.paths.tracePath).find((event) => event.event === "parse")
     expect(parse?.data).toMatchObject({ partial: true, reason: "command-timeout" })
   })
+  it("output-cap: a truncated JSONL tail is dropped and complete lines still parse", async () => {
+    const root = tempDir()
+    const complete = JSON.stringify({ "template-id": "tpl-cap", info: { severity: "medium", name: "T" } })
+    const payload = `${complete}\n{"template-id":"cut`
+    const plugin = fixture(
+      root,
+      manifest("cap-jsonl", {
+        command: {
+          argv: ["node", "-e", `process.stdout.write(${JSON.stringify(payload)})`],
+          parser: "nuclei-jsonl",
+        },
+      }),
+    )
+    const opts = options(root, [plugin])
+    opts.settings.maxStdoutBytes = complete.length + 5
+    const result = await runScan(opts)
+    expect(result.plugins[0]?.outcome).toBe("findings")
+    const rules = result.findings.map((finding) => finding.rule)
+    expect(rules).toContain("tpl-cap")
+    expect(rules).not.toContain("plugin-parse-error")
+    const parse = readTrace(result.paths.tracePath).find((event) => event.event === "parse")
+    expect(parse?.data).toMatchObject({ findings: 1, limit: "output-cap" })
+  })
+  it("output-cap: a truncated document that still fails records the limit", async () => {
+    const root = tempDir()
+    const plugin = fixture(
+      root,
+      manifest("cap-bad", {
+        command: {
+          argv: ["node", "-e", `process.stdout.write('{"broken":' + "x".repeat(200))`],
+          parser: "trivy-json",
+        },
+      }),
+    )
+    const opts = options(root, [plugin])
+    opts.settings.maxStdoutBytes = 40
+    const result = await runScan(opts)
+    expect(result.plugins[0]?.outcome).toBe("parse-error")
+    const parse = readTrace(result.paths.tracePath).find((event) => event.event === "parse")
+    expect(parse?.data.limit).toBe("output-cap")
+  })
+  it("output-cap: a parse-timeout limit wins over output-cap when both apply", async () => {
+    const root = tempDir()
+    const complete = JSON.stringify({ "template-id": "tpl-cap", info: { severity: "medium", name: "T" } })
+    const payload = `${complete}\n{"template-id":"cut`
+    const plugin = fixture(
+      root,
+      manifest("cap-parse-slow", {
+        command: {
+          argv: ["node", "-e", `process.stdout.write(${JSON.stringify(payload)})`],
+          parser: "nuclei-jsonl",
+        },
+      }),
+    )
+    const opts = options(root, [plugin])
+    opts.settings.maxStdoutBytes = complete.length + 5
+    opts.parseTimeoutMs = -1
+    const result = await runScan(opts)
+    expect(result.plugins[0]?.outcome).toBe("parse-error")
+    const parse = readTrace(result.paths.tracePath).find((event) => event.event === "parse")
+    expect(parse?.data.limit).toBe("timeout")
+  })
   it("reports a parse-timeout limit in the trace", async () => {
     const root = tempDir()
     const plugin = fixture(

@@ -27,7 +27,7 @@ import { runCodePlugin } from "./code-plugin.ts"
 import { OPENSCAN_VERSION } from "../version.ts"
 import { classifyCommandExit, limitTag } from "./classify.ts"
 import { deadlineExceeded } from "./deadline.ts"
-import { childEnv, execCaptured, type ExecOptions } from "./exec.ts"
+import { childEnv, completeLines, effectiveCommandTimeoutMs, execCaptured, type ExecOptions } from "./exec.ts"
 
 const PARSE_TIMEOUT_MS = 5_000
 
@@ -219,7 +219,7 @@ export async function runPlugin(
       } else {
         execResult = await exec(command, args, {
           cwd: spec.cwd === "target" ? (options.target.path ?? workDir) : workDir,
-          ...(spec.timeoutMs !== undefined ? { timeoutMs: spec.timeoutMs } : {}),
+          timeoutMs: effectiveCommandTimeoutMs(spec.timeoutMs, options.settings),
           ...(spec.maxStdoutBytes !== undefined ? { maxStdoutBytes: spec.maxStdoutBytes } : {}),
           stdoutFile: stdoutPath,
           stderrFile: stderrPath,
@@ -298,7 +298,7 @@ export async function runPlugin(
           }
           const parseStarted = Date.now()
           try {
-            raw = parseOutput(spec.parser, execResult.stdout, context)
+            raw = parseOutput(spec.parser, execResult.truncated ? completeLines(execResult.stdout) : execResult.stdout, context)
             outcome = raw.length > 0 ? "findings" : "ok"
             const parseMs = Date.now() - parseStarted
             const parseLimit = options.parseTimeoutMs ?? PARSE_TIMEOUT_MS
@@ -321,6 +321,7 @@ export async function runPlugin(
             trace.write("parse", pluginId, {
               parser: spec.parser,
               error: String(error),
+              ...(execResult.truncated ? { limit: "output-cap" } : {}),
               ...limitTag(error),
             })
           }

@@ -90,7 +90,8 @@ node scripts/generate-example-reports.mjs   # rebuild docs/examples from a real 
 - Findings (`src/core/findings.ts`): one schema, per-tool severity table, CWE → OWASP Top 10:2025
   (`A05:2025`; raw overrides may be bare or year-qualified), fingerprint dedupe (max severity,
   unioned cwe/evidence, corroboration sums). Relevance is a documented lexicographic order
-  (severity → confidence → corroboration → fixable → newSinceBaseline), not a composite score.
+  (severity → confidence → corroboration → fixable → newSinceBaseline), not a composite score;
+  tool-status findings (`plugin-*` rules and `scope-refused`) sort last regardless of severity.
   Baseline is the latest completed run matching the full target locator (`id`+`kind`+`path`/`url`);
   `newSinceBaseline` is omitted when no baseline exists.
 - Run store `.openscan/runs/<runId>/`: `run.json` (tools[], reportFormats[], plugin manifest

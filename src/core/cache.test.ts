@@ -26,6 +26,14 @@ const PARTS = {
 }
 
 describe("cache key", () => {
+  it("settingsDigest distinguishes an explicit scan.timeoutMs from the default", () => {
+    const implicit = settingsDigest({ maxStdoutBytes: 1024, commandTimeoutMs: 1000 })
+    expect(settingsDigest({ maxStdoutBytes: 1024, commandTimeoutMs: 1000, commandTimeoutMsExplicit: false })).toBe(implicit)
+    expect(
+      settingsDigest({ maxStdoutBytes: 1024, commandTimeoutMs: 1000, commandTimeoutMsExplicit: true }),
+    ).not.toBe(implicit)
+  })
+
   it("is stable and changes with any part", () => {
     const key = cacheKey(PARTS)
     expect(cacheKey({ ...PARTS })).toBe(key)

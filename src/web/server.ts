@@ -227,7 +227,7 @@ function reportOfRun(
       suppressed: triage.suppressed.length,
       outsideDiff: triage.kept.length - kept.length,
     },
-    findings: dated,
+    findings: sortFindings(dated, "relevance"),
   }
   return { report, meta }
 }

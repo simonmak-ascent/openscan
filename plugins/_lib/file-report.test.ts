@@ -164,4 +164,76 @@ describe("runFileReport", () => {
       }),
     ).rejects.toThrow(/wrote no report/)
   })
+
+  it("returns no findings when the run was aborted and the tool wrote no report", async () => {
+    const evidenceDir = tempDir()
+    const ctx: RunContext = {
+      ...fakeContext(evidenceDir, () => {}),
+      exec: async () => ({
+        code: null,
+        signal: null,
+        stdout: "",
+        stderr: "",
+        timedOut: false,
+        truncated: false,
+        aborted: true,
+      }),
+    }
+    await expect(
+      runFileReport(ctx, {
+        command: "tool",
+        args: [],
+        target: "x",
+        parser: "dockle-json",
+        evidence: "tool/out.json",
+      }),
+    ).resolves.toEqual([])
+  })
+
+  it("still reports a missing report after an exec timeout (not an abort)", async () => {
+    const evidenceDir = tempDir()
+    const ctx: RunContext = {
+      ...fakeContext(evidenceDir, () => {}),
+      exec: async () => ({
+        code: null,
+        signal: null,
+        stdout: "",
+        stderr: "",
+        timedOut: true,
+        truncated: false,
+        aborted: false,
+      }),
+    }
+    await expect(
+      runFileReport(ctx, {
+        command: "tool",
+        args: [],
+        target: "x",
+        parser: "dockle-json",
+        evidence: "tool/out.json",
+      }),
+    ).rejects.toThrow(/wrote no report/)
+  })
+
+  it("parses a complete-items-only XML report written before a timeout", async () => {
+    const evidenceDir = tempDir()
+    const partial = `<?xml version="1.0" ?>\n<niktoscans>\n<item id="1"><description>Missing header</description><uri>/</uri></item>\n`
+    const ctx: RunContext = {
+      ...fakeContext(evidenceDir, () => {}),
+      exec: async () => {
+        fs.writeFileSync(path.join(evidenceDir, "nikto.xml"), partial)
+        return { code: null, signal: "SIGTERM", stdout: "", stderr: "", timedOut: true, truncated: false }
+      },
+    }
+    const findings = await runFileReport(ctx, {
+      command: "nikto",
+      args: [],
+      target: "x",
+      parser: "nikto-xml",
+      reportName: "nikto.xml",
+      evidence: "nikto/nikto.xml",
+    })
+    expect(findings).toHaveLength(1)
+    expect(findings[0]?.rule).toBe("1")
+  })
 })

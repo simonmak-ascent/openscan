@@ -55,6 +55,8 @@ export async function runFileReport(
   const usesTarget = spec.args.some((value) => value.includes("{target}"))
   const result = await ctx.exec(spec.command, usesTarget ? flags : [...flags, spec.target])
   if (!fs.existsSync(report)) {
+    // Only a code-budget abort is a clean timeout; an exec-level timeout with no report is an error.
+    if (result.aborted === true) return []
     throw new Error(
       `${spec.command} wrote no report (exit ${String(result.code)}): ${result.stderr.slice(-500)}`,
     )

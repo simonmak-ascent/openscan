@@ -8,6 +8,9 @@
  *   severity (higher first) → confidence (higher first, absent last) →
  *   corroboration (more tools first) → fixable (true first) → new since baseline (true first)
  *
+ * Tool-status findings (`plugin-*` rules and `scope-refused`) sort after every other finding
+ * regardless of severity, so a tool failure never leads the report.
+ *
  * Full ties keep their input order (Array.prototype.sort is stable).
  */
 import { SEVERITY_RANK } from "./glossary.ts"
@@ -15,7 +18,15 @@ import type { Finding } from "./findings.ts"
 
 export type SortMode = "relevance" | "severity"
 
+/** The runner's own tool-status findings, as opposed to a finding about the target. */
+export function isToolStatusRule(rule: string): boolean {
+  return rule.startsWith("plugin-") || rule === "scope-refused"
+}
+
 export function compareRelevance(a: Finding, b: Finding): number {
+  const toolA = isToolStatusRule(a.rule) ? 1 : 0
+  const toolB = isToolStatusRule(b.rule) ? 1 : 0
+  if (toolA !== toolB) return toolA - toolB
   const bySeverity = SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity]
   if (bySeverity !== 0) return bySeverity
 
@@ -38,6 +49,9 @@ export function compareRelevance(a: Finding, b: Finding): number {
 }
 
 export function compareSeverity(a: Finding, b: Finding): number {
+  const toolA = isToolStatusRule(a.rule) ? 1 : 0
+  const toolB = isToolStatusRule(b.rule) ? 1 : 0
+  if (toolA !== toolB) return toolA - toolB
   const bySeverity = SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity]
   return bySeverity !== 0 ? bySeverity : a.id.localeCompare(b.id)
 }

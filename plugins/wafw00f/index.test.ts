@@ -19,7 +19,8 @@ describe("wafw00f adapter", () => {
       const argv = manifest.command.argv
       expect(argv.indexOf("-o")).toBeLessThan(argv.indexOf("--"))
       expect(argv[argv.indexOf("--") + 1]).toBe("{target}")
-      expect(argv).toContain("/dev/stdout")
+      expect(argv[argv.indexOf("-o") + 1]).toBe("-")
+      expect(argv).not.toContain("/dev/stdout")
     }
   })
 
@@ -29,6 +30,16 @@ describe("wafw00f adapter", () => {
       JSON.stringify([{ url: "https://x.test", detected: true, firewall: "Cloudflare" }]),
       { plugin: "wafw00f", evidence: [] },
     )
+    expect(findings[0]?.rule).toBe("wafw00f-detected")
+  })
+
+  it("parses the JSON array followed by a trailing newline", () => {
+    const findings = parseOutput(
+      "wafw00f-json",
+      `${JSON.stringify([{ url: "https://x.test", detected: true, firewall: "Cloudflare" }])}\n`,
+      { plugin: "wafw00f", evidence: [] },
+    )
+    expect(findings).toHaveLength(1)
     expect(findings[0]?.rule).toBe("wafw00f-detected")
   })
 })

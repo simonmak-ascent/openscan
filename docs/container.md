@@ -136,9 +136,9 @@ A minimal context snippet:
 </context>
 ```
 
-`zap-full` is the active scan. Its outer code-plugin budget is the hard cap, so a full scan needs
-`scan.codeTimeoutMs` configured above its exec timeout with margin, e.g.
-`{ "scan": { "codeTimeoutMs": 1500000 } }` (default 300000, range 1000-3600000).
+`zap-full` is the active scan. `scan.codeTimeoutMs` is the only wall-clock bound for it (its exec
+is uncapped), so a full scan needs a code budget large enough, e.g.
+`{ "scan": { "codeTimeoutMs": 3600000 } }` (default 300000, range 1000-3600000).
 
 ## Scope record
 
@@ -149,8 +149,8 @@ records a `scope-unconfirmed` checkpoint; it is never blocked.
 `scan --authorization <file>` adds a strict authorization record. It is a bound, never a bypass:
 `--allow-active` / `--allow-remote` stay required, and an out-of-scope or expired record refuses the
 run. run.json records `scope.authorization` (outcome, hosts, record SHA-256, `evaluatedAt`) beside
-the note. Host, port, initial path and the validity window are enforced; methods and rate are
-recorded only.
+the note. Host, port, initial path and the validity window are enforced when a plugin starts (not
+mid-run); methods and rate are recorded only.
 
 ## ZAP in the container
 

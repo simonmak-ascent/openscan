@@ -68,7 +68,7 @@ describe("runZapScan", () => {
       ["-H", "Authorization: Bearer {env:ZAP_TOKEN}"],
       ["-H", "Authorization: Bearer resolved-token"],
     )
-    await runZapScan(ctx, { script: "zap-baseline.py", timeoutMs: 1_000, evidence: "zap-baseline/zap.json" })
+    await runZapScan(ctx, { script: "zap-baseline.py", evidence: "zap-baseline/zap.json" })
     expect(seen?.slice(3)).toEqual(["-H", "Authorization: Bearer resolved-token"])
   })
 
@@ -85,7 +85,6 @@ describe("runZapScan", () => {
     )
     const findings = await runZapScan(ctx, {
       script: "zap-baseline.py",
-      timeoutMs: 1_000,
       evidence: "zap-baseline/zap.json",
     })
     expect(seen?.command).toBe("zap-baseline.py")
@@ -100,8 +99,61 @@ describe("runZapScan", () => {
   it("throws the ZAP wrote no report error with the stderr tail", async () => {
     const ctx = fakeContext(tempDir(), () => {})
     await expect(
-      runZapScan(ctx, { script: "zap-full-scan.py", timeoutMs: 1_000, evidence: "zap-full/zap.json" }),
+      runZapScan(ctx, { script: "zap-full-scan.py", evidence: "zap-full/zap.json" }),
     ).rejects.toThrow(/ZAP wrote no report/)
+  })
+
+  it("returns no findings when an aborted run wrote no report", async () => {
+    const evidenceDir = tempDir()
+    const ctx: RunContext = {
+      ...fakeContext(evidenceDir, () => {}),
+      exec: async () => ({
+        code: null,
+        signal: null,
+        stdout: "",
+        stderr: "",
+        timedOut: false,
+        truncated: false,
+        aborted: true,
+      }),
+    }
+    await expect(
+      runZapScan(ctx, { script: "zap-full-scan.py", evidence: "zap-full/zap.json" }),
+    ).resolves.toEqual([])
+  })
+
+  it("still throws the ZAP wrote no report error after an exec timeout", async () => {
+    const evidenceDir = tempDir()
+    const ctx: RunContext = {
+      ...fakeContext(evidenceDir, () => {}),
+      exec: async () => ({
+        code: null,
+        signal: null,
+        stdout: "",
+        stderr: "",
+        timedOut: true,
+        truncated: false,
+        aborted: false,
+      }),
+    }
+    await expect(
+      runZapScan(ctx, { script: "zap-full-scan.py", evidence: "zap-full/zap.json" }),
+    ).rejects.toThrow(/ZAP wrote no report/)
+  })
+
+  it("runs the script uncapped so scan.codeTimeoutMs is the only bound", async () => {
+    const evidenceDir = tempDir()
+    let seen: { timeoutMs?: number } | undefined
+    const ctx: RunContext = {
+      ...fakeContext(evidenceDir, () => {}),
+      exec: async (_command, _args, options) => {
+        seen = options
+        fs.writeFileSync(path.join(evidenceDir, "zap.json"), REPORT)
+        return { code: 0, signal: null, stdout: "", stderr: "", timedOut: false, truncated: false }
+      },
+    }
+    await runZapScan(ctx, { script: "zap-baseline.py", evidence: "zap-baseline/zap.json" })
+    expect(seen).toEqual({ timeoutMs: 0 })
   })
 
   it("needs a URL target", async () => {
@@ -109,7 +161,7 @@ describe("runZapScan", () => {
     const ctx = fakeContext(dir, () => {})
     ctx.target = { id: "p", kind: "path", path: dir }
     await expect(
-      runZapScan(ctx, { script: "zap-baseline.py", timeoutMs: 1_000, evidence: "zap-baseline/zap.json" }),
+      runZapScan(ctx, { script: "zap-baseline.py", evidence: "zap-baseline/zap.json" }),
     ).rejects.toThrow(/needs a URL target/)
   })
 })

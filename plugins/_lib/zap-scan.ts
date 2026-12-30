@@ -17,8 +17,6 @@ import type { RawFinding, RunContext } from "../../src/core/plugin.ts"
 export interface ZapScanOptions {
   /** The ZAP script on PATH, e.g. `zap-baseline.py`. */
   script: string
-  /** Exec timeout in milliseconds (the code-plugin budget is the outer cap). */
-  timeoutMs: number
   /** Evidence label recorded on each finding, e.g. `zap-baseline/zap.json`. */
   evidence: string
   /** Report file name inside the evidence directory. */
@@ -30,12 +28,15 @@ export async function runZapScan(ctx: RunContext, options: ZapScanOptions): Prom
   if (target === undefined) throw new Error(`the ${options.script} plugin needs a URL target`)
   fs.mkdirSync(ctx.evidenceDir, { recursive: true })
   const report = path.join(ctx.evidenceDir, options.reportName ?? "zap.json")
+  // Uncapped at the exec level: the code-plugin budget (scan.codeTimeoutMs) is the only wall bound.
   const result = await ctx.exec(
     options.script,
     ["-J", report, `-t${target}`, ...ctx.resolvedArgs],
-    { timeoutMs: options.timeoutMs },
+    { timeoutMs: 0 },
   )
   if (!fs.existsSync(report)) {
+    // Only a code-budget abort is a clean timeout; an exec-level timeout with no report is an error.
+    if (result.aborted === true) return []
     throw new Error(
       `ZAP wrote no report (exit ${String(result.code)}): ${result.stderr.slice(-500)}`,
     )

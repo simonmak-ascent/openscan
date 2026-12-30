@@ -8,6 +8,7 @@ import { spawn } from "node:child_process"
 import fs from "node:fs"
 
 import type { ExecResult } from "../plugin.ts"
+import type { ScanSettings } from "../config.ts"
 import { openPrivate } from "../evidence.ts"
 
 /** Everything else is dropped, including NODE_OPTIONS, *_TOKEN, *_KEY, AWS_*, GITHUB_TOKEN. */
@@ -19,6 +20,28 @@ const KILL_GRACE_MS = 5_000
 export const DEFAULT_MAX_STDOUT_BYTES = 10 * 1024 * 1024
 export const DEFAULT_MAX_STDERR_BYTES = 1024 * 1024
 export const DEFAULT_TIMEOUT_MS = 120_000
+
+/** The text through its last newline when a byte cap cut it mid-line; otherwise the text unchanged. */
+export function completeLines(text: string): string {
+  if (text === "" || text.endsWith("\n")) return text
+  const last = text.lastIndexOf("\n")
+  return last === -1 ? text : text.slice(0, last + 1)
+}
+
+/**
+ * The timeout one command execution gets. A manifest timeout applies unless the operator set
+ * `scan.timeoutMs`, which is then an upper bound; 0 means uncapped, so an explicit operator value
+ * still bounds it.
+ */
+export function effectiveCommandTimeoutMs(
+  manifestTimeoutMs: number | undefined,
+  settings: ScanSettings,
+): number {
+  if (manifestTimeoutMs === undefined) return settings.commandTimeoutMs
+  if (settings.commandTimeoutMsExplicit !== true) return manifestTimeoutMs
+  if (manifestTimeoutMs === 0) return settings.commandTimeoutMs
+  return Math.min(manifestTimeoutMs, settings.commandTimeoutMs)
+}
 
 export interface ExecOptions {
   /** Stream capped output here (created 0600 through the evidence helpers) instead of buffering it. */

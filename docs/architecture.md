@@ -180,7 +180,8 @@ events as a run timeline. The PDF's **What was not checked** section is derived 
   `X-Content-Type-Options: nosniff` on every response.
 - Consent is the `--allow-active` / `--allow-remote` flags AND, when a record is supplied, an
   in-scope authorization record (`--authorization <file>`): a record can only narrow a run. Host,
-  port, initial path and the validity window are enforced; methods and rate are recorded only.
+  port, initial path and the validity window are enforced when a plugin starts (not mid-run);
+  methods and rate are recorded only.
 
 ## Authorization scope
 
@@ -268,7 +269,7 @@ Four things a commercial peer offers that OpenScan does not, each a decision rat
 
 **A hosted policy and portfolio layer.** OpenScan is a local CLI with no server, account or upload: a report is a file you keep. There is no cross-team dashboard, central policy engine or shared triage database. The trade is deliberate: nothing leaves the machine, there is no service to trust, and the same binary works offline. Triage state and history are local (`triage.suppress` in the config, runs under `.openscan/runs`), not a multi-tenant service.
 
-**A composite risk score.** Findings are ordered by a documented lexicographic key (severity → confidence → corroboration → fixable → new since baseline), not a 0-100 score. A composite would need weights that local data cannot defend (no EPSS/KEV feed, no asset criticality), and the project treats a made-up score as worse than an explicit order. Severity says how bad a finding is if exploited; it is not a risk score for your setup.
+**A composite risk score.** Findings are ordered by a documented lexicographic key (severity → confidence → corroboration → fixable → new since baseline), not a 0-100 score. Tool-status findings (`plugin-*` rules and `scope-refused`) sort after every other finding regardless of severity. A composite would need weights that local data cannot defend (no EPSS/KEV feed, no asset criticality), and the project treats a made-up score as worse than an explicit order. Severity says how bad a finding is if exploited; it is not a risk score for your setup.
 
 **Compliance mappings beyond OWASP Top 10:2025 and ASVS 5.0.** Peers ship PCI-DSS, ISO 27001 or HIPAA views. OpenScan maps only what it can source: CWE to OWASP Top 10:2025, and ASVS requirement ids from the vendored crosswalk that is labelled as derived. A finding with no mapping is counted as unmapped, never guessed. Adding a framework means adding its authoritative mapping, not a plausible table.
 
@@ -304,7 +305,7 @@ flowchart LR
   O -- "no override and no CWE match" --> UNMAP["unmapped, never guessed"]
   OID --> D["dedupeFindings<br/>same fingerprint: max severity<br/>union cwe/evidence · sum corroboration"]
   UNMAP --> D
-  D --> S["report/CLI relevance sort<br/>severity → confidence → corroboration → fixable → newSinceBaseline"]
+  D --> S["report/CLI relevance sort<br/>severity → confidence → corroboration → fixable → newSinceBaseline<br/>tool-status findings (plugin-*, scope-refused) last"]
   S --> OUT["JSON · SARIF · PDF · UI"]
 ```
 
@@ -318,6 +319,9 @@ Severity is `critical` / `high` / `medium` / `low` / `info`, mapped per tool in
 3. corroboration (number of merged findings)
 4. fixable (true first)
 5. new since the previous run for the same target (true first)
+
+Ahead of all of these, tool-status findings (`plugin-*` rules and `scope-refused`) sort after
+every other finding regardless of severity.
 
 EPSS and KEV are deliberately not fetched in v1: they are network enrichment, and FIRST warns that
 combining EPSS with an ordinal severity has no interpretable meaning.

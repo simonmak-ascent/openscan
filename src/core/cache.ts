@@ -31,10 +31,14 @@ export const CACHE_KEY_PARTS = [
 ] as const
 
 /** A digest of the run settings that change what a plugin can observe. */
-export function settingsDigest(settings: { maxStdoutBytes: number; commandTimeoutMs: number }): string {
+export function settingsDigest(settings: {
+  maxStdoutBytes: number
+  commandTimeoutMs: number
+  commandTimeoutMsExplicit?: boolean
+}): string {
   return crypto
     .createHash("sha256")
-    .update(JSON.stringify([settings.maxStdoutBytes, settings.commandTimeoutMs]))
+    .update(JSON.stringify([settings.maxStdoutBytes, settings.commandTimeoutMs, settings.commandTimeoutMsExplicit === true]))
     .digest("hex")
 }
 
