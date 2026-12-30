@@ -36,6 +36,11 @@ A short, honest model of what OpenScan trusts, what it controls, and what remain
    secrets declare `capabilities: ["secrets"]` and are never cached. Secret-scanner findings redact values (gitleaks, trufflehog, bandit
    B105/B106/B107); parser errors carry fixed strings with no raw output excerpt; `plugin-error`
    findings quote the last 2 KB of raw stderr, so tools/plugins must not print secrets to stderr.
+   The replay store `.openscan/replays/` holds raw request/response traffic (0700 dirs, 0600 files,
+   gitignored, newest 100 kept): resolved `{env:NAME}` / `{file:path}` values are never stored (the
+   record keeps the reference tokens), while literal operator-typed secrets and response cookies
+   are raw evidence like a tool's stdout; `replay send` sends one operator-initiated request and
+   still requires `--allow-remote` off loopback and honours `--authorization` on the resolved URL.
 6. **The container** — non-root `USER 10001:10001`, no Docker socket, caches under
    `/home/openscan/.cache`, `/zap/wrk` owned by 10001; the run contract recommends
    `--cap-drop=ALL --security-opt=no-new-privileges`.

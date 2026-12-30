@@ -316,6 +316,44 @@ operator-authored JSON, `schemaVersion: 1`, at most 1 MiB:
   2 × the plan count (the 10,000-plan cap is unchanged). An older binary rejects a spec carrying
   `authz` at the strict schema; the trace records an `attack-authz` checkpoint with counts only.
 
-Phase 3 candidates (not implemented): out-of-band interaction (interactsh-style), user-defined scan
-checks, recorded login sequences feeding authenticated attacks, a `replay` command for saved raw
-requests, and HTTP/2 single-packet racing.
+## Replay and compare (`replay`)
+
+`replay send <request-file>` resends a saved raw HTTP request once and stores the exchange;
+`replay diff <replayA> <replayB>` compares two recorded responses. It is the manual
+Repeater/Comparer equivalent: one operator-selected request, not a plugin scan, so there is no
+`--allow-active` requirement.
+
+- **Request file**: raw HTTP text — request line (`METHOD target HTTP/1.1`), header lines, one
+  blank line and an optional body; CRLF or LF; UTF-8; at most 1 MiB (body 1 MiB). The target is
+  origin-form (`/path?query`, with a required `Host` header; scheme `http`) or an absolute
+  `http(s)://` URL; `*` and authority-form are refused. Header names must be tokens, obs-fold and
+  duplicate names are refused, `Transfer-Encoding` is refused, the `Host`/`Content-Length`/
+  `Connection`/`Expect`/`Upgrade`/`TE` framing headers are dropped or recomputed by the transport,
+  and `CONNECT`/`TRACE`/`TRACK` or a body on `GET`/`HEAD` are refused.
+- **Edit file** (`--edit <file>`): strict JSON `{ method?, url?, headers?, body? }`; a header value
+  or `body` of `null` removes it, headers replace case-insensitively; reserved transport headers
+  (including `Host`) are refused.
+- **Secret references**: `{env:NAME}` and `{file:path}` may appear in the URL path or query (never
+  in the authority: scheme, host, port or userinfo), header values and the body. They need
+  `--allow-credentialed` (or `safety.allowCredentialed`) and are resolved into the in-memory wire
+  request before any send. Fields without a reference are sent as written (the 8192-character
+  secret cap applies only to reference-bearing fields).
+- **Consent and scope (resolve, then scope)**: references resolve first; final validation,
+  `--allow-remote` (off loopback) and `--authorization <file>` then apply to the **resolved** URL
+  before any fetch. No redirect is followed; `--timeout <ms>` is 500..60000 (default 10000).
+- **Record**: `.openscan/replays/<replayId>/replay.json` (0700 directory, 0600 file, gitignored,
+  newest 100 kept), holding the effective request after edits (reference tokens intact) and the
+  response (`ok: true` with status, header name/value pairs split at the first `:` with one leading
+  space trimmed, body, byte length, `bodyCapped` = bytes >= 1 MiB (conservative: an exact-1-MiB
+  body sets it) and duration; or `ok: false` with the error). Resolved reference values and the
+  resolved wire request are never recorded; literal operator traffic and the response body are
+  recorded as-is and are sensitive.
+- **Diff**: status, case-insensitive sorted header add/remove/change groups, full-body SHA-256 and
+  byte length, and an LCS line diff over the first 500 lines / 64 KiB of each body
+  (`truncatedForDiff`; `capped` when either recorded body hit the 1 MiB cap, so tails were not
+  compared); text by default, `--json` for the typed object; exit 0 even when responses
+  differ, 1 for a failed recorded response, an unknown id or a usage error.
+
+Phase 4 candidates (not implemented): out-of-band interaction (interactsh-style), user-defined scan
+checks, recorded login sequences with a cookie jar feeding authenticated replay and attack,
+HTTP/2 single-packet racing, and hex/byte or JSON semantic diff.
