@@ -5,14 +5,28 @@
  * `replay send` resolves secret references into the wire request first, then runs final
  * validation, remote consent (`assertTargetAllowed`) and `--authorization` (`authorizeScan`) on
  * the resolved URL before one request through `sendOnce`. The record keeps the effective request
- * before resolution. No plugin runs and no run store is touched.
+ * before resolution. With `--login <file>` a declarative login sequence runs first (credentialed
+ * consent, per-step guards after substitution) and the target request is rendered from the
+ * extracted variables and cookie jar in a single pass. No plugin runs and no run store is touched.
  */
 import path from "node:path"
 
 import { flagOn, last, type ParsedArgs } from "../core/args.ts"
-import { MAX_RESPONSE_BYTES, sendOnce, type AttackFetch } from "../core/attack/execute.ts"
+import {
+  MAX_RESPONSE_BYTES,
+  sendOnce,
+  type AttackFetch,
+  type SendOnceResult,
+} from "../core/attack/execute.ts"
 import type { BuiltRequest } from "../core/attack/plan.ts"
 import { loadConfig } from "../core/config.ts"
+import {
+  LoginSessionError,
+  executeWithLogin,
+  type LoginGuard,
+  type LoginSessionResult,
+} from "../core/login/session.ts"
+import { loadLoginSpec, loginRefProblem, type LoginSpec } from "../core/login/spec.ts"
 import {
   ReplayDiffError,
   diffReplays,
@@ -42,7 +56,7 @@ import { authorizeScan } from "./scope-guard.ts"
 
 const DEFAULT_TIMEOUT_MS = 10_000
 const USAGE =
-  "replay: usage: replay send <request-file> [--edit <file>] [--timeout <ms>] [--allow-remote] [--allow-credentialed] [--authorization <file>] [--json] | replay diff <replayA> <replayB> [--json]"
+  "replay: usage: replay send <request-file> [--edit <file>] [--login <file>] [--timeout <ms>] [--allow-remote] [--allow-credentialed] [--authorization <file>] [--json] | replay diff <replayA> <replayB> [--json]"
 
 export interface ReplayInternal {
   /** Injected fetch (tests); defaults to global fetch through `sendOnce`. */
@@ -109,6 +123,18 @@ async function send(args: ParsedArgs, root: string, internal: ReplayInternal): P
   const allowRemote = safety.allowRemote || flagOn(args, "allow-remote")
   const allowCredentialed = safety.allowCredentialed || flagOn(args, "allow-credentialed")
   const refs = collectReplayRefs(request)
+  const loginArg = last(args, "login")
+  if (loginArg === "true") {
+    console.error("replay: --login needs a file")
+    return 1
+  }
+  if (loginArg !== undefined) {
+    if (!allowCredentialed) {
+      console.error("replay: --login needs --allow-credentialed")
+      return 1
+    }
+    return await sendWithLogin(args, root, internal, { request, loginArg, timeout, allowRemote })
+  }
   if (refs.length > 0 && !allowCredentialed) {
     console.error(`replay: secret reference ${escapeControlCharacters(refs[0]!.raw)} needs --allow-credentialed`)
     return 1
@@ -161,17 +187,7 @@ async function send(args: ParsedArgs, root: string, internal: ReplayInternal): P
       signal: controller.signal,
       ...(internal.fetchImpl === undefined ? {} : { fetchImpl: internal.fetchImpl }),
     })
-    response = sent.ok
-      ? {
-          ok: true,
-          status: sent.status,
-          headers: parseHeaderText(sent.headersText),
-          body: sent.body,
-          bodyLength: sent.bodyLength,
-          bodyCapped: sent.bodyLength >= MAX_RESPONSE_BYTES,
-          durationMs: sent.durationMs,
-        }
-      : { ok: false, error: sent.error, durationMs: sent.durationMs }
+    response = toReplayResponse(sent)
   } finally {
     process.removeListener("SIGINT", onSignal)
     process.removeListener("SIGTERM", onSignal)
@@ -180,14 +196,127 @@ async function send(args: ParsedArgs, root: string, internal: ReplayInternal): P
     schemaVersion: 1,
     replayId,
     startedAt,
-    request: {
-      method: request.method,
-      url: request.url,
-      headers: request.headers,
-      ...(request.body === undefined ? {} : { body: request.body }),
-    },
+    request: unresolvedRecordOf(request),
     response,
   }
+  return recordAndReport(args, root, record)
+}
+
+interface LoginSendOptions {
+  request: BuiltRequest
+  loginArg: string
+  timeout: number
+  allowRemote: boolean
+}
+
+/** `replay send --login <file>`: run the login steps under per-step guards, then the target. */
+async function sendWithLogin(
+  args: ParsedArgs,
+  root: string,
+  internal: ReplayInternal,
+  options: LoginSendOptions,
+): Promise<number> {
+  const { request, loginArg, timeout, allowRemote } = options
+  let spec: LoginSpec
+  try {
+    spec = loadLoginSpec(path.resolve(root, loginArg))
+  } catch (error) {
+    console.error(`replay: ${messageOf(error)}`)
+    return 1
+  }
+  const env = { env: process.env, root }
+  if (collectReplayRefs(request).length > 0) {
+    const problem = replayRefProblem(request, env)
+    if (problem !== undefined) {
+      console.error(`replay: ${escapeControlCharacters(problem)}`)
+      return 1
+    }
+  }
+  const stepProblem = loginRefProblem(spec, env)
+  if (stepProblem !== undefined) {
+    console.error(`replay: ${escapeControlCharacters(stepProblem)}`)
+    return 1
+  }
+  const authorizationFile = last(args, "authorization")
+  const guard: LoginGuard = (url, context) => {
+    const target = { id: "replay-login", kind: "url" as const, url }
+    try {
+      assertTargetAllowed(target, { allowRemote })
+    } catch (error) {
+      if (context.substituted) {
+        return `${context.label}: the resolved URL is outside the allowed scope (pass --allow-remote for non-loopback)`
+      }
+      return `${context.label}: ${messageOf(error)}`
+    }
+    const check = authorizeScan({ authorizationFile, root, target })
+    if (check.error === undefined) return undefined
+    if (context.substituted) {
+      // The authorization reason can quote the resolved path, which may carry a secret.
+      return `${context.label}: authorization: the resolved URL is outside the authorization record`
+    }
+    return `${context.label}: ${escapeControlCharacters(check.error)}`
+  }
+  const controller = new AbortController()
+  const onSignal = (): void => controller.abort()
+  process.once("SIGINT", onSignal)
+  process.once("SIGTERM", onSignal)
+  const startedAt = new Date().toISOString()
+  const replayId = newReplayId()
+  let outcome: LoginSessionResult
+  try {
+    outcome = await executeWithLogin({
+      spec,
+      target: request,
+      timeoutMs: timeout,
+      signal: controller.signal,
+      fetchImpl: internal.fetchImpl ?? ((url, init) => fetch(url, init)),
+      env: process.env,
+      root,
+      guard,
+    })
+  } catch (error) {
+    const text = error instanceof LoginSessionError ? error.message : messageOf(error)
+    console.error(`replay: ${escapeControlCharacters(text)}`)
+    return 1
+  } finally {
+    process.removeListener("SIGINT", onSignal)
+    process.removeListener("SIGTERM", onSignal)
+  }
+  const record: ReplayRecord = {
+    schemaVersion: 1,
+    replayId,
+    startedAt,
+    request: unresolvedRecordOf(request),
+    response: toReplayResponse(outcome.response),
+    login: outcome.summary,
+  }
+  return recordAndReport(args, root, record)
+}
+
+function unresolvedRecordOf(request: BuiltRequest): ReplayRecord["request"] {
+  return {
+    method: request.method,
+    url: request.url,
+    headers: request.headers,
+    ...(request.body === undefined ? {} : { body: request.body }),
+  }
+}
+
+function toReplayResponse(sent: SendOnceResult): ReplayResponse {
+  return sent.ok
+    ? {
+        ok: true,
+        status: sent.status,
+        headers: parseHeaderText(sent.headersText),
+        body: sent.body,
+        bodyLength: sent.bodyLength,
+        bodyCapped: sent.bodyLength >= MAX_RESPONSE_BYTES,
+        durationMs: sent.durationMs,
+      }
+    : { ok: false, error: sent.error, durationMs: sent.durationMs }
+}
+
+function recordAndReport(args: ParsedArgs, root: string, record: ReplayRecord): number {
   let file: string
   try {
     file = writeReplay(root, record)
@@ -197,12 +326,14 @@ async function send(args: ParsedArgs, root: string, internal: ReplayInternal): P
   }
   if (flagOn(args, "json")) {
     console.log(JSON.stringify(record, null, 2))
-  } else if (response.ok) {
-    console.log(`replay ${replayId}: status ${response.status}, ${response.bodyLength} bytes, ${response.durationMs} ms -> ${file}`)
+  } else if (record.response.ok) {
+    console.log(
+      `replay ${record.replayId}: status ${record.response.status}, ${record.response.bodyLength} bytes, ${record.response.durationMs} ms -> ${file}`,
+    )
   } else {
-    console.log(`replay ${replayId}: failed: ${response.error} -> ${file}`)
+    console.log(`replay ${record.replayId}: failed: ${record.response.error} -> ${file}`)
   }
-  return response.ok ? 0 : 1
+  return record.response.ok ? 0 : 1
 }
 
 function diff(args: ParsedArgs, root: string): number {

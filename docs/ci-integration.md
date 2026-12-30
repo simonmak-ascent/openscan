@@ -28,7 +28,8 @@ runs once after the pool drains.
 `compare <runA> <runB>` reports new, fixed and unchanged findings by fingerprint.
 `replay` is a manual single-request tool (Repeater/Comparer equivalent), not a CI gate: it sends
 one operator-selected saved request and records it under `.openscan/replays/`, so it is not run in
-a pipeline step.
+a pipeline step. `replay send --login <file>` runs a declarative login sequence first, requires
+`--allow-credentialed` and stays a manual, credentialed tool.
 
 ## Baseline and new findings
 
@@ -72,6 +73,7 @@ A saved request can be replayed by hand and compared with a later replay (see `d
 
 ```bash
 node src/cli.ts replay send probe.http --edit edit.json --authorization scope.json --json
+node src/cli.ts replay send probe.http --login login.json --allow-credentialed --json
 node src/cli.ts replay diff <replayA> <replayB> --json
 ```
 
