@@ -307,7 +307,9 @@ flowchart LR
 It performs real attacks (active scan), so it is opt-in and needs `--allow-active`;
 `scan.codeTimeoutMs` is the only wall-clock bound (the script runs uncapped). Extra ZAP options
 travel through `plugins.args`, e.g. `-z "-config database.response.bodysize=67108864"` for
-responses larger than ZAP's 16 MiB default.
+responses larger than ZAP's 16 MiB default. The plugin also points `ZAP_DATA_DIR` at its work
+directory and removes it after the run, so ZAP's add-ons and session database do not accumulate
+under `$HOME`.
 
 ## Pentest non-goals
 

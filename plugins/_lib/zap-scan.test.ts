@@ -34,7 +34,11 @@ const REPORT = JSON.stringify({
 
 function fakeContext(
   evidenceDir: string,
-  exec: (command: string, args: string[]) => void,
+  exec: (
+    command: string,
+    args: string[],
+    options?: { timeoutMs?: number; env?: Record<string, string> },
+  ) => void,
   args: string[] = [],
   resolvedArgs: string[] = args,
 ): RunContext {
@@ -48,8 +52,8 @@ function fakeContext(
     args,
     resolvedArgs,
     signal: new AbortController().signal,
-    exec: async (command, argv) => {
-      exec(command, argv)
+    exec: async (command, argv, options) => {
+      exec(command, argv, options)
       return { code: 0, signal: null, stdout: "", stderr: "", timedOut: false, truncated: false }
     },
   }
@@ -120,6 +124,7 @@ describe("runZapScan", () => {
     await expect(
       runZapScan(ctx, { script: "zap-full-scan.py", evidence: "zap-full/zap.json" }),
     ).resolves.toEqual([])
+    expect(fs.existsSync(path.join(ctx.workDir, "zap-home"))).toBe(false)
   })
 
   it("still throws the ZAP wrote no report error after an exec timeout", async () => {
@@ -143,7 +148,7 @@ describe("runZapScan", () => {
 
   it("runs the script uncapped so scan.codeTimeoutMs is the only bound", async () => {
     const evidenceDir = tempDir()
-    let seen: { timeoutMs?: number } | undefined
+    let seen: { timeoutMs?: number; env?: Record<string, string> } | undefined
     const ctx: RunContext = {
       ...fakeContext(evidenceDir, () => {}),
       exec: async (_command, _args, options) => {
@@ -153,7 +158,47 @@ describe("runZapScan", () => {
       },
     }
     await runZapScan(ctx, { script: "zap-baseline.py", evidence: "zap-baseline/zap.json" })
-    expect(seen).toEqual({ timeoutMs: 0 })
+    expect(seen).toEqual({ timeoutMs: 0, env: { ZAP_DATA_DIR: path.join(ctx.workDir, "zap-home") } })
+  })
+
+  it("keeps ZAP's data directory inside the work dir and removes it after the run", async () => {
+    const evidenceDir = tempDir()
+    let seenHome: string | undefined
+    let existedDuring = false
+    const ctx: RunContext = {
+      ...fakeContext(evidenceDir, () => {}),
+      exec: async (_command, _args, options) => {
+        seenHome = options?.env?.ZAP_DATA_DIR
+        existedDuring = seenHome !== undefined && fs.existsSync(seenHome)
+        if (seenHome !== undefined) fs.writeFileSync(path.join(seenHome, "zap.log"), "x")
+        fs.writeFileSync(path.join(evidenceDir, "zap.json"), REPORT)
+        return { code: 0, signal: null, stdout: "", stderr: "", timedOut: false, truncated: false }
+      },
+    }
+    await runZapScan(ctx, { script: "zap-baseline.py", evidence: "zap-baseline/zap.json" })
+    const expected = path.join(ctx.workDir, "zap-home")
+    expect(seenHome).toBe(expected)
+    expect(existedDuring).toBe(true)
+    expect(fs.existsSync(expected)).toBe(false)
+    expect(fs.statSync(path.join(evidenceDir, "zap.json")).mode & 0o777).toBe(0o600)
+  })
+
+  it("removes the ZAP data directory when the run writes no report", async () => {
+    const evidenceDir = tempDir()
+    let seenHome: string | undefined
+    const ctx: RunContext = {
+      ...fakeContext(evidenceDir, () => {}),
+      exec: async (_command, _args, options) => {
+        seenHome = options?.env?.ZAP_DATA_DIR
+        if (seenHome !== undefined) fs.mkdirSync(seenHome, { recursive: true })
+        return { code: 1, signal: null, stdout: "", stderr: "boom", timedOut: false, truncated: false }
+      },
+    }
+    await expect(
+      runZapScan(ctx, { script: "zap-full-scan.py", evidence: "zap-full/zap.json" }),
+    ).rejects.toThrow(/ZAP wrote no report/)
+    expect(seenHome).toBe(path.join(ctx.workDir, "zap-home"))
+    expect(fs.existsSync(path.join(ctx.workDir, "zap-home"))).toBe(false)
   })
 
   it("needs a URL target", async () => {

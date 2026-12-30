@@ -25,7 +25,12 @@ export interface CodePluginInput {
   exec: (
     command: string,
     args: string[],
-    execOptions?: { cwd?: string; timeoutMs?: number; signal?: AbortSignal },
+    execOptions?: {
+      cwd?: string
+      timeoutMs?: number
+      signal?: AbortSignal
+      env?: Record<string, string>
+    },
   ) => Promise<ExecResult>
   started: number
 }

@@ -36,11 +36,13 @@ const PUBLIC_FILES: Record<string, string> = {
   "/index.html": "index.html",
   "/app.js": "app.js",
   "/style.css": "style.css",
+  "/favicon.svg": "favicon.svg",
 }
 const CONTENT_TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
 }
 const RUN_ID = /^[A-Za-z0-9._-]+$/
 

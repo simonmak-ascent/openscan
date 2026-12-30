@@ -136,7 +136,7 @@ export async function runPlugin(
       timeoutMs: execOptions.timeoutMs ?? options.settings.commandTimeoutMs,
       maxStdoutBytes: execOptions.maxStdoutBytes ?? options.settings.maxStdoutBytes,
       maxStderrBytes: options.settings.maxStderrBytes,
-      env,
+      env: execOptions.env === undefined ? env : { ...env, ...execOptions.env },
       ...(execOptions.stdoutFile === undefined ? {} : { stdoutFile: execOptions.stdoutFile }),
       ...(execOptions.stderrFile === undefined ? {} : { stderrFile: execOptions.stderrFile }),
       ...(signal !== undefined ? { signal } : {}),

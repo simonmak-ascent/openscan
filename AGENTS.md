@@ -72,7 +72,8 @@ node scripts/generate-example-reports.mjs   # rebuild docs/examples from a real 
   target is attached to a flag (`--directory={target}`, `dir:{target}`, `-t{target}`);
   `{target}`/`{host}`/`{workDir}`/`{evidenceDir}`/`{pluginDir}` substitution is single-pass.
 - Runner (`src/core/runner.ts`): env allowlist (`PATH`/`HOME`/`LANG`/`TMPDIR` + manifest `env` +
-  `OPENSCAN_*`), caps 10 MiB stdout / 1 MiB stderr, timeout kills the process group (SIGTERM then
+  `OPENSCAN_*`); a code plugin may pass per-call `env` entries to `ctx.exec`, merged over that
+  allowlist, caps 10 MiB stdout / 1 MiB stderr, timeout kills the process group (SIGTERM then
   SIGKILL), code plugins time out at 300 s by default (`scan.codeTimeoutMs` configures it) and are interruptible (CLI wires SIGINT/SIGTERM). A
   missing binary produces one `plugin-unavailable` finding quoting `install.hint` and **never
   spawns** — OpenScan never installs tools. DAST plugins need `--allow-active`; non-loopback URLs

@@ -71,11 +71,21 @@ describe("the local web server", () => {
   })
 
   it("sets the CSP and nosniff headers on every response", async () => {
-    for (const requestPath of ["/", "/api/runs"]) {
+    for (const requestPath of ["/", "/api/runs", "/favicon.svg"]) {
       const response = await get(requestPath)
       expect(response.headers.get("content-security-policy")).toContain("object-src 'none'")
       expect(response.headers.get("x-content-type-options")).toBe("nosniff")
     }
+  })
+
+  it("serves a favicon and links it from the UI so the browser does not 404 on /favicon.ico", async () => {
+    const icon = await get("/favicon.svg")
+    expect(icon.status).toBe(200)
+    expect(icon.headers.get("content-type")).toBe("image/svg+xml")
+    expect(await icon.text()).toContain("<svg")
+    const html = await (await get("/")).text()
+    expect(html).toContain('rel="icon"')
+    expect(html).toContain("/favicon.svg")
   })
 
   it("returns a run's trace events under the guard", async () => {

@@ -14,6 +14,9 @@ All notable changes to OpenScan are recorded here. The format follows
 - ZAP: `zap-full` and `zap-baseline` drop their fixed exec timeouts (900 s / 240 s) so `scan.codeTimeoutMs` is the only wall-clock bound; the docs show `-z "-config database.response.bodysize=..."` through `plugins.args`.
 - `scan.timeoutMs` set by the operator is now an upper bound on a manifest `timeoutMs` (gobuster's 2 h no longer outlives a 1.5 h cap); manifest `0` stays uncapped only when the operator set none.
 - report ordering: tool-status findings (`plugin-*` rules and `scope-refused`) sort after every other finding in relevance and severity modes, so plugin errors no longer lead the report.
+- version probe: `doctor` and the run metadata now resolve the installed version for tools whose version flag is not `--version` (`ffuf`, `kics`, `kube-score`, `kubeconform`, `kubescape`, `naabu`, `nikto`), print to stderr or after a banner (`httpx`, `katana`, `nuclei`, `wafw00f`, `wapiti`, `njsscan`), wrap output in ANSI escapes (`cdxgen`, `njsscan`) or need `HOME` (`conftest`); the probe searches stdout then stderr for the first ANSI-stripped line with a `major.minor` version, uses the runner's allowlisted environment and a neutral cwd, and allows 5 s.
+- ZAP data directory: the ZAP plugins point `ZAP_DATA_DIR` at a per-run directory inside the plugin work directory and remove it afterwards, so runs no longer leave hundreds of MB in `~/.ZAP-<pid>`; `ctx.exec` accepts per-call `env` entries merged over the allowlisted environment.
+- web UI: `src/web/public/favicon.svg` is served and linked from the page, so the loopback UI no longer logs a 404 for `/favicon.ico`.
 
 ## [1.2.0] - 2026-12-19
 
