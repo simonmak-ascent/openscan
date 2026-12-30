@@ -23,11 +23,16 @@ export interface LoadedTarget extends Target {
 
 export class TargetError extends Error {}
 
-const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "localhost", "[::1]", "::1"])
-
-/** The loopback exemption used by the URL and host target rules. */
+/**
+ * The loopback exemption used by the URL and host target rules and by AI egress: `localhost`
+ * (case-insensitive), `::1`/`[::1]`, and the whole 127.0.0.0/8 IPv4 block (dotted forms with
+ * 1–4 parts, each octet 0–255). A DNS name such as `127.example.com` is not loopback.
+ */
 export function isLoopbackHostname(hostname: string): boolean {
-  return LOOPBACK_HOSTNAMES.has(hostname)
+  const lower = hostname.toLowerCase()
+  if (lower === "localhost" || lower === "::1" || lower === "[::1]") return true
+  if (!/^127(?:\.\d{1,3}){1,3}$/.test(lower)) return false
+  return lower.split(".").every((part) => Number(part) <= 255)
 }
 
 /** `host`, `host:port`, `[v6]` or `[v6]:port` → the bare host and an optional port. */

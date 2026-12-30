@@ -66,8 +66,10 @@ placeholder-substituted, and are passed to command adapters as argv and to code 
 and the `exec` trace event.
 
 An entry may carry a **secret reference** instead of a value: `{env:NAME}` (an uppercase
-environment variable) or `{file:path}` (a file relative to the config root), at most four per
-entry. Resolving a reference also needs credentialed consent (`--allow-credentialed`, or
+environment variable) or `{file:path}` (a file resolved inside the config root: a `..`
+traversal, or a symlink whose real target is outside the root, is refused; an absolute path is
+accepted only when it resolves inside the root; the file is opened `O_NOFOLLOW` and must be a
+regular file), at most four per entry. Resolving a reference also needs credentialed consent (`--allow-credentialed`, or
 `safety.allowCredentialed`), a consent separate from `--allow-active`. The runner resolves them at
 exec time, and only the reference is recorded: the run
 metadata and the `exec` trace keep `{env:NAME}` / `{file:path}` verbatim, and a `secret-arg` trace
@@ -80,6 +82,18 @@ exists; the child environment allowlist is unchanged (a tool that reads the vari
 it in the manifest `env` list). For code plugins `ctx.args` is the raw list and
 `ctx.resolvedArgs` is the resolved copy: spread `resolvedArgs` into `exec` to opt in, and never
 log it.
+
+Command adapters may opt into two extra manifest fields. `command.isolatedFiles` (at most 10 plain
+target-root file names — no path separator, no leading dot) copies only those regular files (a
+symlink is skipped, 5 MiB per-file cap) into `<workDir>/isolated`, runs the adapter there with
+empty `.npmrc`/user/global config files, a `pnpm-workspace.yaml` pinning the workspace root there
+and the manifest's `command.envValues` (lowercase env
+names allowed, values ≤ 512 chars) merged into the child env, so no other target file — notably a
+target `.npmrc` or an ancestor workspace file — is read; a non-path target is refused before
+spawn. `pnpm-audit` uses this with a pinned public registry. A manifest may also set
+`"cacheExcluded": true` (`bandit`, `semgrep`, `opengrep`, `njsscan`, `gosec`, `devskim`,
+`psalm`): its raw stdout can echo source or secrets, so it is never read from or written to the
+scan cache (adapters with `capabilities: ["secrets"]` are excluded as before).
 
 ## Raw findings
 
@@ -373,6 +387,13 @@ the target request. It is the recorded-login/session-handling equivalent for a C
   `group` defaults to 1 and must not exceed the regex's capture-group count; variable names are
   unique across the descriptor; body and header regexes run over the first 64 KiB of the response.
   An extracted value must be at most 1024 characters with no control characters.
+- **TOTP**: a step may carry an optional strict `totp` block `{ name, secret, digits?, period?,
+  algorithm? }`: `secret` must be exactly one `{env:NAME}` or `{file:path}` reference (never a
+  literal), `digits` 6..8 (default 6), `period` 1..300 s (default 30), `algorithm` `sha1`,
+  `sha256` or `sha512` (default `sha1`). The RFC 6238 code is derived immediately before that
+  step is rendered using the session clock (a `revalidateOn` re-login gets a fresh code), stored
+  as variable `name` usable in that step, later steps and the target, and never appears in errors,
+  the replay record or the summary (names only; the secret is never sent or recorded).
 - **Placeholders and references**: a double-brace placeholder names a variable extracted by an
   **earlier** step and is inserted verbatim (never in a URL authority); `{env:NAME}` /
   `{file:path}` references resolve in the same single pass. Rendering is single-pass: neither a variable value nor a resolved secret is

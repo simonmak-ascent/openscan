@@ -9,6 +9,7 @@ import {
   assertRealDirChain,
   openPrivate,
   createRunPaths,
+  isValidRunId,
   pruneRuns,
   runDirectory,
   writePrivate,
@@ -197,5 +198,16 @@ describe("assertRealDirChain", () => {
     expect(() => assertRealDirChain(root, path.join(root, "..reports", "x"))).toThrow(
       /not a real directory/,
     )
+  })
+})
+
+describe("isValidRunId", () => {
+  it("accepts a single-segment id and rejects traversal or empty input", () => {
+    expect(isValidRunId("20261231T000000Z-abcdef")).toBe(true)
+    expect(isValidRunId("a.b-c_d")).toBe(true)
+    expect(isValidRunId("../escape")).toBe(false)
+    expect(isValidRunId("a/b")).toBe(false)
+    expect(isValidRunId("")).toBe(false)
+    expect(isValidRunId(".hidden")).toBe(false)
   })
 })

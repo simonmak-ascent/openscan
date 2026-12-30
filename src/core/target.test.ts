@@ -22,7 +22,21 @@ describe("splitHostPort", () => {
 
 describe("isLoopbackHostname", () => {
   it("knows the loopback set", () => {
-    for (const host of ["127.0.0.1", "localhost", "[::1]", "::1"]) expect(isLoopbackHostname(host)).toBe(true)
+    for (const host of [
+      "127.0.0.1",
+      "127.0.0.2",
+      "127.1",
+      "127.255.255.254",
+      "localhost",
+      "LOCALHOST",
+      "[::1]",
+      "::1",
+    ]) {
+      expect(isLoopbackHostname(host), host).toBe(true)
+    }
+    for (const host of ["localhost.example", "127.example.com", "10.0.0.1", "1270.0.0.1", "128.0.0.1"]) {
+      expect(isLoopbackHostname(host), host).toBe(false)
+    }
     expect(isLoopbackHostname("example.com")).toBe(false)
   })
 })

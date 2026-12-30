@@ -92,7 +92,7 @@ export function normaliseSarif(sarif: unknown, repo: string = process.cwd()): un
   const copy = structuredClone(sarif) as {
     runs: {
       tool: { driver: { version?: string; rules?: { id: string }[] } }
-      results?: { partialFingerprints?: Record<string, string> }[]
+      results?: { partialFingerprints?: Record<string, string>; baselineState?: string }[]
       properties?: { tools?: { version?: string; versionSource?: string }[] }
     }[]
   }
@@ -102,6 +102,8 @@ export function normaliseSarif(sarif: unknown, repo: string = process.cwd()): un
     run.results = [...(run.results ?? [])].sort((a, b) =>
       JSON.stringify(a.partialFingerprints ?? {}).localeCompare(JSON.stringify(b.partialFingerprints ?? {})),
     )
+    // Baseline state depends on the run history of the machine that ran the scan; drop it.
+    for (const result of run.results) delete result.baselineState
     // The tools property repeats the probed version; placeholder only binary-sourced ones.
     for (const tool of run.properties?.tools ?? []) {
       if (tool.versionSource === "binary") tool.version = "<BINARY>"

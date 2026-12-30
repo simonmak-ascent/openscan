@@ -2,7 +2,7 @@
 import fs from "node:fs"
 import path from "node:path"
 
-import { parseArgs, type ParsedArgs } from "../core/args.ts"
+import { has, parseArgs, type ParsedArgs } from "../core/args.ts"
 import { runDirectory, type RunMeta } from "../core/evidence.ts"
 import type { Target } from "../core/plugin.ts"
 import { scan } from "./scan-command.ts"
@@ -28,6 +28,13 @@ function forwarded(args: ParsedArgs): string[] {
 }
 
 export async function retest(args: ParsedArgs, root: string): Promise<number> {
+  const structural = [...STRUCTURAL].filter((name) => has(args, name))
+  if (structural.length > 0) {
+    console.error(
+      `retest: --${structural[0]} is fixed by the recorded run; retest keeps the run's plugins and target`,
+    )
+    return 1
+  }
   const runId = args.command[1]
   if (runId === undefined) {
     console.error("retest: a run id is required (see the run store under .openscan/runs)")

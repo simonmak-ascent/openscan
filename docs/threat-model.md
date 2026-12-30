@@ -46,7 +46,16 @@ A short, honest model of what OpenScan trusts, what it controls, and what remain
    references and records a names-only `login` summary (step count, sorted cookie and variable
    names, a re-auth boolean) — never a cookie value, variable value, resolved reference or login
    response; each rendered step URL and the target URL is scope- and authorization-checked after
-   substitution, before its fetch.
+   substitution, before its fetch. `{file:path}` secret references resolve inside the config root
+   (a real path outside it, `..` or an escaping symlink is refused; the file is opened
+   `O_NOFOLLOW`). `pnpm-audit` runs in an isolated work directory containing only copied manifest
+   and lockfile, empty npm config files, a workspace file pinning the pnpm workspace root inside
+   that directory and a pinned public registry, so neither a target `.npmrc` nor an ancestor
+   workspace file can redirect its network destination. Command adapters whose raw stdout can echo
+   source or secrets carry `cacheExcluded: true` (bandit, semgrep, opengrep, njsscan, gosec,
+   devskim, psalm) and are never cached. AI egress sends finding prose (`title`, `message`, `remediation`) after pattern
+   redaction; it may contain tool-derived excerpts, and no evidence file, log, work directory or
+   target source file is read (`docs/ai-assistance.md`).
 6. **The container** — non-root `USER 10001:10001`, no Docker socket, caches under
    `/home/openscan/.cache`, `/zap/wrk` owned by 10001; the run contract recommends
    `--cap-drop=ALL --security-opt=no-new-privileges`.

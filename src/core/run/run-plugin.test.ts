@@ -277,6 +277,38 @@ describe("runner hardening · run-plugin", () => {
     const result = await runScan(opts)
     expect(result.plugins[0]?.outcome).toBe("timeout")
   })
+  it("never caches cacheExcluded SAST adapters but caches a plain one", async () => {
+    for (const id of ["bandit", "semgrep", "opengrep", "njsscan", "gosec", "devskim"]) {
+      const root = tempDir()
+      const plugin = fixture(
+        root,
+        manifest(`clone-${id}`, {
+          cacheExcluded: true,
+          command: {
+            argv: ["node", "-e", `process.stdout.write(${JSON.stringify(sarifWithOneResult)})`],
+            parser: "sarif",
+          },
+        }),
+      )
+      const cache = new CacheStore(path.join(tempDir(), "cache"), { maxEntries: 10, maxBytes: 1024 * 1024 })
+      const result = await runScan({ ...options(root, [plugin]), cache })
+      expect(result.plugins[0]?.outcome, id).toBe("findings")
+      expect(cache.size, id).toBe(0)
+    }
+    const root = tempDir()
+    const plain = fixture(
+      root,
+      manifest("plain-sast", {
+        command: {
+          argv: ["node", "-e", `process.stdout.write(${JSON.stringify(sarifWithOneResult)})`],
+          parser: "sarif",
+        },
+      }),
+    )
+    const cache = new CacheStore(path.join(tempDir(), "cache"), { maxEntries: 10, maxBytes: 1024 * 1024 })
+    await runScan({ ...options(root, [plain]), cache })
+    expect(cache.size).toBe(1)
+  })
   it("falls back to settings.commandTimeoutMs when the manifest sets no timeoutMs", async () => {
     const root = tempDir()
     const plugin = fixture(

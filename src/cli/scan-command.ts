@@ -190,6 +190,21 @@ export async function scan(
     console.error(`scan: unknown format ${format} (json, sarif or pdf)`)
     return 1
   }
+  const sortMode = (last(args, "sort") ?? "relevance") as SortMode
+  if (sortMode !== "relevance" && sortMode !== "severity") {
+    console.error(`scan: unknown sort ${String(sortMode)} (relevance or severity)`)
+    return 1
+  }
+  const failOn = last(args, "fail-on")
+  if (failOn !== undefined && !Object.hasOwn(SEVERITY_RANK, failOn)) {
+    console.error(`scan: unknown --fail-on severity ${failOn}`)
+    return 1
+  }
+  const failOnNew = last(args, "fail-on-new")
+  if (failOnNew !== undefined && !Object.hasOwn(SEVERITY_RANK, failOnNew)) {
+    console.error(`scan: unknown --fail-on-new severity ${failOnNew}`)
+    return 1
+  }
   console.error(
     "OpenScan plugins are trusted local code. Only enable plugins you have reviewed. A plugin runs with your full user privileges; OpenScan is not a sandbox.",
   )
@@ -274,36 +289,21 @@ export async function scan(
     process.off("SIGINT", onSignal)
     process.off("SIGTERM", onSignal)
   })
-  const sortMode = (last(args, "sort") ?? "relevance") as SortMode
-  if (sortMode !== "relevance" && sortMode !== "severity") {
-    console.error(`scan: unknown sort ${String(sortMode)} (relevance or severity)`)
-    return 1
-  }
-  const failOn = last(args, "fail-on")
-  if (failOn !== undefined && !Object.hasOwn(SEVERITY_RANK, failOn)) {
-    console.error(`scan: unknown --fail-on severity ${failOn}`)
-    return 1
-  }
-  const failOnNew = last(args, "fail-on-new")
-  if (failOnNew !== undefined && !Object.hasOwn(SEVERITY_RANK, failOnNew)) {
-    console.error(`scan: unknown --fail-on-new severity ${failOnNew}`)
-    return 1
-  }
   const triage = applySuppressions(result.findings, loaded.config.triage.suppress, {
     root: targetRoot,
     targetId: target.id,
   })
-  const inDiff: Finding[] = []
-  const outside: Finding[] = []
-  for (const finding of triage.kept) {
+  const inChangedScope = (finding: Finding): boolean => {
     const file = finding.location.file
-    const inside =
+    return (
       changed === undefined ||
       targetRoot === undefined ||
       (file !== undefined && withinRange(relativeTo(targetRoot, file), finding.location.line, changed))
-    if (inside) inDiff.push(finding)
-    else outside.push(finding)
+    )
   }
+  const inDiff = triage.kept.filter(inChangedScope)
+  const outside = triage.kept.filter((finding) => !inChangedScope(finding))
+  const suppressedInDiff = triage.suppressed.filter(inChangedScope)
   const seenAt = firstSeen(root, target)
   const scanReport = buildReport(
     {
@@ -333,7 +333,7 @@ export async function scan(
           trace: readTrace(result.paths.tracePath),
         })
       : format === "sarif"
-        ? renderSarif(sorted)
+        ? renderSarif(sorted, suppressedInDiff)
         : renderJson(sorted)
   const output = last(args, "output") ?? (format === "pdf" ? `openscan-${result.runId}.pdf` : undefined)
   const explain = has(args, "explain")

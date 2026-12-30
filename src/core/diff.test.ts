@@ -97,6 +97,30 @@ describe("GIT_RANGE", () => {
 })
 
 describe("changedFiles", () => {
+  it("never runs a target-configured textconv command", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "openscan-diff-textconv-"))
+    try {
+      const sentinel = path.join(root, "SENTINEL")
+      const git = (...gitArgs: string[]): void => {
+        execFileSync("git", ["-C", root, "-c", "commit.gpgsign=false", ...gitArgs], { stdio: "ignore" })
+      }
+      git("init")
+      fs.writeFileSync(path.join(root, ".gitattributes"), "*.txt diff=evil\n")
+      git("config", "diff.evil.textconv", `sh -c 'echo x > ${sentinel}; echo converted'`)
+      fs.writeFileSync(path.join(root, "note.txt"), "one\n")
+      git("add", ".")
+      git("-c", "user.email=t@example.test", "-c", "user.name=test", "commit", "-m", "one")
+      fs.writeFileSync(path.join(root, "note.txt"), "one\ntwo\n")
+      git("add", ".")
+      git("-c", "user.email=t@example.test", "-c", "user.name=test", "commit", "-m", "two")
+      const changed = changedFiles(root, "HEAD~1..HEAD")
+      expect(changed).toContainEqual({ file: "note.txt", lines: [[2, 2]] })
+      expect(fs.existsSync(sentinel)).toBe(false)
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true })
+    }
+  })
+
   it("includes a mode-only change that has no textual hunk", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "openscan-diff-"))
     try {

@@ -12,9 +12,28 @@ All notable changes to OpenScan are recorded here. The format follows
 - Authorization replay (Autorize equivalent): an optional `authz` block in the attack spec (`headers`, `lengthTolerancePercent`) sends the privileged baseline and, on a hit, replays the same request with low-privilege header overrides and reports `authz-bypass` findings with an `attack/authz-results.json` evidence record (header names and actions only); `authz.headers` references need `--allow-credentialed`.
 - Replay and compare (`replay` command, Repeater/Comparer equivalent): `replay send <request-file>` resends a saved raw HTTP request (optional strict JSON edit file, secret references resolved into the wire request after consent; `--allow-remote` off loopback; `--authorization` checked on the resolved URL), records the exchange at `.openscan/replays/<id>/replay.json` (0600, newest 100 kept, resolved references never stored), and `replay diff <replayA> <replayB>` compares status, headers and a bounded body line diff in text or `--json`.
 - Declarative login sequence (`replay send --login <file>`): a strict `schemaVersion: 1` descriptor of 1–20 HTTP steps (request, `expect` predicate, `extract` variables) runs before the target request, with `{{var}}` placeholders and `{env:}`/`{file:}` references rendered in one single pass (never rescanned), an in-memory RFC 6265-lite cookie jar (host-only/Domain, path, Secure, Max-Age/Expires, caps) feeding every step and the target, optional one-shot re-login on `revalidateOn` statuses, credentialed consent (`--allow-credentialed`) and per-request `--allow-remote`/`--authorization` checks after substitution; the replay record keeps the unresolved request and gains an optional names-only `login` summary (step count, sorted cookie and variable names, re-authenticated).
+- TOTP login steps: a login step may carry a strict `totp` block (`name`, one `{env:}`/`{file:}` `secret`, `digits` 6–8, `period` 1–300 s, `algorithm` sha1/sha256/sha512); the RFC 6238 code is derived immediately before the step using the session clock (re-derived on a `revalidateOn` re-login) and is usable in that step, later steps and the target, with the secret and code kept out of errors, the record and the names-only summary.
+- SARIF `baselineState` (`new`/`unchanged`, emitted only when a baseline run exists) and `suppressions` on results for findings suppressed by `triage.suppress`; `report --targets --format sarif` keeps only the suppressed count.
+- `--version` / `-V` prints the OpenScan version and exits 0, so `install.sh` reports the installed version instead of the help text.
+
+### Security
+
+- `--changed-only` runs `git diff` with `--no-textconv`, so a target repository's own textconv driver cannot execute a command.
+- `{file:path}` secret references are confined to the config root: a real path outside it, `..` or an escaping symlink is refused, and the file is opened `O_NOFOLLOW` as a regular file.
+- `pnpm-audit` runs in an isolated work directory (copied manifest and lockfile only, empty npm config files, pinned public registry) instead of the target directory, so a target `.npmrc` cannot redirect the audit; command adapters gain optional `isolatedFiles`/`envValues` manifest fields.
+- SAST adapters whose raw stdout can echo source or secrets (bandit, semgrep, opengrep, njsscan, gosec, devskim, psalm) carry `cacheExcluded: true` and are never read from or written to the incremental cache.
+- AI egress documentation now states that finding prose is sent after pattern redaction and may contain tool-derived excerpts, and that no evidence file, log, work directory or source file is read.
 
 ### Fixed
 
+- `trace <runId>` validates the run id, so a traversing id cannot read a file outside the run store.
+- `scan` validates `--sort`, `--fail-on` and `--fail-on-new` before running plugins instead of after a completed scan.
+- `retest` refuses `--plugin`, `--preset` and `--target` with an explicit message instead of ignoring them.
+- Loopback detection covers the whole 127.0.0.0/8 block, `localhost` (case-insensitive) and `::1`, consistently for target/scope rules and AI egress.
+- A code-plugin entry that resolves outside its plugin directory is refused before import.
+- The scan cache key includes a digest of the authorization record, so two different records never share a cache key.
+- The loopback web UI answers 400 to a malformed request target, 500 with a generic body (no internal error text), and allows `HEAD` for static assets only.
+- A scan that throws removes the run directory it created instead of leaving an orphan run.
 - wafw00f: write the JSON report with wafw00f's documented stdout sentinel `-o -` instead of `/dev/stdout`, which fails with `OSError [Errno 6]` when stdout is a pipe.
 - output-cap: when a command's output hits the byte cap only complete lines are parsed, and a parse failure records `limit: "output-cap"` in the trace — katana's truncated crawl is no longer a `plugin-parse-error`.
 - code-timeout: a code plugin that settles after `scan.codeTimeoutMs` keeps its findings beside the `plugin-timeout` finding (traced as a partial `code-timeout` parse); file-report and ZAP plugins aborted with no report now return no findings instead of a `plugin-error`.

@@ -26,6 +26,7 @@ afterEach(async () => {
   for (const dir of scratch.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
   delete process.env.REPLAY_LOGIN_PASSWORD
   delete process.env.REPLAY_X
+  delete process.env.REPLAY_TOTP_SECRET
   vi.restoreAllMocks()
 })
 
@@ -242,5 +243,73 @@ describe("replay send --login", () => {
     ])
     expect(fs.existsSync(path.join(root, REPLAYS_DIR))).toBe(false)
     expect(fs.existsSync(path.join(root, ".openscan"))).toBe(false)
+  })
+
+  it("derives a TOTP code from a secret reference and keeps both secret and code out of the record", async () => {
+    const SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+    const codes: string[] = []
+    const server = await recordedServer((req, res, body) => {
+      const url = new URL(req.url ?? "/", "http://127.0.0.1")
+      if (req.method === "GET" && url.pathname === "/login") {
+        res.writeHead(200, { "Content-Type": "text/plain" })
+        res.end("login-form")
+        return
+      }
+      if (req.method === "POST" && url.pathname === "/login") {
+        const code = /otp=(\d{6})/.exec(body)?.[1] ?? ""
+        codes.push(code)
+        res.writeHead(200, { "Content-Type": "text/plain", "Set-Cookie": "session=totp-sess; Path=/" })
+        res.end("welcome")
+        return
+      }
+      if (req.method === "GET" && url.pathname === "/app") {
+        const otp = url.searchParams.get("o") ?? ""
+        const ok = /^\d{6}$/.test(otp) && otp === codes[0] && (req.headers.cookie ?? "").includes("session=totp-sess")
+        res.writeHead(ok ? 200 : 400, { "Content-Type": "text/plain" })
+        res.end(ok ? "app-ok" : "bad")
+        return
+      }
+      res.writeHead(404)
+      res.end()
+    })
+    servers.push(server)
+    const root = tempRoot()
+    process.env.REPLAY_TOTP_SECRET = SECRET
+    fs.writeFileSync(
+      path.join(root, "req.http"),
+      `GET /app?o={{otp}} HTTP/1.1\nHost: 127.0.0.1:${server.port}\n`,
+    )
+    writeLogin(root, [
+      {
+        request: { method: "GET", url: `${server.base}/login` },
+        expect: { status: [200], bodyIncludes: "login-form" },
+      },
+      {
+        request: { method: "POST", url: `${server.base}/login`, body: "otp={{otp}}" },
+        expect: { status: [200], bodyIncludes: "welcome" },
+        totp: { name: "otp", secret: "{env:REPLAY_TOTP_SECRET}" },
+      },
+    ])
+    try {
+      const res = await run(
+        ["replay", "send", "req.http", "--login", "login.json", "--allow-credentialed", "--json"],
+        root,
+      )
+      expect(res.code).toBe(0)
+      expect(codes).toHaveLength(1)
+      expect(codes[0]).toMatch(/^\d{6}$/)
+      const record = JSON.parse(res.out) as ReplayRecord & { login: Record<string, unknown> }
+      expect(record.login).toEqual({
+        steps: 2,
+        cookieNames: ["session"],
+        variableNames: ["otp"],
+        reauthenticated: false,
+      })
+      expect(record.request.url).toBe(`${server.base}/app?o={{otp}}`)
+      expect(res.out).not.toContain(SECRET)
+      expect(res.out).not.toContain(codes[0]!)
+    } finally {
+      delete process.env.REPLAY_TOTP_SECRET
+    }
   })
 })

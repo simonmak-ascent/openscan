@@ -1,4 +1,5 @@
 /** A code plugin runs in-process under a timeout and an abort race; it never spawns by itself. */
+import fs from "node:fs"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 
@@ -45,7 +46,17 @@ export async function runCodePlugin(input: CodePluginInput): Promise<CodePluginR
   let outcome: PluginOutcome = "ok"
   let raw: RawFinding[] = []
   const entry = path.resolve(plugin.dir, plugin.manifest.entry ?? "")
-  const module = (await import(pathToFileURL(entry).href)) as { default?: PluginModule }
+  const pluginReal = fs.realpathSync(plugin.dir)
+  let entryReal: string
+  try {
+    entryReal = fs.realpathSync(entry)
+  } catch {
+    throw new Error(`code plugin ${pluginId} entry is missing`)
+  }
+  if (entryReal !== pluginReal && !entryReal.startsWith(pluginReal + path.sep)) {
+    throw new Error(`code plugin ${pluginId} entry resolves outside its plugin directory`)
+  }
+  const module = (await import(pathToFileURL(entryReal).href)) as { default?: PluginModule }
   const securityPlugin = module.default
   if (securityPlugin?.run === undefined) {
     throw new Error(`code plugin ${pluginId} has no default export with run(ctx)`)

@@ -115,7 +115,9 @@ export async function runScan(options: RunnerOptions): Promise<RunResult> {
   if (options.target.kind === "path" && options.target.path !== undefined) {
     preflightPathTarget(options.target.path)
   }
-  const paths = createRunPaths(options.root, options.runId ?? newRunId())
+  const runId = options.runId ?? newRunId()
+  const preexisting = fs.lstatSync(path.join(options.root, RUNS_DIR, runId), { throwIfNoEntry: false }) !== undefined
+  const paths = createRunPaths(options.root, runId)
   const startedAt = new Date().toISOString()
   // One evaluation time per run: mid-run expiry is documented as not enforced.
   const evaluationNow = options.now ?? new Date()
@@ -258,6 +260,13 @@ export async function runScan(options: RunnerOptions): Promise<RunResult> {
       }
     }
     return { runId: paths.id, paths, target: options.target, plugins: results, findings }
+  } catch (error) {
+    // A run that threw before writing its metadata leaves no orphan directory behind.
+    const stat = fs.lstatSync(paths.dir, { throwIfNoEntry: false })
+    if (!preexisting && stat !== undefined && stat.isDirectory() && !fs.existsSync(paths.runJson)) {
+      fs.rmSync(paths.dir, { recursive: true, force: true })
+    }
+    throw error
   } finally {
     deadline.dispose()
   }

@@ -114,10 +114,31 @@ export const PluginArgSchema = z
     "must carry well-formed secret references",
   )
 
+/** A plain target-root file name an isolated command adapter copies into its work directory. */
+const IsolatedFileNameSchema = z
+  .string()
+  .max(100)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, "must be a plain relative file name")
+
+/** An env var name for manifest-supplied values (npm config keys are lowercase). */
+const EnvValueNameSchema = z
+  .string()
+  .max(64)
+  .regex(/^[A-Za-z_][A-Za-z0-9_]*$/, "must be an environment variable name")
+
+const EnvValueSchema = z
+  .string()
+  .max(512)
+  .refine((value) => !/[\0\r\n]/.test(value), "must not contain NUL, CR or LF")
+
 export const CommandSpecSchema = z
   .object({
     argv: z.array(z.string().min(1)).min(1),
     cwd: z.enum(["target", "work"]).optional(),
+    /** Copy only these plain target-root files into an isolated cwd (see src/core/run/isolated.ts). */
+    isolatedFiles: z.array(IsolatedFileNameSchema).max(10).optional(),
+    /** Environment values merged into the child env (bounded; no NUL, CR or LF). */
+    envValues: z.record(EnvValueNameSchema, EnvValueSchema).optional(),
     parser: ParserIdSchema,
     exitCodes: z
       .object({
@@ -150,6 +171,8 @@ const ManifestCommon = z.object({
   install: z.object({ hint: z.string().min(1), url: z.string().optional() }).strict().optional(),
   env: z.array(z.string().regex(/^[A-Z_][A-Z0-9_]*$/)).optional(),
   exclusive: z.boolean().optional(),
+  /** Never read a cached result for this adapter (raw stdout can carry source or secrets). */
+  cacheExcluded: z.boolean().optional(),
   links: z
     .object({
       homepage: z.string().regex(/^https:\/\//, "homepage must be an https URL"),

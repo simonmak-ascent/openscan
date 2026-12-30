@@ -210,4 +210,23 @@ describe("pinReportForRender", () => {
       repo: "<REPO>",
     })
   })
+
+  it("strips baselineState from SARIF results so the golden is run-history independent", () => {
+    const out = normaliseSarif(
+      {
+        runs: [
+          {
+            tool: { driver: { version: "1.2.0", rules: [{ id: "r" }] } },
+            results: [
+              { partialFingerprints: { openscanFingerprint: "a" }, baselineState: "unchanged" },
+              { partialFingerprints: { openscanFingerprint: "b" }, baselineState: "new" },
+            ],
+          },
+        ],
+      },
+      repo,
+    ) as { runs: { results: { baselineState?: string }[] }[] }
+    expect(out.runs[0]?.results.every((result) => result.baselineState === undefined)).toBe(true)
+  })
+
 })

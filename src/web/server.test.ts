@@ -2,10 +2,12 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import type { AddressInfo } from "node:net"
-import type http from "node:http"
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import http from "node:http"
+import { request as httpRequest } from "node:http"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
 import { createWebServer } from "./server.ts"
+import { CONTENT_TYPES, PUBLIC_FILES } from "./static.ts"
 
 let server: http.Server
 let base: string
@@ -311,5 +313,67 @@ describe("the local web server", () => {
     } finally {
       fs.rmSync(runDir, { recursive: true, force: true })
     }
+  })
+
+  it("answers 400 to a malformed request target", async () => {
+    const raw = await new Promise<{ status: number; body: string }>((resolve, reject) => {
+      const req = httpRequest(
+        { host: "127.0.0.1", port: Number(new URL(base).port), path: "//[", method: "GET" },
+        (res) => {
+          let body = ""
+          res.on("data", (chunk: Buffer) => {
+            body += String(chunk)
+          })
+          res.on("end", () => resolve({ status: res.statusCode ?? 0, body }))
+        },
+      )
+      req.on("error", reject)
+      req.end()
+    })
+    expect(raw.status).toBe(400)
+    expect(JSON.parse(raw.body)).toEqual({ error: "bad request target" })
+  })
+
+  it("answers a generic 500 to an internal error without leaking the error text", async () => {
+    const brokenRoot = fs.mkdtempSync(path.join(os.tmpdir(), "openscan-web-broken-"))
+    fs.writeFileSync(path.join(brokenRoot, "openscan.config.json"), "{ not json SECRET-CONFIG-MARKER")
+    const broken = createWebServer({ root: brokenRoot })
+    await new Promise<void>((resolve) => broken.listen(0, "127.0.0.1", resolve))
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:${(broken.address() as AddressInfo).port}/api/plugins`,
+        { headers: { "x-openscan-request": "1" } },
+      )
+      expect(response.status).toBe(500)
+      const body = await response.text()
+      expect(JSON.parse(body)).toEqual({ error: "internal error" })
+      expect(body).not.toContain("SECRET-CONFIG-MARKER")
+    } finally {
+      errorSpy.mockRestore()
+      await new Promise<void>((resolve) => broken.close(() => resolve()))
+      fs.rmSync(brokenRoot, { recursive: true, force: true })
+    }
+  })
+
+  it("serves HEAD for static files only and keeps 405 for other non-GET methods", async () => {
+    const head = await fetch(`${base}/`, { method: "HEAD" })
+    expect(head.status).toBe(200)
+    expect(head.headers.get("content-type")).toBe("text/html; charset=utf-8")
+    expect(await head.text()).toBe("")
+    const missing = await fetch(`${base}/nope`, { method: "HEAD" })
+    expect(missing.status).toBe(405)
+    const api = await fetch(`${base}/api/runs`, { method: "HEAD", headers: { "x-openscan-request": "1" } })
+    expect(api.status).toBe(405)
+    const write = await fetch(`${base}/`, { method: "POST" })
+    expect(write.status).toBe(405)
+  })
+
+  it("serves only the fixed public-file map with explicit content types", () => {
+    expect(PUBLIC_FILES["/"]).toBe("index.html")
+    expect(PUBLIC_FILES["/app.js"]).toBe("app.js")
+    expect(Object.keys(PUBLIC_FILES).every((key) => key.startsWith("/"))).toBe(true)
+    expect(CONTENT_TYPES[".html"]).toContain("text/html")
+    expect(CONTENT_TYPES[".js"]).toContain("text/javascript")
   })
 })

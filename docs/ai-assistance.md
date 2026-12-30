@@ -55,8 +55,11 @@ Only a redacted projection of each finding: `id`, `plugin`, `rule`, `title`, `se
 `location` (file, line, column, URL), `owasp`, `cwe`, `remediation` and `confidence`. Strings are
 capped and secret-shaped values are scrubbed.
 
-Never sent: evidence files, `stdout.log`/`stderr.log`, work directories, source excerpts, the target
-tree, or the API key. Findings are ordered by severity and the first `maxFindings` (default 40,
+Finding prose is sent after redaction and may contain tool-derived excerpts: `title`, `message`
+and `remediation` are text the parsing tool produced (for example a response snippet or a matched
+expression), so the patterns scrub secrets but they are not guaranteed source-free. Never read or
+sent: evidence files, `stdout.log`/`stderr.log`, work directories, files from the target tree, or
+the API key. Findings are ordered by severity and the first `maxFindings` (default 40,
 maximum 200) are sent in one request; the rest are counted as omitted.
 
 ## The artefact

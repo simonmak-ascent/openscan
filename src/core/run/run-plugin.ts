@@ -21,7 +21,8 @@ import { checkpoint, TraceWriter } from "../trace.ts"
 import type { PluginOutcome, PluginRunResult, RunnerOptions } from "../runner.ts"
 import { substitutePlaceholders, withTargetSeparator } from "./argv.ts"
 import { SecretRefError, collectSecretRefs, resolveSecretRefs } from "../secret-ref.ts"
-import { cacheKey, settingsDigest } from "../cache.ts"
+import { commandCacheKeyFor } from "./command-cache.ts"
+import { isolationForSpec } from "./isolated.ts"
 import { stubFinding } from "./stub.ts"
 import { runCodePlugin } from "./code-plugin.ts"
 import { OPENSCAN_VERSION } from "../version.ts"
@@ -178,27 +179,20 @@ export async function runPlugin(
       const argv = [...withTargetSeparator(spec.argv).map(substitute), ...resolvedArgs]
       const [command, ...args] = argv
       if (command === undefined) throw new Error("empty argv")
-      // A cache entry is valid only for the exact inputs; only deterministic path adapters qualify.
-      // Secret scanners emit raw secrets on stdout: the cache outlives the run store, so they
-      // are never cached (the run evidence is the only copy).
-      const cacheable =
-        options.cache !== undefined &&
-        options.targetHash !== undefined &&
-        plugin.manifest.exclusive !== true &&
-        refs.length === 0 &&
-        !plugin.manifest.capabilities.includes("dast") &&
-        !plugin.manifest.capabilities.includes("secrets")
-      cacheKeyValue = cacheable
-        ? cacheKey({
-            manifestSha256: options.manifestHashes?.[pluginId] ?? "",
-            toolVersion: toolVersion ?? plugin.manifest.version,
-            argv,
-            targetHash: options.targetHash!,
-            scopeFlags: `active:${options.allowActive === true},authorization:${options.authorization !== undefined}`,
-            settingsDigest: settingsDigest(options.settings),
-            openscanVersion: OPENSCAN_VERSION,
-          })
-        : undefined
+      // A cache entry is valid only for the exact inputs; see src/core/run/command-cache.ts.
+      cacheKeyValue = commandCacheKeyFor({
+        manifest: plugin.manifest,
+        manifestSha256: options.manifestHashes?.[pluginId] ?? "",
+        toolVersion,
+        argv,
+        extraRefArgs: refs.length,
+        hasCache: options.cache !== undefined,
+        targetHash: options.targetHash,
+        ...(options.allowActive === true ? { allowActive: true } : {}),
+        ...(options.authorization === undefined ? {} : { authorization: options.authorization.record }),
+        settings: options.settings,
+        openscanVersion: OPENSCAN_VERSION,
+      })
       const hit = cacheKeyValue === undefined ? undefined : options.cache!.get(cacheKeyValue)
       if (hit !== undefined) {
         // A hit is a result without a process: stdout evidence and the truncation state are
@@ -217,8 +211,11 @@ export async function runPlugin(
           aborted: false,
         }
       } else {
+        const isolation = isolationForSpec(spec, options.target, workDir)
         execResult = await exec(command, args, {
-          cwd: spec.cwd === "target" ? (options.target.path ?? workDir) : workDir,
+          cwd:
+            isolation?.cwd ?? (spec.cwd === "target" ? (options.target.path ?? workDir) : workDir),
+          ...(isolation === undefined ? {} : { env: isolation.env }),
           timeoutMs: effectiveCommandTimeoutMs(spec.timeoutMs, options.settings),
           ...(spec.maxStdoutBytes !== undefined ? { maxStdoutBytes: spec.maxStdoutBytes } : {}),
           stdoutFile: stdoutPath,

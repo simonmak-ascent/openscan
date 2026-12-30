@@ -294,3 +294,41 @@ describe("typed spec helper", () => {
     expect(parsed.schemaVersion).toBe(1)
   })
 })
+
+describe("TOTP step block", () => {
+  it("accepts a reference secret and lets the code be used in the same step, later steps and the target", () => {
+    const parsed = parseLoginSpec(
+      spec([
+        step({
+          request: { method: "POST", url: "http://h.test/login", body: "otp={{otp}}" },
+          totp: { name: "otp", secret: "{env:TOTP_SECRET}", digits: 8, algorithm: "sha256" },
+        }),
+        step({ request: { method: "GET", url: "http://h.test/app?o={{otp}}" } }),
+      ]),
+    )
+    expect(declaredVariableNames(parsed)).toEqual(["otp"])
+    expect(collectLoginRefs(parsed).map((ref) => ref.raw)).toEqual(["{env:TOTP_SECRET}"])
+  })
+
+  it("rejects a literal, placeholder or multi-reference secret and a duplicate name", () => {
+    for (const totp of [
+      { name: "otp", secret: "JBSWY3DPEHPK3PXP" },
+      { name: "otp", secret: "{env:A}{env:B}" },
+      { name: "otp", secret: "{{otp}}" },
+      { name: "otp", secret: "{env:T}", digits: 5 },
+      { name: "otp", secret: "{env:T}", algorithm: "md5" },
+    ]) {
+      expect(() => parseLoginSpec(spec([step({ totp })])), JSON.stringify(totp)).toThrow(LoginSpecError)
+    }
+    expect(() =>
+      parseLoginSpec(
+        spec([
+          step({
+            totp: { name: "a", secret: "{env:T}" },
+            extract: [{ name: "a", from: "body", regex: "(x)" }],
+          }),
+        ]),
+      ),
+    ).toThrow(/declared twice/)
+  })
+})

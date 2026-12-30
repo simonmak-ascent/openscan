@@ -325,3 +325,32 @@ describe("TargetDescriptorSchema", () => {
     ).toBe(false)
   })
 })
+
+describe("CommandSpec isolation fields", () => {
+  it("accepts plain isolatedFiles and lowercase envValues and rejects escapes or oversized sets", () => {
+    const base = commandManifest.command
+    const ok = PluginManifestSchema.safeParse({
+      ...commandManifest,
+      command: {
+        ...base,
+        isolatedFiles: ["package.json", "pnpm-lock.yaml"],
+        envValues: { npm_config_registry: "https://registry.npmjs.org/" },
+      },
+    })
+    expect(ok.success).toBe(true)
+    for (const bad of [
+      { isolatedFiles: ["../x"] },
+      { isolatedFiles: ["/etc/passwd"] },
+      { isolatedFiles: [".npmrc"] },
+      { isolatedFiles: Array.from({ length: 11 }, (_, index) => `f${index}.json`) },
+      { envValues: { "bad-name": "x" } },
+      { envValues: { OK: "a\nb" } },
+    ]) {
+      const parsed = PluginManifestSchema.safeParse({
+        ...commandManifest,
+        command: { ...base, ...bad },
+      })
+      expect(parsed.success, JSON.stringify(bad).slice(0, 60)).toBe(false)
+    }
+  })
+})

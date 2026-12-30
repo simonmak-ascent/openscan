@@ -25,7 +25,9 @@ import {
   validateRenderedRequest,
   type LoginExpect,
   type LoginSpec,
+  type LoginStep,
 } from "./spec.ts"
+import { TotpError, totpCode } from "./totp.ts"
 
 export class LoginSessionError extends Error {}
 
@@ -86,6 +88,28 @@ function renderField(template: string, variables: ReadonlyMap<string, string>, i
     variables,
     label,
   })
+}
+
+function deriveTotp(
+  totp: NonNullable<LoginStep["totp"]>,
+  variables: ReadonlyMap<string, string>,
+  input: LoginSessionInput,
+  label: string,
+  nowMs: number,
+): string {
+  const secret = renderField(totp.secret, variables, input, label)
+  try {
+    return totpCode({
+      secret,
+      digits: totp.digits ?? 6,
+      period: totp.period ?? 30,
+      algorithm: totp.algorithm ?? "sha1",
+      nowMs,
+    })
+  } catch (error) {
+    if (error instanceof TotpError) throw new LoginSessionError(`${label}: ${error.message}`)
+    throw error
+  }
 }
 
 function renderRequest(
@@ -198,6 +222,10 @@ async function attempt(input: LoginSessionInput, now: () => number): Promise<{
   const variables = new Map<string, string>()
   for (const [index, step] of input.spec.steps.entries()) {
     const label = `login step ${index + 1}`
+    if (step.totp !== undefined) {
+      const code = deriveTotp(step.totp, variables, input, `${label} totp secret`, now())
+      variables.set(step.totp.name, code)
+    }
     const rendered = renderRequest(
       {
         method: step.request.method,

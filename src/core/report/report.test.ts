@@ -223,4 +223,39 @@ describe("buildSarif", () => {
       "note",
     ])
   })
+
+  it("emits baselineState only when newSinceBaseline is defined and renders suppressed results only when passed", () => {
+    const withState = buildReport(
+      {
+        ...result,
+        findings: findings.map((finding, index) => ({ ...finding, newSinceBaseline: index === 0 })),
+      },
+      tools,
+    )
+    const sarif = buildSarif(withState) as {
+      runs: {
+        tool: { driver: { rules: { id: string }[] } }
+        results: { ruleId: string; baselineState?: string; suppressions?: unknown[] }[]
+      }[]
+    }
+    expect(sarif.runs[0]?.results.map((entry) => entry.baselineState)).toEqual(["new", "unchanged"])
+    const noBaseline = buildSarif(buildReport(result, tools)) as {
+      runs: { results: { baselineState?: string }[] }[]
+    }
+    expect(noBaseline.runs[0]?.results.every((entry) => entry.baselineState === undefined)).toBe(true)
+
+    const suppressed = { ...findings[0]!, id: "c".repeat(64), rule: "S1", title: "Suppressed one" }
+    const withSuppressed = buildSarif(withState, "1.2.0", [suppressed]) as {
+      runs: {
+        tool: { driver: { rules: { id: string }[] } }
+        results: { ruleId: string; suppressions?: unknown[] }[]
+      }[]
+    }
+    expect(withSuppressed.runs[0]?.tool.driver.rules.map((rule) => rule.id)).toContain("lab.S1")
+    expect(withSuppressed.runs[0]?.results.find((entry) => entry.ruleId === "lab.S1")?.suppressions).toEqual([
+      { kind: "external", justification: "suppressed by triage policy" },
+    ])
+    expect(sarif.runs[0]?.results.every((entry) => entry.suppressions === undefined)).toBe(true)
+  })
+
 })

@@ -90,7 +90,7 @@ export function parseNameStatus(output: string): string[] {
 
 /** The git range's changed files in the repository at `root`, target-relative. */
 export function changedFiles(root: string, range: string): ChangedFile[] {
-  const common = ["--relative", "--no-color", "--no-ext-diff", range, "--"]
+  const common = ["--relative", "--no-color", "--no-ext-diff", "--no-textconv", range, "--"]
   const byFile = new Map(
     parseDiff(git(root, ["diff", "--unified=0", ...common])).map((entry) => [entry.file, entry.lines]),
   )
