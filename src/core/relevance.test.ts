@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { Finding } from "./findings.ts"
-import { compareRelevance, sortFindings } from "./relevance.ts"
+import { compareRelevance, compareSeverity, isToolStatusRule, sortFindings } from "./relevance.ts"
 
 let seq = 0
 function finding(overrides: Partial<Finding> = {}): Finding {
@@ -61,5 +61,41 @@ describe("compareRelevance", () => {
       low.title,
     ])
     expect(sortFindings([low, highConfident], "severity")[0]?.title).toBe(highConfident.title)
+  })
+})
+
+describe("isToolStatusRule", () => {
+  it("matches every stub rule and nothing else", () => {
+    for (const rule of [
+      "plugin-timeout",
+      "plugin-error",
+      "plugin-parse-error",
+      "plugin-unavailable",
+      "plugin-aborted",
+      "scope-refused",
+    ]) {
+      expect(isToolStatusRule(rule), rule).toBe(true)
+    }
+    expect(isToolStatusRule("r1")).toBe(false)
+    expect(isToolStatusRule("10038")).toBe(false)
+  })
+})
+
+describe("tool-status ordering", () => {
+  it("sorts tool-status findings after real findings in both modes", () => {
+    const realHigh = finding({ severity: "high", rule: "xss" })
+    const toolHigh = finding({ severity: "high", rule: "plugin-timeout" })
+    const refusedMedium = finding({ severity: "medium", rule: "scope-refused" })
+    expect(compareRelevance(realHigh, toolHigh)).toBeLessThan(0)
+    expect(compareRelevance(realHigh, refusedMedium)).toBeLessThan(0)
+    expect(compareSeverity(realHigh, toolHigh)).toBeLessThan(0)
+    expect(compareSeverity(realHigh, refusedMedium)).toBeLessThan(0)
+  })
+
+  it("sorts a plugin-unavailable info after a real info", () => {
+    const realInfo = finding({ severity: "info", rule: "endpoint-inventory" })
+    const unavailable = finding({ severity: "info", rule: "plugin-unavailable" })
+    expect(compareRelevance(realInfo, unavailable)).toBeLessThan(0)
+    expect(compareSeverity(realInfo, unavailable)).toBeLessThan(0)
   })
 })

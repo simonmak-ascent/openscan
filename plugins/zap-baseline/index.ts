@@ -8,7 +8,6 @@ const plugin: PluginModule = {
   async run(ctx: RunContext): Promise<RawFinding[]> {
     return runZapScan(ctx, {
       script: "zap-baseline.py",
-      timeoutMs: 240_000,
       evidence: "zap-baseline/zap.json",
     })
   },

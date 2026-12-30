@@ -269,8 +269,8 @@ flowchart LR
 flowchart LR
   U["URL target"] --> G{"--allow-active?"}
   G -- "no" --> S["implicit: skipped and traced<br/>explicit --plugin request: CLI error exit 1"]
-  G -- "yes" --> CMD["zap-baseline.py -J /dev/stdout -t{target}<br/>exclusive: runs alone · findings exits: 0, 1, 2"]
-  CMD --> OUT["JSON alerts on stdout<br/>progress lines tolerated"]
+  G -- "yes" --> CMD["zap-baseline.py -J &lt;evidence&gt;/zap.json -t{target}<br/>exclusive: runs alone · findings exits: 0, 1, 2"]
+  CMD --> OUT["JSON report written to the evidence file, not stdout<br/>progress lines tolerated"]
   OUT --> P["zap-json parser<br/>string riskcode/cweid coerced"]
   P --> F["RawFinding<br/>passive baseline alert"]
   F --> N["shared schema + OWASP mapping"]
@@ -304,8 +304,10 @@ flowchart LR
   P --> F["RawFinding (evidence zap-full/zap.json)"]
 ```
 
-It performs real attacks (active scan), so it is opt-in and needs `--allow-active`; set
-`scan.codeTimeoutMs` above the exec timeout. Extra ZAP options travel through `plugins.args`.
+It performs real attacks (active scan), so it is opt-in and needs `--allow-active`;
+`scan.codeTimeoutMs` is the only wall-clock bound (the script runs uncapped). Extra ZAP options
+travel through `plugins.args`, e.g. `-z "-config database.response.bodysize=67108864"` for
+responses larger than ZAP's 16 MiB default.
 
 ## Pentest non-goals
 

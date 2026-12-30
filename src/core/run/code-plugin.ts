@@ -10,6 +10,9 @@ import { stubFinding } from "./stub.ts"
 import type { PluginOutcome, RunnerOptions } from "./types.ts"
 import { SecretRefError, collectSecretRefs, resolveSecretRefs } from "../secret-ref.ts"
 
+/** After a code-plugin timeout, the grace given to the aborted run() so its findings are kept. */
+export const PARTIAL_GRACE_MS = 10_000
+
 export interface CodePluginInput {
   plugin: RegisteredPlugin
   options: RunnerOptions
@@ -85,6 +88,7 @@ export async function runCodePlugin(input: CodePluginInput): Promise<CodePluginR
     exec: (command, args, execOptions = {}) =>
       exec(command, args, { ...execOptions, signal: execOptions.signal ?? controller.signal }),
   }
+  let partial: { findings?: RawFinding[]; error?: string } | undefined
   try {
     if (externallyAborted) {
       raw = [
@@ -96,8 +100,9 @@ export async function runCodePlugin(input: CodePluginInput): Promise<CodePluginR
       ]
     } else {
       try {
+        const runPromise = securityPlugin.run(context)
         raw = await Promise.race([
-          securityPlugin.run(context),
+          runPromise,
           new Promise<RawFinding[]>((resolve) => {
             const settleOnAbort = (): void => {
               resolve(
@@ -116,6 +121,24 @@ export async function runCodePlugin(input: CodePluginInput): Promise<CodePluginR
             else controller.signal.addEventListener("abort", settleOnAbort, { once: true })
           }),
         ])
+        if (codeTimedOut) {
+          const graceMs = options.partialGraceMs ?? PARTIAL_GRACE_MS
+          partial = await new Promise((resolve) => {
+            const done = (value: { findings?: RawFinding[]; error?: string }): void => {
+              clearTimeout(timer)
+              options.signal?.removeEventListener("abort", onExternalAbort)
+              resolve(value)
+            }
+            const onExternalAbort = (): void => done({ error: "aborted" })
+            const timer = setTimeout(() => done({ error: "grace expired" }), graceMs)
+            if (options.signal?.aborted) onExternalAbort()
+            else options.signal?.addEventListener("abort", onExternalAbort, { once: true })
+            runPromise.then(
+              (findings) => done({ findings }),
+              (error: unknown) => done({ error: String(error) }),
+            )
+          })
+        }
       } catch (error) {
         // A plugin may reject on abort before the abort promise resolves; the post-race
         // classification below turns that into plugin-timeout / plugin-aborted.
@@ -129,13 +152,19 @@ export async function runCodePlugin(input: CodePluginInput): Promise<CodePluginR
   }
   if (codeTimedOut) {
     outcome = "timeout"
-    raw = [
-      stubFinding(
-        "plugin-timeout",
-        `plugin ${pluginId} did not finish within ${options.settings.codeTimeoutMs} ms`,
-        "high",
-      ),
-    ]
+    const timeoutFinding = stubFinding(
+      "plugin-timeout",
+      `plugin ${pluginId} did not finish within ${options.settings.codeTimeoutMs} ms`,
+      "high",
+    )
+    raw = partial?.findings !== undefined ? [timeoutFinding, ...partial.findings] : [timeoutFinding]
+    trace.write("parse", pluginId, {
+      partial: true,
+      reason: "code-timeout",
+      ...(partial?.findings !== undefined
+        ? { findings: partial.findings.length }
+        : { error: partial?.error ?? "no findings" }),
+    })
   } else if (externallyAborted) {
     outcome = "error"
     raw = [stubFinding("plugin-aborted", `plugin ${pluginId} was interrupted`, "medium")]

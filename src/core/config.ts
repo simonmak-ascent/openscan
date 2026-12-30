@@ -28,6 +28,8 @@ export const DEFAULTS = {
 export interface ScanSettings {
   concurrency: number
   commandTimeoutMs: number
+  /** True when the operator set `scan.timeoutMs`; it is then an upper bound on a manifest timeout. */
+  commandTimeoutMsExplicit?: boolean
   codeTimeoutMs: number
   maxStdoutBytes: number
   maxStderrBytes: number
@@ -73,6 +75,7 @@ export function resolveSettings(config: OpenscanConfig): ScanSettings {
   return {
     concurrency: config.scan.concurrency ?? DEFAULTS.concurrency,
     commandTimeoutMs: config.scan.timeoutMs ?? DEFAULTS.commandTimeoutMs,
+    commandTimeoutMsExplicit: config.scan.timeoutMs !== undefined,
     codeTimeoutMs: config.scan.codeTimeoutMs ?? DEFAULTS.codeTimeoutMs,
     maxStdoutBytes: config.scan.maxStdoutBytes ?? DEFAULTS.maxStdoutBytes,
     maxStderrBytes: config.scan.maxStderrBytes ?? DEFAULTS.maxStderrBytes,

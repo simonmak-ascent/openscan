@@ -1,12 +1,15 @@
 import { spawnSync } from "node:child_process"
 import fs from "node:fs"
+import os from "node:os"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
 import { parseOutput } from "../../src/core/parsers/index.ts"
 
+import type { RunContext } from "../../src/core/plugin.ts"
 import { parseZap } from "../../src/core/parsers/zap.ts"
 import { binaryAvailable } from "../../src/core/registry.ts"
 import { PluginManifestSchema } from "../../src/core/schema.ts"
+import plugin from "./index.ts"
 
 const manifest = PluginManifestSchema.parse(
   JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "plugin.json"), "utf8")),
@@ -22,6 +25,33 @@ describe("zap-baseline adapter", () => {
     if (manifest.kind === "code") {
       expect(manifest.entry).toBe("./index.ts")
       expect(fs.existsSync(path.join(import.meta.dirname, "index.ts"))).toBe(true)
+    }
+  })
+
+  it("runs with an uncapped exec so scan.codeTimeoutMs is the only bound", async () => {
+    const evidenceDir = fs.mkdtempSync(path.join(os.tmpdir(), "openscan-zap-baseline-"))
+    try {
+      let seenTimeout: number | undefined
+      const ctx: RunContext = {
+        runId: "t-baseline",
+        target: { id: "t-baseline", kind: "url", url: "http://127.0.0.1:8099/" },
+        workDir: evidenceDir,
+        evidenceDir,
+        log: () => {},
+        trace: () => {},
+        args: [],
+        resolvedArgs: [],
+        signal: new AbortController().signal,
+        exec: async (_command, _args, options) => {
+          seenTimeout = options?.timeoutMs
+          fs.writeFileSync(path.join(evidenceDir, "zap.json"), JSON.stringify({ site: [] }))
+          return { code: 0, signal: null, stdout: "", stderr: "", timedOut: false, truncated: false }
+        },
+      }
+      await plugin.run(ctx)
+      expect(seenTimeout).toBe(0)
+    } finally {
+      fs.rmSync(evidenceDir, { recursive: true, force: true })
     }
   })
 

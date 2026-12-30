@@ -6,6 +6,15 @@ All notable changes to OpenScan are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- wafw00f: write the JSON report with wafw00f's documented stdout sentinel `-o -` instead of `/dev/stdout`, which fails with `OSError [Errno 6]` when stdout is a pipe.
+- output-cap: when a command's output hits the byte cap only complete lines are parsed, and a parse failure records `limit: "output-cap"` in the trace — katana's truncated crawl is no longer a `plugin-parse-error`.
+- code-timeout: a code plugin that settles after `scan.codeTimeoutMs` keeps its findings beside the `plugin-timeout` finding (traced as a partial `code-timeout` parse); file-report and ZAP plugins aborted with no report now return no findings instead of a `plugin-error`.
+- ZAP: `zap-full` and `zap-baseline` drop their fixed exec timeouts (900 s / 240 s) so `scan.codeTimeoutMs` is the only wall-clock bound; the docs show `-z "-config database.response.bodysize=..."` through `plugins.args`.
+- `scan.timeoutMs` set by the operator is now an upper bound on a manifest `timeoutMs` (gobuster's 2 h no longer outlives a 1.5 h cap); manifest `0` stays uncapped only when the operator set none.
+- report ordering: tool-status findings (`plugin-*` rules and `scope-refused`) sort after every other finding in relevance and severity modes, so plugin errors no longer lead the report.
+
 ## [1.2.0] - 2026-12-19
 
 DAST depth: referenced credentials, credentialed consent, scan policies, regression gating and

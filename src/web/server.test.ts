@@ -223,6 +223,48 @@ describe("the local web server", () => {
     }
   })
 
+  it("sorts the web PDF findings so tool-status rows do not lead", async () => {
+    const runId = "20261215T000002Z-bbbbbb"
+    const runDir = path.join(root, ".openscan", "runs", runId)
+    fs.mkdirSync(runDir, { recursive: true })
+    const common = { location: {}, cwe: [], evidence: [], corroboration: 1 }
+    fs.writeFileSync(
+      path.join(runDir, "findings.json"),
+      JSON.stringify([
+        {
+          id: "a1",
+          plugin: "gobuster",
+          rule: "plugin-timeout",
+          title: "plugin-timeout",
+          severity: "high",
+          message: "TOOLSTATUSFIRST",
+          ...common,
+        },
+        {
+          id: "a2",
+          plugin: "zap-baseline",
+          rule: "10038",
+          title: "CSP",
+          severity: "medium",
+          message: "REALFINDINGSECOND",
+          ...common,
+        },
+      ]),
+    )
+    try {
+      const response = await get(`/api/runs/${runId}/report.pdf`, { "x-openscan-request": "1" })
+      expect(response.status).toBe(200)
+      const text = Buffer.from(await response.arrayBuffer()).toString("latin1")
+      const realAt = text.indexOf("REALFINDINGSECOND")
+      const toolAt = text.indexOf("TOOLSTATUSFIRST")
+      expect(realAt).toBeGreaterThan(-1)
+      expect(toolAt).toBeGreaterThan(-1)
+      expect(realAt).toBeLessThan(toolAt)
+    } finally {
+      fs.rmSync(runDir, { recursive: true, force: true })
+    }
+  })
+
   it("applies the diff scope recorded in a run", async () => {
     const runId = "20261215T000001Z-aaaaaa"
     const runDir = path.join(root, ".openscan", "runs", runId)

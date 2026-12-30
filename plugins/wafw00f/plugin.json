@@ -21,7 +21,7 @@
   },
   "valueAdd": "Records the WAF fingerprint as a structured finding so later results can be read in context.",
   "command": {
-    "argv": ["wafw00f", "-f", "json", "-o", "/dev/stdout", "--", "{target}"],
+    "argv": ["wafw00f", "-f", "json", "-o", "-", "--", "{target}"],
     "parser": "wafw00f-json",
     "exitCodes": {
       "findings": [0]

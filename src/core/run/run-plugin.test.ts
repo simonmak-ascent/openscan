@@ -151,11 +151,122 @@ describe("runner hardening · run-plugin", () => {
     const plugin: RegisteredPlugin = { manifest: value, dir, state: "available", missingBinaries: [] }
     const opts = options(root, [plugin])
     opts.settings.codeTimeoutMs = 200
+    opts.partialGraceMs = 200
     const started = Date.now()
     const result = await runScan(opts)
     expect(result.plugins[0]?.outcome).toBe("timeout")
     expect(result.findings[0]?.rule).toBe("plugin-timeout")
     expect(Date.now() - started).toBeLessThan(3_000)
+  })
+  it("keeps findings from a code plugin that settles after the code budget expires", async () => {
+    const root = tempDir()
+    const dir = path.join(root, "plugins", "late-demo")
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, "index.ts"), `export default {
+  manifest: { schemaVersion: 1, id: "late-demo", name: "Late", version: "1.0.0",
+    description: "demo", kind: "code", capabilities: ["lab"], targets: ["path"], entry: "./index.ts" },
+  run: async (ctx) => {
+    await ctx.exec(process.execPath, ["-e", "setInterval(() => {}, 1000)"])
+    return [{ rule: "late-finding", severity: "info", message: "settled after the budget" }]
+  },
+}\n`)
+    const value = manifest("late-demo", { kind: "code", entry: "./index.ts", command: undefined })
+    fs.writeFileSync(path.join(dir, "plugin.json"), JSON.stringify(value))
+    const plugin: RegisteredPlugin = { manifest: value, dir, state: "available", missingBinaries: [] }
+    const opts = options(root, [plugin])
+    opts.settings.codeTimeoutMs = 200
+    opts.partialGraceMs = 2_000
+    const result = await runScan(opts)
+    expect(result.plugins[0]?.outcome).toBe("timeout")
+    const rules = result.findings.map((finding) => finding.rule)
+    expect(rules).toContain("plugin-timeout")
+    expect(rules).toContain("late-finding")
+    const parse = readTrace(result.paths.tracePath).find((event) => event.event === "parse")
+    expect(parse?.data).toMatchObject({ partial: true, reason: "code-timeout", findings: 1 })
+  })
+  it("returns promptly when an external abort arrives during the code-timeout grace", async () => {
+    const root = tempDir()
+    const dir = path.join(root, "plugins", "hang-grace")
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, "index.ts"), `export default {
+  manifest: { schemaVersion: 1, id: "hang-grace", name: "Hang", version: "1.0.0",
+    description: "demo", kind: "code", capabilities: ["lab"], targets: ["path"], entry: "./index.ts" },
+  run: () => new Promise(() => {}),
+}\n`)
+    const value = manifest("hang-grace", { kind: "code", entry: "./index.ts", command: undefined })
+    fs.writeFileSync(path.join(dir, "plugin.json"), JSON.stringify(value))
+    const plugin: RegisteredPlugin = { manifest: value, dir, state: "available", missingBinaries: [] }
+    const live = new AbortController()
+    const opts = { ...options(root, [plugin]), signal: live.signal }
+    opts.settings.codeTimeoutMs = 150
+    opts.partialGraceMs = 3_000
+    const started = Date.now()
+    setTimeout(() => live.abort(), 400)
+    const result = await runScan(opts)
+    expect(Date.now() - started).toBeLessThan(1_500)
+    expect(result.plugins[0]?.outcome).toBe("timeout")
+  })
+  it("caps a manifest timeoutMs with an explicit operator scan.timeoutMs", async () => {
+    const root = tempDir()
+    const plugin = fixture(
+      root,
+      manifest("slow-manifest", {
+        command: { argv: ["node", "-e", "setInterval(() => {}, 1000)"], parser: "sarif", timeoutMs: 3_000 },
+      }),
+    )
+    const opts = options(root, [plugin])
+    opts.settings.commandTimeoutMs = 200
+    opts.settings.commandTimeoutMsExplicit = true
+    const started = Date.now()
+    const result = await runScan(opts)
+    expect(result.plugins[0]?.outcome).toBe("timeout")
+    expect(Date.now() - started).toBeLessThan(1_500)
+  })
+  it("lets a manifest timeoutMs win when the operator set no scan.timeoutMs", async () => {
+    const root = tempDir()
+    const plugin = fixture(
+      root,
+      manifest("manifest-wins", {
+        command: { argv: ["node", "-e", "setInterval(() => {}, 1000)"], parser: "sarif", timeoutMs: 300 },
+      }),
+    )
+    const opts = options(root, [plugin])
+    opts.settings.commandTimeoutMs = 5_000
+    opts.settings.commandTimeoutMsExplicit = false
+    const result = await runScan(opts)
+    expect(result.plugins[0]?.outcome).toBe("timeout")
+  })
+  it("caps a manifest timeoutMs 0 with an explicit operator scan.timeoutMs", async () => {
+    const root = tempDir()
+    const plugin = fixture(
+      root,
+      manifest("zero-manifest", {
+        command: {
+          argv: ["node", "-e", "setTimeout(() => {}, 2000)"],
+          parser: "sarif",
+          timeoutMs: 0,
+        },
+      }),
+    )
+    const opts = options(root, [plugin])
+    opts.settings.commandTimeoutMs = 300
+    opts.settings.commandTimeoutMsExplicit = true
+    const result = await runScan(opts)
+    expect(result.plugins[0]?.outcome).toBe("timeout")
+  })
+  it("falls back to settings.commandTimeoutMs when the manifest sets no timeoutMs", async () => {
+    const root = tempDir()
+    const plugin = fixture(
+      root,
+      manifest("no-manifest-timeout", {
+        command: { argv: ["node", "-e", "setInterval(() => {}, 1000)"], parser: "sarif" },
+      }),
+    )
+    const opts = options(root, [plugin])
+    opts.settings.commandTimeoutMs = 300
+    opts.settings.commandTimeoutMsExplicit = true
+    const result = await runScan(opts)
+    expect(result.plugins[0]?.outcome).toBe("timeout")
   })
 })
 

@@ -61,6 +61,13 @@ describe("loadConfig", () => {
     expect(loadConfig(tempDir()).settings.codeTimeoutMs).toBe(DEFAULTS.codeTimeoutMs)
   })
 
+  it("records whether scan.timeoutMs was set by the operator", () => {
+    const dir = tempDir()
+    writeJson(path.join(dir, "openscan.config.json"), { scan: { timeoutMs: 5_400_000 } })
+    expect(loadConfig(dir).settings.commandTimeoutMsExplicit).toBe(true)
+    expect(loadConfig(tempDir()).settings.commandTimeoutMsExplicit).toBe(false)
+  })
+
   it("reads scan.budgetMs, defaulting to 0, and rejects a negative value", () => {
     const dir = tempDir()
     writeJson(path.join(dir, "openscan.config.json"), { scan: { budgetMs: 600_000 } })

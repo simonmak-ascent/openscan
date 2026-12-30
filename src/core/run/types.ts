@@ -22,6 +22,8 @@ export interface RunnerOptions {
   skipped?: { plugin: string; reason: string }[]
   /** Override the parser time budget (default 5 s); tests use a tiny value. */
   parseTimeoutMs?: number
+  /** How long a timed-out code plugin may take to settle so its findings are kept (tests use a small value). */
+  partialGraceMs?: number
   /** Validated extra argv per plugin id (from `plugins.args`). */
   pluginArgs?: Record<string, string[]>
   /** Whether active DAST was allowed; recorded in the scope trace. */

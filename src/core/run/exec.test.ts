@@ -2,12 +2,15 @@ import fs from "node:fs"
 import path from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 
+import type { ScanSettings } from "../config.ts"
 import { runScan } from "../runner.ts"
 import {
   DEFAULT_MAX_STDERR_BYTES,
   DEFAULT_MAX_STDOUT_BYTES,
   DEFAULT_TIMEOUT_MS,
   childEnv,
+  completeLines,
+  effectiveCommandTimeoutMs,
   execCaptured,
 } from "./exec.ts"
 import { cleanup, fixture, manifest, options, sarifWithOneResult, tempDir } from "./test-helpers.ts"
@@ -107,6 +110,46 @@ describe("exec defaults", () => {
     expect(DEFAULT_MAX_STDOUT_BYTES).toBe(10 * 1024 * 1024)
     expect(DEFAULT_MAX_STDERR_BYTES).toBe(1024 * 1024)
     expect(DEFAULT_TIMEOUT_MS).toBe(120_000)
+  })
+})
+
+describe("completeLines", () => {
+  it("drops only an unterminated tail", () => {
+    expect(completeLines('{"a":1}\n{"b":2')).toBe('{"a":1}\n')
+    expect(completeLines('{"a":1}\n{"b":2}\n')).toBe('{"a":1}\n{"b":2}\n')
+    expect(completeLines("no-newline-at-all")).toBe("no-newline-at-all")
+    expect(completeLines("")).toBe("")
+  })
+})
+
+describe("effectiveCommandTimeoutMs", () => {
+  const settings = (over: Partial<ScanSettings> = {}): ScanSettings => ({
+    concurrency: 1,
+    commandTimeoutMs: 1_000,
+    commandTimeoutMsExplicit: false,
+    codeTimeoutMs: 5_000,
+    maxStdoutBytes: 1024 * 1024,
+    maxStderrBytes: 1024 * 1024,
+    keepRuns: 10,
+    budgetMs: 0,
+    cache: false,
+    ...over,
+  })
+
+  it("falls back to settings.commandTimeoutMs when the manifest sets no timeout", () => {
+    expect(effectiveCommandTimeoutMs(undefined, settings())).toBe(1_000)
+    expect(effectiveCommandTimeoutMs(undefined, settings({ commandTimeoutMsExplicit: true, commandTimeoutMs: 2_000 }))).toBe(2_000)
+  })
+
+  it("lets the manifest win when the operator set no scan.timeoutMs", () => {
+    expect(effectiveCommandTimeoutMs(7_200_000, settings())).toBe(7_200_000)
+    expect(effectiveCommandTimeoutMs(0, settings())).toBe(0)
+  })
+
+  it("caps a manifest timeout with an explicit operator scan.timeoutMs", () => {
+    expect(effectiveCommandTimeoutMs(7_200_000, settings({ commandTimeoutMsExplicit: true }))).toBe(1_000)
+    expect(effectiveCommandTimeoutMs(300, settings({ commandTimeoutMsExplicit: true }))).toBe(300)
+    expect(effectiveCommandTimeoutMs(0, settings({ commandTimeoutMsExplicit: true }))).toBe(1_000)
   })
 })
 
